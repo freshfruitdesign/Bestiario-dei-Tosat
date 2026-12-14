@@ -724,7 +724,7 @@ async function pickMon(cur,forced){panel('Chi mandi?',forced?'':'B: indietro');
   if(m===cur){await say('È già in campo!');tb.hidden=true;continue}
   pt.hidden=true;return m}}
 async function flash(){const f=$('#fl');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');await sleep(800)}
-async function battle(foes,trainer){
+async function battle(foes,trainer,inc){
  busy=true;sfx('enc');mode='battle';mods.clear();await flash();
  let ei=0,result,gain=0;E=foes[0];P=st.party.find(m=>m.hp>0);
  drawMon($('#ecv'),E.id);drawMon($('#pcv'),P.id);$('#bt').hidden=false;show();
@@ -738,6 +738,9 @@ async function battle(foes,trainer){
   if(c===0){const i=await choose(B(P).moves.map(x=>x.n),{cols:2,back:true});if(i<0)continue;mv=B(P).moves[i]}
   else if(c===1){
    if(trainer){await say('Non puoi rubare le bestie degli altri. Neanche con la sopressa.');continue}
+   if(ONLINE()&&!inc){await say(`${B(E).n} per ora non si fa prendere: questa bestia arriva online tra poco.`);continue}
+   if(ONLINE()){const r=await throwOnline(inc);if(r==='stop')continue;if(r==='caught'){result='caught';break}await foeTurn()}
+   else{
    if(st.sop<=0){await say('Non hai più sopressa! Chiedi alla mamma o passa dal BAR.');continue}
    st.sop--;sfx('throw');await say(`Lanci una fetta di SOPRESSA a ${B(E).n}... (te ne restano ${st.sop})`);
    let ch=({leg:.03,ultra:.05,raro:.08}[tierOf(E.id)]||.2)+.6*(1-E.hp/maxhp(E))+(md(E).zz?.15:0);if(drunk()>0&&Math.random()<Math.min(.6,drunk()*.15))ch=-1;
@@ -749,7 +752,7 @@ async function battle(foes,trainer){
      await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
     result='caught';break}
    if(ch>=0){sfx('fail');await say(`${B(E).n} si mangia la sopressa e non si fa prendere!`)}await foeTurn();
-  }
+  }}
   else if(c===2){const np=await pickMon(P,false);if(!np)continue;P=np;drawMon($('#pcv'),P.id);show();await say(`Dai, ${B(P).n}, tocca a te!`);await foeTurn()}
   else{
    if(trainer){await say('Non si scappa da una sfida tra amici!');continue}
@@ -757,12 +760,14 @@ async function battle(foes,trainer){
    await say('Non riesci a scappare...');await foeTurn();
   }
   if(mv){if(S(P,'spd')>=S(E,'spd')){await act(P,E,mv);if(E.hp>0)await foeTurn()}else{await foeTurn();if(P.hp>0)await act(P,E,mv)}}
-  if(E.hp<=0){sfx('ko');await say(`${B(E).n} è KO!`);await gainXp(P,E);gain+=trainer?15+E.lvl*4:4+E.lvl*2;ei++;
+  if(E.hp<=0){sfx('ko');await say(`${B(E).n} è KO!`);await gainXp(P,E);gain+=inc?0:trainer?15+E.lvl*4:4+E.lvl*2;ei++;
    if(trainer&&ei<foes.length){E=foes[ei];drawMon($('#ecv'),E.id);show();await say(`${trainer.n} manda in campo ${B(E).n}!`);continue}
    result='win';break}
   if(P.hp<=0){sfx('ko');await say(`${B(P).n} è KO!`);if(!st.party.some(m=>m.hp>0)){result='lose';break}
    P=await pickMon(null,true);drawMon($('#pcv'),P.id);show();await say(`Vai, ${B(P).n}!`)}
  }
+ if(inc&&result!=='caught'){const r=await rpc('chiudi_incontro',{p_incontro:inc,p_esito:result==='win'?'vinto':result==='lose'?'perso':'scappato',p_animale:result==='win'&&P?P.sid:null}).catch(()=>null);
+  if(r&&r.esito==='vinto'){if(P)P.lvl=Math.max(P.lvl,r.livello);await syncSrv();sfx('win');await say(`Hai vinto! Guadagni ${eur(r.schei/100)} SCHEI.`)}}
  if(result==='win'&&gain){st.schei+=gain;sfx('win');await say(`Hai vinto! Guadagni ${gain} SCHEI.`)}
  $('#bt').hidden=true;tb.hidden=true;P=E=null;mode='map';
  if(result==='lose'){const lost=Math.round(st.schei/2*100)/100;st.schei=Math.round((st.schei-lost)*100)/100;st.alc=0;healAll();Object.assign(st,{map:'home',x:2,y:2,dir:'down'});save();
@@ -833,9 +838,11 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);const raw=st.map
  if(st.map==='world'&&st.ride!=='barchin'&&st.party.some(m=>m.hp>0)){const o=trainers().find(o=>!st.tb[o.id]&&((o.x===st.x&&Math.abs(o.y-st.y)<=3)||(o.y===st.y&&Math.abs(o.x-st.x)<=3)));if(o)return trainerFight(o,false)}
  if(!st.party.some(m=>m.hp>0))return;
  const lead=Math.max(...st.party.map(m=>m.lvl));
+ if(st.ride==='barchin'&&t==='~'&&Math.random()<.05&&ONLINE())return wildOnline('fiume');
  if(st.ride==='barchin'&&t==='~'&&Math.random()<.05)return battle([Math.random()<.003?mk('luccio',Math.max(18,lead+4)):mk(any(POOLS.fiume),Math.max(2,rnd(lead-3,lead)))]);
  // erba alta: 10% a ogni passo. Erba bassa: 6%, ma solo a piedi
  const enc=st.ride==='barchin'?0:ENC.includes(t)?.1:(t==='e'&&!st.ride)?.06:0;
+ if(enc&&Math.random()<enc&&ONLINE())return wildOnline(POOLOF[zone(st.x,st.y)]||'pianura');
  if(enc&&Math.random()<enc){const z=zone(st.x,st.y),pk=POOLOF[z]||'pianura',pool=POOLS[pk];
   let lv=wildLv()+(['monte','montello','vulcano','deserto','bosco','palude','colli'].includes(pk)?1:0);
   const u=Math.random(),rk=RARE[pk];
@@ -843,8 +850,8 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);const raw=st.map
   await battle([m])}
 }
 async function mom(){
- if(!st.mom){st.mom=true;st.sop+=6;save();
-  return talk(['MAMMA: "Finalmente! Sono le undici passate."',`"Il NONNO ti cerca, è nel suo cortile qui a ${homeT().s}."`,'"E prendi la SOPRESSA dal frigo, che serve per prendere le bestie."','Hai preso 6 fette di SOPRESSA.'])}
+ if(!st.mom){st.mom=true;const on=ONLINE();if(!on)st.sop+=6;save();
+  return talk(['MAMMA: "Finalmente! Sono le undici passate."',`"Il NONNO ti cerca, è nel suo cortile qui a ${homeT().s}."`,'"E prendi la SOPRESSA dal frigo, che serve per prendere le bestie."',on?`Hai ${st.sop} fette di SOPRESSA.`:'Hai preso 6 fette di SOPRESSA.'])}
  if(!st.party.length)return talk(['MAMMA: "Ancora qui? Vai dal NONNO, nel cortile."']);
  healAll();st.alc=0;save();
  return talk(['MAMMA: "Hai una faccia... Fermati un attimo."','La squadra si riposa. Tutti in forma!'])}
@@ -854,6 +861,7 @@ async function nonno(){
  busy=true;panel('Scegli la tua prima bestia');
  const opts=STARTERS.map(id=>mk(id,5));
  const i=await choose(opts.map(row),{el:$('#ptl')});pt.hidden=true;
+ if(ONLINE()){try{const a=await rpc('scegli_prima_bestia',{p_specie:opts[i].id});opts[i].sid=a.id;opts[i].lvl=a.livello}catch(e){await syncAll().catch(()=>{});if(!st.party.length){busy=false;return talk(['NONNO: "Aspetta, non trovo le chiavi del cortile."','(Non riesco a collegarmi. Riprova tra poco.)'])}busy=false;return}}
  st.party=[opts[i]];st.starter=opts[i].id;save();
  await talk([`Hai ricevuto ${B(opts[i]).n}!`,'NONNO: "Nell\'erba alta trovi altre bestie. Indeboliscile e lanciagli una fetta di SOPRESSA."','"In campagna trovi le bestie da cortile. Sul Grappa e sul Montello quelle selvatiche, più forti."','"Nei paesi c\'è il bar, col tetto blu: cura la squadra e ti fa allenare."','"Gli altri del gruppo ti aspettano lungo le strade. Battili tutti e diventi CAMPIONE DEL BAR."','"Premi START per vedere la squadra e la mappa."',...(st.sop?[]:['"E prima passa dalla mamma a prendere la sopressa!"'])])}
 async function rival(i){const f=rivals()[i],s=slots()[i];
@@ -1103,6 +1111,7 @@ async function poiAction(p){
  if(p.kind==='rifugio'){healAll();st.alc=0;save();return talk(['IL RIFUGIO. Polenta, formaggio e un letto caldo.','La squadra si riposa. Tutti in forma!'])}
  if(p.kind==='villa')return talk(['VILLA EMO. Il custode: "La villa si visita il sabato."','"Il giardino invece è aperto. A volte ci passeggia un PAVONE, ma si fa vedere di rado."']);
  if(p.kind==='macello')return macello();
+ if(p.kind==='allevamento'&&ONLINE())return talk(['L\'ALLEVATORE: "Chiuso per inventario. Sto contando le pecore."','"Torna tra qualche giorno."']);
  if(p.kind==='allevamento')return shop('ALLEVAMENTO di Rossano',SHOP_TERRA,'L\'ALLEVATORE');
  if(p.kind==='max')return shop('DA MAX a Spineda',SHOP_ALI,'MAX');
  if(p.kind==='saloon')return enterSaloon(p);
@@ -1122,9 +1131,10 @@ async function macello(){busy=true;
  panel('IL MACELLO: chi diventa sopressa?',`SOPRESSA ${st.sop}`);
  const i=await choose(st.party.map(row),{el:$('#ptl'),back:true});pt.hidden=true;
  if(i<0){held.clear();busy=false;return}
- const m=st.party[i],n=({leg:25,ultra:15,raro:8}[tierOf(m.id)]||3)+Math.floor(m.lvl/5);
+ const m=st.party[i],n=ONLINE()?Math.max(1,Math.floor(m.lvl/10)):({leg:25,ultra:15,raro:8}[tierOf(m.id)]||3)+Math.floor(m.lvl/5);
  const c=await choose(['No, ci ho ripensato','Sì, sopressa'],{prompt:`${B(m).n} Lv${m.lvl} diventa ${n} fette di SOPRESSA, e non torna più. Sicuro?`});tb.hidden=true;
  if(c!==1){held.clear();busy=false;return}
+ if(ONLINE()){try{const r=await rpc('porta_al_macello',{p_animale:m.sid});st.party.splice(i,1);await syncSrv();save();return talk(['IL MACELLAIO: "Bella bestia. Ne viene fuori una sopressa coi fiocchi."',`Hai ${r.sopresse} fette di SOPRESSA in più. Adesso ne hai ${st.sop}.`])}catch(e){return talk([`IL MACELLAIO: "${e.message||'Oggi è chiuso.'}"`])}}
  st.party.splice(i,1);st.sop+=n;save();
  return talk(['IL MACELLAIO: "Bella bestia. Ne viene fuori una sopressa coi fiocchi."',`Hai ${n} fette di SOPRESSA in più. Adesso ne hai ${st.sop}.`])}
 // il Grappa: l'alpino controlla, il gestore sfida, l'alce aspetta. Un alce solo per stagione.
@@ -1412,6 +1422,7 @@ async function pesca(){const [x,y]=facing();
  busy=true;await say('Lanci la lenza...');await sleep(900);await say('...');
  const r=Math.random(),riv=whichRiver(x,y);
  if(r<.3)return talk(['Niente. Abboccano solo le zanzare.']);
+ if(r<.4&&st.party.some(m=>m.hp>0)&&ONLINE()){tb.hidden=true;return wildOnline('fiume')}
  if(r<.4&&st.party.some(m=>m.hp>0)){tb.hidden=true;const lead=Math.max(...st.party.map(m=>m.lvl));return battle([mk(any(['nutria','airone']),Math.max(2,lead-1))])}
  const f=any(FISH[riv]);st.fish[f[0]]=(st.fish[f[0]]||0)+1;save();
  return talk([`Hai pescato: ${f[0]}!`,f[2]||(f[1]>=18?'Bel pezzo! Al bar te lo pagano bene.':'Lo vendi a qualsiasi BAR SPORT.')])}
@@ -1757,10 +1768,38 @@ function loginForm(msg){return new Promise(res=>{const f=$('#lg'),b=$('#lgb'),x=
  f.onsubmit=async e=>{e.preventDefault();b.disabled=true;x.textContent='Un attimo...';
   try{await authToken({email:$('#lge').value.trim(),password:$('#lgp').value},'password');await loadTrainer();$('#lgp').value='';f.hidden=true;res()}
   catch(err){b.disabled=false;x.textContent=err.status===400||err.code==='invalid_credentials'?'Mail o password sbagliate.':err.code==='no_trainer'?'Questo account non ha ancora un allenatore: chiedi ad Ale.':'Non riesco a collegarmi. Controlla la connessione e riprova.';if(err.code==='no_trainer')keepSess(null)}}})}
+const ONLINE=()=>!!(ME&&sess&&st.who===ME.id);
+async function rpc(fn,args){if(Date.now()>sess.exp-60000)await authToken({refresh_token:sess.refresh_token},'refresh_token');
+ const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+ const j=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error((j&&j.message)||'errore'),{status:r.status});return j}
+// schei e sopresse: quello che dice il server, più quello che è successo solo sul telefono (bar, minigiochi...)
+function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0,dp=st.srv?st.sop-o.sop:0;
+ st.srv={schei:a.schei,sop:a.sop_normale};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
+async function syncSrv(){try{const [a]=await sbGet('allenatori?select=schei,sop_normale');if(a)applySrv(a);save()}catch(e){}}
+async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale');const L=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&in_squadra=is.true&order=id');
+ if(a)applySrv(a);const old=st.party||[];
+ const party=L.filter(x=>MONS[x.specie_id]).map(x=>{const o=old.find(m=>m.sid===x.id);const m=o||mk(x.specie_id,x.livello);m.sid=x.id;m.id=x.specie_id;m.lvl=Math.max(o?o.lvl:0,x.livello);m.hp=Math.min(o?o.hp:maxhp(m),maxhp(m));if(!o)m.xp=x.esperienza;return m});
+ party.sort((p,q)=>{const i=old.indexOf(p),j=old.indexOf(q);return (i<0?99:i)-(j<0?99:j)});
+ st.party=party;if(party.length&&!st.starter)st.starter=party[0].id;save()}
+async function wildOnline(zona){busy=true;let r;try{r=await rpc('nuovo_incontro',{p_zona:zona})}catch(e){busy=false;showLoc(/Troppi/.test(e.message)?'Rifiata un attimo':'Senza rete le bestie si nascondono');return}
+ if(!MONS[r.specie]){busy=false;return}return battle([mk(r.specie,r.livello)],null,r.incontro)}
+async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Questa sopressa l\'hai presa al bar: online non vale ancora. Prendine di quella del macello.':'Non hai più sopressa! Passa dal MACELLO.');return 'stop'}
+ sfx('throw');await say(`Lanci una fetta di SOPRESSA a ${B(E).n}...`);
+ if(drunk()>0&&Math.random()<Math.min(.6,drunk()*.15)){await say('Sei brillo: la sopressa finisce contro un palo. Per fortuna la recuperi.');return 'miss'}
+ let r;try{r=await rpc('lancia_sopressa',{p_incontro:inc,p_tipo:'normale',p_ps_rimasti:E.hp/maxhp(E),p_stordito:!!md(E).zz})}catch(e){await say(`Qualcosa non va: ${e.message}`);return 'stop'}
+ await syncSrv();await say(`*gnam gnam* (sopressa rimasta: ${st.sop})`);
+ if(!r.preso){sfx('fail');await say(`${B(E).n} si mangia la sopressa e non si fa prendere!`);return 'miss'}
+ sfx('catch');E.sid=r.animale;
+ if(r.in_squadra){st.party.push(E);await say(`Preso! ${B(E).n} entra nella squadra di ${me().n}! (+1 schei)`)}else await say(`Preso! Ma la squadra è piena: ${B(E).n} va a vivere nel cortile del nonno.`);
+ st.caught=(st.caught||0)+1;if(E.id==='scimpanze')st.chimp=true;
+ if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
+ save();return 'caught'}
 async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME.paese).toUpperCase());const s=loadSave(ME.id);
  for(const k in st)delete st[k];Object.assign(st,fresh(ME.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
  $('#lgn').innerHTML=`Sei dentro come <b>${ME.full.replace(/[<&]/g,'')}</b> · <a href="#" id="lgo" style="color:#cbb7a6">esci</a>`;
  $('#lgo').onclick=e=>{e.preventDefault();save();keepSess(null);location.reload()};
+ if(!s)st.schei=0,st.sop=0;
+ try{await syncAll()}catch(e){await talk(['Non riesco a scaricare la tua squadra dal server. Giochi con quella salvata sul telefono.'])}
  if(!s){st.home=H?H.i:await pickHome();fogInit();save();
   await talk(['...',`Ti svegli a casa tua, a ${homeT().s}. Sono le undici passate.`,'Il telefono ha 47 messaggi non letti nel gruppo.','Forse è ora di alzarsi. Tocca a te, '+ME.n+'.'])}
  else{fogInit();save();await talk([`Bentornato, ${ME.n}!`])}
