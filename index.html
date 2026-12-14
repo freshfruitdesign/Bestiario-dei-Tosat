@@ -70,6 +70,11 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 #ptl button.sel::before{top:4cqw}
 #ptl canvas{width:11cqw;height:11cqw;image-rendering:pixelated}
 #ptl small{font-size:3.6cqw;display:block}
+.lg{position:absolute;inset:0;z-index:10;background:var(--box);color:var(--k);padding:5cqw 6cqw;display:flex;flex-direction:column;gap:2.4cqw;font-size:4.6cqw}
+.lg h2{margin:0 0 1cqw;font-size:7cqw;color:var(--btn)}.lg p{margin:0;font-size:4cqw;line-height:1.25}
+.lg input{font:inherit;font-size:16px;padding:1.6cqw 2.4cqw;border:.8cqw solid var(--k);border-radius:1.5cqw;background:#fff;color:var(--k);width:100%;user-select:text;-webkit-user-select:text}
+.lg button{font:inherit;font-weight:700;font-size:5cqw;padding:2cqw;border:0;border-radius:1.5cqw;background:var(--btn);color:#ffd9c2;margin-top:1cqw}
+.lg button:disabled{opacity:.5}.lg .err{color:#b91c1c;font-weight:700;min-height:5cqw}
 .fl{position:absolute;inset:0;background:#000;z-index:9;opacity:0;pointer-events:none}
 .fl.go{animation:fl .8s steps(1)}
 @keyframes fl{0%,30%,60%{opacity:1}15%,45%,75%,100%{opacity:0}}
@@ -142,6 +147,10 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
       <div class="md" id="md" hidden></div>
       <div class="sl" id="sl" hidden><div class="slm"><div class="slt">SLOT MACHINE</div><div class="slr"><div></div><div></div><div></div></div><div class="sli" id="sli"></div></div></div>
       <div class="fl" id="fl"></div>
+      <form class="lg" id="lg" hidden autocomplete="on"><h2>BESTIARIO</h2><p>Entra con la mail e la password che ti ha dato Ale.</p>
+        <input id="lge" type="email" name="email" autocomplete="username" placeholder="email" required>
+        <input id="lgp" type="password" name="password" autocomplete="current-password" placeholder="password" required>
+        <button id="lgb" type="submit">ENTRA</button><p class="err" id="lgx"></p></form>
     </div>
   </div>
   <div class="logo"><b>BESTIARIO</b><span>dei Tosat</span></div>
@@ -151,7 +160,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
   </div>
   <div class="ss"><button data-k="select">SELECT</button><button data-k="start">START</button><button data-k="sound">AUDIO SÌ</button></div>
 </div>
-<p class="note">Bepi, Toni, Nane, Sandra e Gigi sono amici di prova: con i nomi veri li cambio.</p>
+<p class="note" id="lgn"></p>
 
 <script>
 {
@@ -501,7 +510,8 @@ const S=(m,k)=>Math.round(B(m)[k]+m.lvl*(B(m).scarso?.1:1.6));
 const mk=(id,lvl)=>{const m={id,lvl,xp:0,hp:0};m.hp=maxhp(m);return m};
 const fresh=who=>({who,home:null,map:'home',party:[],sop:0,x:2,y:2,dir:'down',beaten:{},champ:false,mom:false,starter:null,schei:50,houses:[],plots:{},crops:{},alc:0,alcT:0,toll:2,tollxp:0,bars:{},caught:0,chimp:false,season:null,fog:'',rare:{},cut:{},fish:{},game:{},ride:null,tools:[],tb:{},pav:null,alceK:null,gestK:null,pavK:null});
 const st=fresh(null);
-const me=()=>FRIENDS.find(f=>f.id===st.who)||FRIENDS[0];
+let ME=null;
+const me=()=>(ME&&ME.id===st.who?ME:null)||FRIENDS.find(f=>f.id===st.who)||FRIENDS[0];
 const rivals=()=>FRIENDS.filter(f=>f.id!==st.who).slice(0,4);
 const KEY='bestiario4:';
 const save=()=>{if(!st.who)return;try{localStorage.setItem(KEY+st.who,JSON.stringify(st))}catch(e){}};
@@ -1724,17 +1734,47 @@ document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])dz.addEventListener(ev,()=>dset(null));
  dz.addEventListener('contextmenu',e=>e.preventDefault())}
 const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',z:'a',Z:'a',' ':'a',x:'b',X:'b',Escape:'b',Enter:'start',c:'select',C:'select',Shift:'select',m:'sound',M:'sound'};
-addEventListener('keydown',e=>{const k=KEYS[e.key];if(!k)return;e.preventDefault();if(!e.repeat)press(k)});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;const k=KEYS[e.key];if(!k)return;e.preventDefault();if(!e.repeat)press(k)});
 addEventListener('keyup',e=>{const k=KEYS[e.key];if(k)held.delete(k)});
 $('#scr').addEventListener('click',e=>{const b=e.target.closest('[data-i]');
  SND.unlock();if(b&&menu&&menu.el.contains(b)){sfx('ok');pick(+b.dataset.i);return}
  if(waitRes&&e.target.closest('#tb,#mp,#md'))waitRes()});
 
+// ===== accesso online (Supabase) =====
+const SB='https://bhywygvpjbcxaspiasxm.supabase.co',SBK='sb_publishable_VAf42-8OkasphXCcdZLueQ_XIMmt2lp',SESS='bestiario:sessione';
+let sess=null;try{sess=JSON.parse(localStorage.getItem(SESS))}catch(_){}
+const keepSess=s=>{sess=s;try{s?localStorage.setItem(SESS,JSON.stringify(s)):localStorage.removeItem(SESS)}catch(_){}};
+async function authToken(body,grant){const r=await fetch(`${SB}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error_description||j.msg||j.message||'errore'),{status:r.status,code:j.error_code||j.error});
+ keepSess({access_token:j.access_token,refresh_token:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000});return sess}
+async function sbGet(path){if(sess&&Date.now()>sess.exp-60000)await authToken({refresh_token:sess.refresh_token},'refresh_token');
+ const r=await fetch(`${SB}/rest/v1/${path}`,{headers:{apikey:SBK,Authorization:'Bearer '+sess.access_token}});if(!r.ok)throw Object.assign(new Error('rest '+r.status),{status:r.status});return r.json()}
+const LOOKS=[{hat:'#2563eb',shirt:'#f2661b',pants:'#1e3a8a',skin:'#f2c79a'},{hat:'#15803d',shirt:'#facc15',pants:'#374151',skin:'#e8b48a'},{hat:'#111827',shirt:'#0ea5e9',pants:'#1f2937',skin:'#f0c08f'},{hat:'#7c2d12',shirt:'#ec4899',pants:'#1f2937',skin:'#f6cfa8'},{hat:'#9ca3af',shirt:'#7d1d3f',pants:'#111',skin:'#d89a6a'}];
+async function loadTrainer(){const L=await sbGet('allenatori?select=id,nome,paese_partenza');if(!L.length)throw Object.assign(new Error('nessun allenatore'),{code:'no_trainer'});
+ const a=L[0],h=[...a.id].reduce((n,c)=>n+c.charCodeAt(0),0);
+ ME={id:'u_'+a.id,uid:a.id,n:(a.nome||'TOSAT').trim().split(/\s+/)[0].toUpperCase().slice(0,10),full:a.nome,paese:a.paese_partenza,...LOOKS[h%LOOKS.length],team:[],hi:'',lose:''};return ME}
+function loginForm(msg){return new Promise(res=>{const f=$('#lg'),b=$('#lgb'),x=$('#lgx');busy=true;f.hidden=false;x.textContent=msg||'';b.disabled=false;
+ f.onsubmit=async e=>{e.preventDefault();b.disabled=true;x.textContent='Un attimo...';
+  try{await authToken({email:$('#lge').value.trim(),password:$('#lgp').value},'password');await loadTrainer();$('#lgp').value='';f.hidden=true;res()}
+  catch(err){b.disabled=false;x.textContent=err.status===400||err.code==='invalid_credentials'?'Mail o password sbagliate.':err.code==='no_trainer'?'Questo account non ha ancora un allenatore: chiedi ad Ale.':'Non riesco a collegarmi. Controlla la connessione e riprova.';if(err.code==='no_trainer')keepSess(null)}}})}
+async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME.paese).toUpperCase());const s=loadSave(ME.id);
+ for(const k in st)delete st[k];Object.assign(st,fresh(ME.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
+ $('#lgn').innerHTML=`Sei dentro come <b>${ME.full.replace(/[<&]/g,'')}</b> · <a href="#" id="lgo" style="color:#cbb7a6">esci</a>`;
+ $('#lgo').onclick=e=>{e.preventDefault();save();keepSess(null);location.reload()};
+ if(!s){st.home=H?H.i:await pickHome();fogInit();save();
+  await talk(['...',`Ti svegli a casa tua, a ${homeT().s}. Sono le undici passate.`,'Il telefono ha 47 messaggi non letti nel gruppo.','Forse è ora di alzarsi. Tocca a te, '+ME.n+'.'])}
+ else{fogInit();save();await talk([`Bentornato, ${ME.n}!`])}
+ const old=seasonCheck();if(old)await talk([`È finita la stagione di ${seasonName(old.k)}: avevi fatto ${old.pts} punti.`,`Comincia la stagione di ${seasonName(st.season)}. Bar e sfide ripartono da zero. Bestie, case e schei restano.`]);
+ busy=false}
+async function login(){busy=true;let msg='';
+ if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='no_trainer')keepSess(null);else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
+ if(!ME)await loginForm(msg);
+ await enterGame()}
 function start(data){
  SND.label();
  requestAnimationFrame(loop);
- if(data&&data.who&&data.map){Object.assign(st,data);fogInit();busy=false;return}
- selectFriend();
+ if(data&&data.who&&data.map&&ME){Object.assign(st,data);fogInit();busy=false;return}
+ login();
 }
 window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(st)));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
