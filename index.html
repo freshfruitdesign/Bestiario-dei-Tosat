@@ -816,7 +816,7 @@ function update(dt){
  if(mode!=='map'||busy||menu||waitRes||!st.who)return;
  sober();
  if(!moving){let d=[...held].pop();if(!d)return;const dk=drunk();if(dk>0&&Math.random()<Math.min(.55,dk*.15))d=any(Object.keys(DV));st.dir=d;const [dx,dy]=DV[d],nx=st.x+dx,ny=st.y+dy,t=tileAt(nx,ny);
-  if(ENC.includes(t)&&!st.party.length){talk(['NONNO: "Ferma lì! Senza una bestia nei campi non ci vai."',`"Vieni nel mio cortile, qui a ${homeT().s}."`]);return}
+  if(ENC.includes(t)&&!st.party.length&&!ENC.includes(tileAt(st.x,st.y))){talk(['NONNO: "Ferma lì! Senza una bestia nei campi non ci vai."',`"Vieni nel mio cortile, qui a ${homeT().s}."`]);return}
   const free=!npcs().some(n=>n.x===nx&&n.y===ny);
   if(free&&t==='j'&&!canGo(t)){showLoc('Qui si passa solo saltando in MOUNTAIN BIKE');return}
   if(free&&canGo(t)){moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};if(t==='j'&&tileAt(st.x,st.y)!=='j')sfx('jump')}
@@ -1776,7 +1776,10 @@ async function rpc(fn,args){if(Date.now()>sess.exp-60000)await authToken({refres
 function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0,dp=st.srv?st.sop-o.sop:0;
  st.srv={schei:a.schei,sop:a.sop_normale};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
 async function syncSrv(){try{const [a]=await sbGet('allenatori?select=schei,sop_normale');if(a)applySrv(a);save()}catch(e){}}
-async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale');const L=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&in_squadra=is.true&order=id');
+async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale');let L=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&in_squadra=is.true&order=id');
+ const local=(st.party||[]).filter(m=>!m.sid),first=st.starter||(local[0]&&local[0].id);
+ if(!L.length&&first&&STARTERS.includes(first)){try{const b=await rpc('scegli_prima_bestia',{p_specie:first});L=[{id:b.id,specie_id:b.specie_id,livello:b.livello,esperienza:b.esperienza||0,in_squadra:true}];
+  const o=local.find(m=>m.id===first);if(o)o.sid=b.id}catch(e){}}
  if(a)applySrv(a);const old=st.party||[];
  const party=L.filter(x=>MONS[x.specie_id]).map(x=>{const o=old.find(m=>m.sid===x.id);const m=o||mk(x.specie_id,x.livello);m.sid=x.id;m.id=x.specie_id;m.lvl=Math.max(o?o.lvl:0,x.livello);m.hp=Math.min(o?o.hp:maxhp(m),maxhp(m));if(!o)m.xp=x.esperienza;return m});
  party.sort((p,q)=>{const i=old.indexOf(p),j=old.indexOf(q);return (i<0?99:i)-(j<0?99:j)});
