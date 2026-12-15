@@ -882,12 +882,10 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);const raw=st.map
  if(st.map==='world'&&st.ride!=='barchin'&&st.party.some(m=>m.hp>0)){const o=trainers().find(o=>!st.tb[o.id]&&((o.x===st.x&&Math.abs(o.y-st.y)<=3)||(o.y===st.y&&Math.abs(o.x-st.x)<=3)));if(o)return trainerFight(o,false)}
  if(!st.party.some(m=>m.hp>0))return;
  const lead=Math.max(...st.party.map(m=>m.lvl));
- if(st.ride==='barchin'&&t==='~'&&Math.random()<.05&&ONLINE())return wildOnline('fiume');
- if(st.ride==='barchin'&&t==='~'&&Math.random()<.05)return battle([Math.random()<.003?mk('luccio',Math.max(18,lead+4)):mk(any(POOLS.fiume),Math.max(2,rnd(lead-3,lead)))]);
+ if(st.ride==='barchin'&&t==='~'&&Math.random()<.05)return ONLINE()?wildOnline('fiume'):battle([Math.random()<.003?mk('luccio',Math.max(18,lead+4)):mk(any(POOLS.fiume),Math.max(2,rnd(lead-3,lead)))]);
  // erba alta: 10% a ogni passo. Erba bassa: 6%, ma solo a piedi
  const enc=st.map==='grotta'?(t==='ɤ'?.07:0):st.ride==='barchin'?0:ENC.includes(t)?.1:(t==='e'&&!st.ride)?.06:0;
- if(enc&&Math.random()<enc&&ONLINE())return wildOnline(st.map==='grotta'?'monte':POOLOF[zone(st.x,st.y)]||'pianura');
- if(enc&&Math.random()<enc){const z=st.map==='grotta'?'LA GROTTA DEL GRAPPA':zone(st.x,st.y),pk=POOLOF[z]||'pianura',pool=POOLS[pk];
+ if(enc&&Math.random()<enc){if(ONLINE())return wildOnline(st.map==='grotta'?'monte':POOLOF[zone(st.x,st.y)]||'pianura');const z=st.map==='grotta'?'LA GROTTA DEL GRAPPA':zone(st.x,st.y),pk=POOLOF[z]||'pianura',pool=POOLS[pk];
   let lv=wildLv()+(['grotta','monte','montello','vulcano','deserto','bosco','palude','colli'].includes(pk)?1:0);
   const u=Math.random(),rk=RARE[pk];
   const m=ULTRA[pk]&&u<(inSecret(st.x,st.y)?.02:.003)?mk(ULTRA[pk],Math.max(18,lead+4)):rk&&u<(inSecret(st.x,st.y)?.15:.033)?mk(any(rk),Math.max(12,lead+2)):mk(any(pool),lv);
@@ -1259,13 +1257,15 @@ async function gestore(){const sk=seasonKey();
  await talk(['IL CAPO: "Quassù comando io."',altro?`"L'ALCE quest'anno se l'è già guadagnato ${altro}. Ma la cintura è ancora in palio."`:'"Il primo che mi batte questo mese si prende l\'ALCE. Vediamo se sei tu."']);
  const g={id:'ge',n:'IL CAPO',...LOOK.gestore};await vsIntro(g);
  const r=await battle([mk('camoscio',24),mk('cinghiale',25),mk('lupo',26)],{n:'IL CAPO',intro:'IL CAPO DELLA BAITA ti sfida!'});
+ if(r==='win'&&ONLINE())rpc('segna_traguardo',{p_codice:'capo_rifugio'}).catch(()=>{});
  if(r==='win'){const primo=!capoPrimoAltri();st.gestK=sk;if(primo)st.capoK=sk;const nb=!st.belt;st.belt=st.belt||sk;save();await talk(['IL CAPO: "Va ben, va ben. Sei forte."',nb?'"Questa è tua. Chi batte il capo del Grappa diventa campione."':'"Di nuovo tu? Tienti pure la cintura."']);tb.hidden=true;if(nb)await beltPopup();
   await talk(primo?['"E sei il primo del mese: l\'ALCE è tuo."','"Lo trovi in cima all\'ossario. Sali dalla scala in mezzo."']:[`"Però l'ALCE, questo mese, è già di ${altro||'un altro'}."`])}}
 async function alceFight(){
  if(!capoMio())return talk(['L\'ALCE ti guarda da lontano.','IL CAPO: "Ehi! Prima passi da me."']);
  if(!st.party.some(m=>m.hp>0))return talk(['Le tue bestie sono a pezzi. Così l\'ALCE non lo prendi.']);
  await talk(['Ti avvicini piano piano...','L\'ALCE alza la testa. Ti ha visto.']);
- const r=await battle([mk('alce',32)]);
+ let inc=null,lv=32;if(ONLINE()){try{const x=await rpc('sfida_alce',{});inc=x.incontro;lv=x.livello}catch(e){return talk(['L\'ALCE scappa tra i sassi.',/stagione in corso/.test(e.message)?'Online l\'ALCE si fa prendere solo durante la stagione, da Natale.':`(${e.message})`])}}
+ const r=await battle([mk('alce',lv)],null,inc);
  if(r!=='caught')await talk(['L\'ALCE torna tra i sassi. È ancora lì: puoi riprovarci.'])}
 // il pavone di Villa Emo: compare circa una volta ogni 500 passi, e lo vedi passeggiare nel giardino
 function pavStep(){if(st.pavK===seasonKey()){st.pav=null;return}
@@ -1278,7 +1278,8 @@ function pavStep(){if(st.pavK===seasonKey()){st.pav=null;return}
 async function pavFight(){
  if(!st.party.some(m=>m.hp>0))return talk(['Le tue bestie sono a pezzi. Il PAVONE ti guarda con sufficienza.']);
  await talk(['Il PAVONE apre la coda. Ti sta sfidando.']);
- const r=await battle([mk('pavone',28)]);
+ let inc=null,lv=28;if(ONLINE()){try{const x=await rpc('incontro_pavone',{});inc=x.incontro;lv=x.livello}catch(e){st.pav=null;save();return talk(['Il PAVONE vola oltre la siepe.',`(${e.message})`])}}
+ const r=await battle([mk('pavone',lv)],null,inc);
  if(r==='win'){st.pav=null;save();await talk(['Il PAVONE vola oltre la siepe. Chissà quando ritorna.'])}}
 // la sfida tra due persone
 async function vsIntro(f){busy=true;const v=$('#vs'),a=$('#vsl'),b=$('#vsr');
