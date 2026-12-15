@@ -790,7 +790,7 @@ async function battle(foes,trainer,inc){
 }
 
 // sconfitta: metà degli schei, a casa, bestie curate dalla mamma
-function loseOut(){const lost=Math.round(st.schei/2*100)/100;st.schei=Math.round((st.schei-lost)*100)/100;st.alc=0;healAll();Object.assign(st,{map:'home',x:2,y:2,dir:'down',ride:null,hand:null});save();return lost}
+function loseOut(){const lost=Math.round(st.schei/4*100)/100;st.schei=Math.round((st.schei-lost)*100)/100;st.alc=0;healAll();Object.assign(st,{map:'home',x:2,y:2,dir:'down',ride:null,hand:null});save();return lost}
 // chi chiude il gioco a metà di una sfida la perde
 async function forfeitCheck(){if(!st.fight)return;const f=st.fight;st.fight=null;const lost=loseOut();
  await talk([`Sei scappato a metà della sfida con ${f.n}. Vale come sconfitta!`,'Ti risvegli nel tuo letto. Le bestie le ha sistemate la mamma.',...(lost?[`Ti mancano ${eur(lost)} schei. Meglio non chiedere.`]:[])])}
