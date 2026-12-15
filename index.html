@@ -1117,6 +1117,7 @@ async function barMenu(){busy=true;sober();const tw=townAt(st.x,st.y)||homeT(),w
   if(dk>0)L.push('Occhio: camminerai un po\' storto finché non ti passa.');
   save();return talk(L)}
  if(it==='Riposo bestie'){healAll();save();return talk(['L\'oste dà acqua fresca e avanzi alle bestie.','La squadra è di nuovo in forma.'])}
+ if(it==='Sopressa x3 (10)'&&ONLINE()){const e=await buySopOnline();return talk(e?[`L'OSTE: "${e}"`]:[`L'oste ti incarta tre fette di sopressa. SOPRESSA: ${st.sop}.`])}
  if(it==='Sopressa x3 (10)'){if(st.schei<10)return talk(['L\'OSTE: "Dieci schei, non uno di meno."']);st.schei-=10;st.sop+=3;save();return talk([`L'oste ti incarta tre fette di sopressa. SOPRESSA: ${st.sop}.`])}
  if(it==='Torneo di scopa (5)')return torneoScopa(tw);
  if(it==='Torneo di briscola (5)')return torneoBriscola(tw);
@@ -1387,6 +1388,7 @@ async function shopTools(title,list,who){busy=true;st.tools=st.tools||[];panel(t
  const i=await choose(items,{el:$('#ptl'),back:true});pt.hidden=true;
  if(i<0){held.clear();busy=false;return}
  const [id,pr]=list[i];
+ if(id==='sop'&&ONLINE()){const e=await buySopOnline();return talk(e?[`${who}: "${e}"`]:[`${who}: "Tre fette di sopressa, ecco qua." SOPRESSA: ${st.sop}.`])}
  if(id!=='sop'&&st.tools.includes(id))return talk([`${who}: "Ce l'hai già. Due non ti servono."`]);
  if(st.schei<pr)return talk([`${who}: "${pr} schei. Qui non si fa credito."`]);
  st.schei=Math.round((st.schei-pr)*100)/100;sfx('coin');
@@ -1500,7 +1502,7 @@ async function decesp(){const [dx,dy]=DV[st.dir];let n=0;
  save();const L=['BRRRRRRR! Tagli l\'erba. Ricresce tra una decina di minuti.'];
  const r=Math.random();
  if(r<.18){const g=rnd(1,5);st.schei=Math.round((st.schei+g)*100)/100;L.push(`Nell'erba trovi ${g} schei!`);save()}
- else if(r<.28&&st.party.some(m=>m.hp>0)){await talk([...L,'Dall\'erba salta fuori una PANTEGANA arrabbiata!']);const lead=Math.max(...st.party.map(m=>m.lvl));return battle([mk('pantegana',Math.max(2,lead-1))])}
+ else if(r<.28&&st.party.some(m=>m.hp>0)){if(ONLINE()){await talk([...L,'Dall\'erba salta fuori una bestia!']);return wildOnline(POOLOF[zone(st.x,st.y)]||'pianura')}await talk([...L,'Dall\'erba salta fuori una PANTEGANA arrabbiata!']);const lead=Math.max(...st.party.map(m=>m.lvl));return battle([mk('pantegana',Math.max(2,lead-1))])}
  return talk(L)}
 async function pesca(){const [x,y]=facing();
  if(st.ride!=='barchin'&&tileAt(x,y)!=='~')return talk(['Per pescare girati verso l\'acqua.']);
@@ -1890,6 +1892,8 @@ async function rpc(fn,args){if(Date.now()>sess.exp-60000)await authToken({refres
 // schei e sopresse: quello che dice il server, più quello che è successo solo sul telefono (bar, minigiochi...)
 function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0,dp=st.srv?st.sop-o.sop:0;
  st.srv={schei:a.schei,sop:a.sop_normale};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
+// sopressa comprata online: la conta il server, così si può lanciare
+async function buySopOnline(){try{await rpc('compra_sopressa',{});sfx('coin');await syncSrv();return null}catch(e){await syncSrv();return /schei/.test(e.message)?'Dieci schei, non uno di meno.':'Oggi la sopressa è finita. Riprova più tardi.'}}
 async function syncSrv(){try{const [a]=await sbGet('allenatori?select=schei,sop_normale');if(a)applySrv(a);save()}catch(e){}}
 async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale');const ALL=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&order=id');let L=ALL.filter(x=>x.in_squadra);const LB=ALL.filter(x=>!x.in_squadra);
  const local=(st.party||[]).filter(m=>!m.sid),first=st.starter||(local[0]&&local[0].id);
@@ -1903,7 +1907,7 @@ async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_norm
  st.party=party;if(party.length&&!st.starter)st.starter=party[0].id;save()}
 async function wildOnline(zona){busy=true;let r;try{r=await rpc('nuovo_incontro',{p_zona:zona})}catch(e){busy=false;showLoc(/Troppi/.test(e.message)?'Rifiata un attimo':'Senza rete le bestie si nascondono');return}
  if(!MONS[r.specie]){busy=false;return}return battle([mk(r.specie,r.livello)],null,r.incontro)}
-async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Questa sopressa l\'hai presa al bar: online non vale ancora. Prendine di quella del macello.':'Non hai più sopressa! Passa dal MACELLO.');return 'stop'}
+async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Le fette che hai sono vecchie e online non valgono. Comprane al BAR: 3 fette per 10 schei.':'Non hai più sopressa! Comprala al BAR (3 fette per 10 schei) o passa dal MACELLO.');return 'stop'}
  sfx('throw');await say(`Lanci una fetta di SOPRESSA a ${B(E).n}...`);
  if(drunk()>0&&Math.random()<Math.min(.6,drunk()*.15)){await say('Sei brillo: la sopressa finisce contro un palo. Per fortuna la recuperi.');return 'miss'}
  let r;try{r=await rpc('lancia_sopressa',{p_incontro:inc,p_tipo:'normale',p_ps_rimasti:E.hp/maxhp(E),p_stordito:!!md(E).zz})}catch(e){await say(`Qualcosa non va: ${e.message}`);return 'stop'}
