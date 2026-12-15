@@ -95,6 +95,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 #sct em{opacity:.7}
 .cd{display:inline-block;width:11cqw;height:20.9cqw;line-height:0}
 .cd svg{width:100%;height:100%;display:block}
+#sch .cd{width:16cqw;height:30.4cqw}#sct .cd{width:12.5cqw;height:23.75cqw}#sct.many .cd{width:9.5cqw;height:18cqw}
 .cd.big{width:14.5cqw;height:27.5cqw}
 #sch{grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:2cqw;min-height:27cqw}
 #sch button{padding:0;border:0;background:none}
@@ -1618,7 +1619,7 @@ function cpuPick(hand,table){let best=0,bv=-1e9;hand.forEach((c,i)=>{const cap=b
 function scoreHand(P){const r={carte:P.cards.length,denari:P.cards.filter(c=>c.s===0).length,sette:P.cards.some(c=>c.s===0&&c.v===7),prim:0,scope:P.scope};
  let ok=true,tot=0;for(let s=0;s<4;s++){const m=Math.max(0,...P.cards.filter(c=>c.s===s).map(c=>PRIM[c.v]));if(!m)ok=false;tot+=m}r.prim=ok?tot:0;return r}
 function scDraw(S,msg){$('#sco').textContent=`${S.opp}: ${S.op.hand.length} in mano, ${S.op.cards.length} prese${S.op.scope?`, ${S.op.scope} scope`:''}`;
- $('#sct').innerHTML=S.table.map(c=>card(c)).join('')||'<em>Tavolo vuoto</em>';
+ $('#sct').innerHTML=S.table.map(c=>card(c)).join('')||'<em>Tavolo vuoto</em>';$('#sct').classList.toggle('many',S.table.length>6);
  if(msg&&msg!==S.log[S.log.length-1]){S.log.push(msg);if(S.log.length>2)S.log.shift()}$('#scm').innerHTML=S.log.map((l,j)=>`<div${j<S.log.length-1?' style="opacity:.65"':''}>${l}</div>`).join('');if(!menu||menu.el!==$('#sch'))$('#sch').innerHTML=S.me.hand.map(c=>`<button disabled style="opacity:.75">${card(c,true)}</button>`).join('');$('#scp').textContent=`Tu: ${S.me.cards.length} prese${S.me.scope?`, ${S.me.scope} scope`:''}. Mazzo: ${S.deck.length}`}
 async function play(S,who,i){const P=S[who],c=P.hand.splice(i,1)[0],cap=bestCap(c,S.table),nm=who==='me'?'Tu':S.opp;
  if(cap){const took=cap.map(j=>S.table[j]);S.table=S.table.filter((_,j)=>!cap.includes(j));P.cards.push(c,...took);S.last=who;
