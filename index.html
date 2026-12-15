@@ -738,16 +738,16 @@ async function pickMon(cur,forced){panel('Chi mandi?',forced?'':'B: indietro');
 async function flash(){const f=$('#fl');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');await sleep(800)}
 async function battle(foes,trainer,inc){
  busy=true;sfx('enc');mode='battle';mods.clear();await flash();
- let ei=0,result,gain=0;E=foes[0];P=st.party.find(m=>m.hp>0);if(trainer){st.fight={n:trainer.n};save()}
+ let ei=0,result,gain=0,lastAct=0;E=foes[0];P=st.party.find(m=>m.hp>0);if(trainer){st.fight={n:trainer.n};save()}
  drawMon($('#ecv'),E.id);drawMon($('#pcv'),P.id);$('#bt').hidden=false;show();
  if(trainer){await say(trainer.intro);await say(`${trainer.n} manda in campo ${B(E).n}!`)}
  else{await entrance(E);await say(B(E).w)}
  await say(`Vai, ${B(P).n}!`);
  while(true){
   show();save();
-  const c=await choose(['LOTTA','SOPRESSA','SQUADRA','FUGA'],{cols:2,prompt:`Cosa fa ${B(P).n}?`});
+  const cp=choose(['LOTTA','SOPRESSA','SQUADRA','FUGA'],{cols:2,prompt:`Cosa fa ${B(P).n}?`});if(menu&&lastAct){menu.sel=lastAct;drawMenu()}const c=await cp;lastAct=c===2||c===3?0:c;
   let mv=null;
-  if(c===0){const i=await choose(B(P).moves.map(x=>x.n),{cols:2,back:true});if(i<0)continue;mv=B(P).moves[i]}
+  if(c===0){const mp=choose(B(P).moves.map(x=>x.n),{cols:2,back:true});if(menu&&P.lm>0&&P.lm<B(P).moves.length){menu.sel=P.lm;drawMenu()}const i=await mp;if(i<0)continue;P.lm=i;mv=B(P).moves[i]}
   else if(c===1){
    if(trainer){await say('Non puoi rubare le bestie degli altri. Neanche con la sopressa.');continue}
    if(ONLINE()&&!inc){await say(`${B(E).n} per ora non si fa prendere: questa bestia arriva online tra poco.`);continue}
