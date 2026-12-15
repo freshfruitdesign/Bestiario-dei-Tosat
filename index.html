@@ -784,7 +784,7 @@ async function battle(foes,trainer,inc){
 }
 
 // sconfitta: metà degli schei, a casa, bestie curate dalla mamma
-function loseOut(){const lost=Math.round(st.schei/2*100)/100;st.schei=Math.round((st.schei-lost)*100)/100;st.alc=0;healAll();Object.assign(st,{map:'home',x:2,y:2,dir:'down',ride:null});save();return lost}
+function loseOut(){const lost=Math.round(st.schei/2*100)/100;st.schei=Math.round((st.schei-lost)*100)/100;st.alc=0;healAll();Object.assign(st,{map:'home',x:2,y:2,dir:'down',ride:null,hand:null});save();return lost}
 // chi chiude il gioco a metà di una sfida la perde
 async function forfeitCheck(){if(!st.fight)return;const f=st.fight;st.fight=null;const lost=loseOut();
  await talk([`Sei scappato a metà della sfida con ${f.n}. Vale come sconfitta!`,'Ti risvegli nel tuo letto. Le bestie le ha sistemate la mamma.',...(lost?[`Ti mancano ${eur(lost)} schei. Meglio non chiedere.`]:[])])}
@@ -838,6 +838,7 @@ function update(dt){
 }
 async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.ride==='trattore'&&raw==='C'&&!st.cut[st.x+','+st.y])st.cut[st.x+','+st.y]={t:'c'};save();const t=tileAt(st.x,st.y);
  if(st.ride&&'hDmN'.includes(t)){showLoc(`Lasci ${tool(st.ride).n} fuori`);st.ride=null}
+ if(st.hand&&'hDmN'.includes(t)){showLoc(`Metti via ${tool(st.hand).n}`);st.hand=null}
  if(st.map==='world'){const z=zone(st.x,st.y);if(z!==curZone){curZone=z;showLoc(z)}}
  if(t==='h'){const H=homeT();
   if(st.x===H.hd.x&&st.y===H.hd.y){Object.assign(st,{map:'home',x:4,y:5,dir:'up',ride:null});curZone='';save();return}
@@ -893,6 +894,7 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  const pl=plotAt(x,y);if(pl)return farm(pl);
  if(st.map==='world'&&t==='G'){const tw=townAt(x,y);return tw.s==='Fonte'?calcetto(tw):house(tw)}
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
+ if(st.hand&&!n&&st.map==='world'&&tool(st.hand)&&!'NDhq'.includes(t))return useTool(tool(st.hand));
  if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
  if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[])])}
  if(t==='~')return talk([{brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'}[whichRiver(x,y)]]);
@@ -1027,6 +1029,7 @@ function draw(time){
  else{ctx.drawImage(person(me(),st.dir,fr),sx,sy);if(st.belt){ctx.fillStyle='#facc15';ctx.fillRect(sx+4,sy+11,8,1);if(st.dir!=='up'){ctx.fillStyle='#dc2626';ctx.fillRect(sx+7,sy+11,2,1)}}}
  const onW=!st.ride&&tileAt(st.x,st.y)==='w'&&(!moving||moving.t>.5)||moving&&moving.t>.5&&tileAt(moving.tx,moving.ty)==='w';
  if(onW)ctx.drawImage(T.w,0,10,16,6,sx,sy+10,16,6);
+ if(st.hand&&tool(st.hand)&&(!st.ride||st.ride==='barchin')){const l=st.dir==='left';ctx.drawImage(vehicle(st.hand,l?'left':'right',0),sx+(l?-5:7),sy+5,12,12)}
  if(VAN)drawVan(time,sx,sy);
 }
 let last=0;
@@ -1457,6 +1460,9 @@ function canGo(t){const r=st.ride;
  if(r==='bici')return (WALK+'j').includes(t);
  return WALK.includes(t)}
 const facing=()=>{const [dx,dy]=DV[st.dir];return [st.x+dx,st.y+dy]};
+// SELECT: lo strumento resta in mano finché non ripremi SELECT o entri in una casa
+function putAway(){const t=tool(st.hand);st.hand=null;save();showLoc(`Metti via ${t?t.n:'lo strumento'}`)}
+function selectKey(){if(st.hand)return putAway();if(st.ride&&st.ride!=='barchin'){busy=true;return dismount()}return toolsMenu()}
 async function toolsMenu(){if(!st.ride&&!ownedTools().length)return talk(['Non hai ancora utensili né mezzi.','Gli utensili e il barchin li vende l\'ALFA SERVIZI, sulla strada tra Fonte e Pieve del Grappa.','Bici, Panda e trattore li trovi al CONCESSIONARIO di Vallà di Riese.']);busy=true;panel('UTENSILI E MEZZI',st.ride?`In ${tool(st.ride).n}`:'');
  const list=ownedTools(),items=[...(st.ride?[{html:`<canvas data-t="${st.ride}"></canvas><span><b>Scendi</b><small>Lasci giù ${tool(st.ride).n}</small></span>`}]:[]),...list.map(t=>({html:`<canvas data-t="${t.id}"></canvas><span><b>${t.n}</b><small>${t.d}</small></span>`}))];
  const i=await choose(items,{el:$('#ptl'),back:true});pt.hidden=true;
@@ -1476,6 +1482,7 @@ async function useTool(t){
   if(t.id==='barchin'){const [x,y]=facing();if(tileAt(x,y)!=='~')return talk(['Il BARCHIN si mette in acqua. Girati verso il fiume.']);st.ride='barchin';st.x=x;st.y=y;save();return talk(['Metti il BARCHIN in acqua e sali. Si va!'])}
   st.ride=t.id;save();
   return talk([{bici:'Monti sulla MOUNTAIN BIKE. Ruote grasse e sospensioni: si va anche fuori strada!',panda:'Sali sulla PANDA. Va che è una meraviglia.',trattore:'Accendi il TRATTORE. Brum brum. Adesso puoi passare in mezzo al mais.'}[t.id]])}
+ if(!t.ride&&st.hand!==t.id){st.hand=t.id;save();sfx('ok');showLoc(`${t.n} in mano: A per usare, SELECT per mettere via`);held.clear();busy=false;return}
  if(t.id==='decesp')return decesp();
  if(t.id==='canna')return pesca();
  if(t.id==='fucile')return caccia()}
@@ -1830,7 +1837,7 @@ function press(k){
  if(DV[k])held.add(k);
  if(menu){if(DV[k]){nav(k);sfx('blip')}else if(k==='a'){if(menu.sel>=0){sfx('ok');pick(menu.sel)}}else if(k==='b'&&menu.back){sfx('back');pick(-1)}return}
  if(waitRes){if(k==='a'||k==='b'){sfx('blip');waitRes()}return}
- if(mode==='map'&&!busy&&!moving&&st.who){if(k==='a')interact();if(k==='start')partyMenu();if(k==='select')toolsMenu()}
+ if(mode==='map'&&!busy&&!moving&&st.who){if(k==='a')interact();if(k==='start')partyMenu();if(k==='select')selectKey()}
 }
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');press(k)});
