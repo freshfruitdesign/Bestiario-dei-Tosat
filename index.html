@@ -254,7 +254,7 @@ const RARE={deserto:['struzzo'],vulcano:['komodo'],palude:['coccodrillo'],bosco:
 // ultra rari: 0,3% degli incontri. leggendari: solo in un posto, li vedi sulla mappa
 const ULTRA={monte:'lupo',fiume:'luccio',colli:'gufor',pianura:'alpaca'},ULTRAIDS=['lupo','luccio','gufor','alpaca'],LEGIDS=['pavone','alce'];
 const tierOf=id=>LEGIDS.includes(id)?'leg':ULTRAIDS.includes(id)?'ultra':RAREIDS.includes(id)?'raro':'comune';
-const POOLS={deserto:['pantegana','dromedario','dromedario','scorpione','lucertola','vipera'],vulcano:['salamandra','salamandra','corvo','vipera','pantegana','gattonero'],palude:['rana','rana','biscia','zanzara','nutria','airone','pantegana'],bosco:['scoiattolo','scoiattolo','gufo','picchio','capriolo','volpe','cinghiale','pantegana','segugio'],pianura:['pantegana','pantegana','cane','gatto','gallo','gallina','oca','maiale','asino','fagiano','riccio','pecora','bassotto','pastore','chihuahua','gattonero','gattorosso','gattodietro','siamese','persiano','ciambella'],vigne:['pantegana','pantegana','lepre','lepre','fagiano','volpe','gallo'],monte:['pantegana','camoscio','camoscio','capriolo','cinghiale','volpe','asino','pecora','segugio','pastore'],montello:['pantegana','capriolo','tasso','tasso','cinghiale','volpe','riccio'],fiume:['pantegana','pantegana','nutria','nutria','airone','airone','oca'],colli:['pecora','pecora','capriolo','fagiano','volpe','gufo','lepre','cinghiale']};
+const POOLS={grotta:['pantegana','pantegana','salamandra','salamandra','gufo','vipera','tasso','biscia'],deserto:['pantegana','dromedario','dromedario','scorpione','lucertola','vipera'],vulcano:['salamandra','salamandra','corvo','vipera','pantegana','gattonero'],palude:['rana','rana','biscia','zanzara','nutria','airone','pantegana'],bosco:['scoiattolo','scoiattolo','gufo','picchio','capriolo','volpe','cinghiale','pantegana','segugio'],pianura:['pantegana','pantegana','cane','gatto','gallo','gallina','oca','maiale','asino','fagiano','riccio','pecora','bassotto','pastore','chihuahua','gattonero','gattorosso','gattodietro','siamese','persiano','ciambella'],vigne:['pantegana','pantegana','lepre','lepre','fagiano','volpe','gallo'],monte:['pantegana','camoscio','camoscio','capriolo','cinghiale','volpe','asino','pecora','segugio','pastore'],montello:['pantegana','capriolo','tasso','tasso','cinghiale','volpe','riccio'],fiume:['pantegana','pantegana','nutria','nutria','airone','airone','oca'],colli:['pecora','pecora','capriolo','fagiano','volpe','gufo','lepre','cinghiale']};
 // ===== I PAESI: nome, nome corto, x, y, cartello, bar =====
 // taglia: G grande, M medio, P piccolo, F frazione. Le frazioni senza un bar famoso hanno la casa per riposare.
 const SC=v=>Math.round((v-6)*4/3+6);
@@ -371,15 +371,19 @@ const townAt=(x,y)=>TOWNS.find(t=>x>=t.x0&&x<t.x0+t.w&&y>=t.y0&&y<t.y0+t.h);
 const ASO=TN('Asolo'),asoE=(x,y)=>((x-ASO.x)/9)**2+((y-ASO.y-1)/7.5)**2;
 // il colle tra Maser e Monfumo: si gira intorno con la strada, o si scala dal sentiero
 const COL={x:131,y:99,rx:6.5,ry:5},colE=(x,y)=>((x-COL.x)/COL.rx)**2+((y-COL.y)/COL.ry)**2,inCol=(x,y)=>colE(x,y)<1;
-// Cima Grappa: rifugio, gestore e l'alce
-const CIMA={x:53,y:46,rx:9,ry:6},inCima=(x,y)=>((x-CIMA.x)/CIMA.rx)**2+((y-CIMA.y)/CIMA.ry)**2<1;
+// Cima Grappa: l'ossario, la baita del capo e l'alce in cima all'ossario
+const CIMA={x:54,y:45,rx:11,ry:7},inCima=(x,y)=>((x-CIMA.x)/CIMA.rx)**2+((y-CIMA.y)/CIMA.ry)**2<1;
 const GRAPPA_TRAIL=[[58,91],[58,86],[63,81],[56,75],[63,69],[55,63],[61,57],[55,52],[54,50]];
 // i due paesi col saloon
 const SALOON_TOWNS=['Montebelluna','Rosà'];
 // posti segreti per la mountain bike: un cerchio di rocce, una rampa per saltare, una cassa dentro
-const SECRETS=[{id:'s1',x:205,y:103,r:3,n:'LE BUSE DEL MONTELLO'},{id:'s2',x:106,y:111,r:2,n:'IL BELVEDERE DI ASOLO'},{id:'s3',x:40,y:93,r:3,n:'LA GROTTA DEL GRAPPA'},{id:'s4',x:148,y:40,r:3,n:'IL CASOTTO TRA LE VIGNE'}];
+const SECRETS=[{id:'s1',x:205,y:103,r:3,n:'LE BUSE DEL MONTELLO'},{id:'s2',x:106,y:111,r:2,n:'IL BELVEDERE DI ASOLO'},{id:'s3',x:40,y:93,r:3,n:'VALLE SANTA FELICITA'},{id:'s4',x:148,y:40,r:3,n:'IL CASOTTO TRA LE VIGNE'}];
 const inSecret=(x,y)=>SECRETS.find(q=>Math.hypot(x-q.x,(y-q.y)*1.2)<q.r);
-const ALPINO={x:58,y:86},GESTORE={x:55,y:44},ALCE={x:59,y:46};
+const ALPINO={x:58,y:86},GESTORE={x:62,y:45},ALCE={x:52,y:41};
+// la grotta: a metà del sentiero il Grappa si passa sotto. Due bocche sul sentiero, una sotto e una sopra
+const GROTTA={bot:{x:56,y:75},top:{x:60,y:58},inBot:{x:7,y:17},inTop:{x:10,y:1}};
+// l'ossario: terrazze di pietra con la scala nel mezzo, il sacello in cima
+const OSS={x0:47,x1:57,cx:52,rows:{39:'ØØØØØØØØØØØ',40:'ØØØøÒÒÒøØØØ',41:'ØØØøøøøøØØØ',42:'ØØØØØŝØØØØØ',43:'ØØøøøøøøøØØ',44:'ØØØØØŝØØØØØ',45:'Øøøøøøøøøøø'.slice(0,10)+'Ø',46:'ØØØØØŝØØØØØ',47:'øøøøøøøøøøø',48:'ØØØØØŝØØØØØ',49:'øøøøøøøøøøø'}};
 // Villa Emo a Fanzolo, col giardino del pavone
 const EMO={x0:157,y0:178,w:13,h:12},inGarden=(x,y)=>x>EMO.x0&&x<EMO.x0+EMO.w-1&&y>=EMO.y0+4&&y<EMO.y0+EMO.h-1;
 const POIS=[];const poiAt=(x,y)=>POIS.find(p=>p.x===x&&p.y===y);
@@ -481,11 +485,15 @@ function genWorld(){
  // il colle: roccia e boschi, un sentiero d'erba alta che sale in cima
  for(let y=COL.y-COL.ry-1;y<=COL.y+COL.ry+1;y++)for(let x=Math.floor(COL.x-COL.rx-1);x<=COL.x+COL.rx+1;x++){const e=colE(x,y);if(e<1)G[y][x]=e<.1?'.':hh(x,y)<.3?'A':'^'}
  carve(sent,'w');carve(sent.map(([x,y])=>[x,y+1]),'w');G[COL.y][COL.x]='F';
- // il Grappa: sentiero da Borso fino alla cima
- for(let y=CIMA.y-CIMA.ry;y<=CIMA.y+CIMA.ry;y++)for(let x=CIMA.x-CIMA.rx;x<=CIMA.x+CIMA.rx;x++)if(inCima(x,y))G[y][x]=hh(x,y)<.08?'R':hh(x,y)<.35?'w':'.';
+ // il Grappa: sentiero da Borso, la grotta a metà, in cima l'ossario e la baita
+ for(let y=CIMA.y-CIMA.ry;y<=CIMA.y+CIMA.ry;y++)for(let x=CIMA.x-CIMA.rx;x<=CIMA.x+CIMA.rx;x++)if(inCima(x,y))G[y][x]=hh(x,y)<.05?'R':hh(x,y)<.3?'w':'.';
  carve(GRAPPA_TRAIL,'y');
- build(GESTORE.x-3,GESTORE.y-4,5,3,'H',2,'rifugio','RIFUGIO');
- G[GESTORE.y-1][GESTORE.x-1]='.';
+ for(let y=GROTTA.top.y;y<=GROTTA.bot.y;y++)for(let x=40;x<75;x++)if(G[y][x]==='y')G[y][x]='R';
+ G[GROTTA.bot.y][GROTTA.bot.x]='Ğ';G[GROTTA.top.y][GROTTA.top.x]='Ğ';
+ for(const k in OSS.rows){const y=+k;[...OSS.rows[k]].forEach((c,i)=>G[y][OSS.x0+i]=c)}
+ for(let x=OSS.x0-1;x<=OSS.x1+1;x++)for(let y=39;y<=50;y++)if(G[y][x]==='R'&&(x<OSS.x0||x>OSS.x1||y===50))G[y][x]='.';
+ carve([[OSS.cx,50],[54,50]],'.');
+ build(GESTORE.x-2,GESTORE.y-3,4,3,'Ƀ',1,'rifugio','BAITA');
  const nearW=(x,y,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(G[y+dy]&&G[y+dy][x+dx]==='~')return true;return false};
  for(let y=1;y<WH-1;y++)for(let x=1;x<WW-1;x++){const t=G[y][x],b=bnd(x);
   if(t==='T'){G[y][x]=inMontello(x,y)?'1':nearValdo(x,y)?'I':y<b+12?'A':nearW(x,y,4)?'E':'T'}
@@ -502,15 +510,16 @@ function genWorld(){
  const nearTown=(x,y,r)=>TOWNS.some(t=>x>=t.x0-r&&x<t.x0+t.w+r&&y>=t.y0-r&&y<t.y0+t.h+r);
  for(let y=1;y<WH-1;y++)for(let x=1;x<WW-1;x++)if(G[y][x]==='='&&!nearTown(x,y,6)&&!POIS.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<5)&&!(x>=EMO.x0&&x<EMO.x0+EMO.w&&y>=EMO.y0&&y<EMO.y0+EMO.h)&&!(x<18&&y===135))G[y][x]='e';
  return G}
-const MAPS={saloon:['ŴŴŴŴŴŴŴŴŴŴŴŴ','ŴƒƒƒƒƒŴ¥¥¥¥Ŵ','ŴßßßßßŴƒƒƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴŴŴŴŴmŴŴŴŴŴŴ'.slice(0,12)],world:genWorld(),home:['XXOXXXXOXX','XL___vv_pX','Xl_______X','X___tt___X','X___tt_M_X','X________X','XXXXmXXXXX']};
-const WALK='.w=FPDh_mQWgsdu:!oeyNƒ',WALKX='',ENC='wWu:!oy';
+const GROTTA_MAP=['ɣɣɣɣɣɣɣɣɣɣɯɣɣɣɣ','ɣɣɣɣɣɣɣɣɣɤɤɤɣɣɣ','ɣɣɤɤɤɤʘɣɤɤɤʘɣɣɣ','ɣɤɤʘɤɤɤɤɤɤɤɤɤɣɣ','ɣɤɣɣɣɣɣɣɣɣɣɣɤɣɣ','ɣɤɤɤɣ~~~~ɣɤɤɤɣɣ','ɣɣɣɤɤ~~~~ɤɤɣɣɣɣ','ɣɣɣɣɤɤ~~ɤɤɣɣɣɣɣ','ɣɤɤɤɣɤɤɤɤʘɣɣɣɣɣ','ɣɤʘɤɤɤɣɣɤɤɤɤɤɣɣ','ɣɤɣɣɣɣɣɣɣɣɣʘɤɣɣ','ɣɤɤɤɤɤɤɤɤɤɤɤɤɣɣ','ɣɤʘɣɤɣɣɣɣɣɣɣɣɣɣ','ɣɣɤɤɤɤɤɤɤɤɤɣɣɣɣ','ɣɣɤʘɤɣɣɣʘɤɤɣɣɣɣ','ɣɣɤɤɤɤɣɣɤɤɤɣɣɣɣ','ɣɣɣɣɣɤɤɤɤɣɣɣɣɣɣ','ɣɣɣɣɣɣɣɤɣɣɣɣɣɣɣ','ɣɣɣɣɣɣɣɱɣɣɣɣɣɣɣ'];
+const MAPS={grotta:GROTTA_MAP,saloon:['ŴŴŴŴŴŴŴŴŴŴŴŴ','ŴƒƒƒƒƒŴ¥¥¥¥Ŵ','ŴßßßßßŴƒƒƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴŴŴŴŴmŴŴŴŴŴŴ'.slice(0,12)],world:genWorld(),home:['XXOXXXXOXX','XL___vv_pX','Xl_______X','X___tt___X','X___tt_M_X','X________X','XXXXmXXXXX']};
+const WALK='.w=FPDh_mQWgsdu:!oeyNƒĞøŝɤɱɯ',WALKX='',ENC='wWu:!oy';
 const FC=4,FW=Math.ceil(WW/FC),FH=Math.ceil(WH/FC);let fogArr=null;
 function fogInit(){if(!st.fog||st.fog.length!==FW*FH)st.fog='0'.repeat(FW*FH);fogArr=st.fog.split('');const H=TOWNS[st.home??0];reveal(H.x,H.y,9);if(st.map==='world')reveal(st.x,st.y,7)}
 function reveal(x,y,r){if(!fogArr)return;let ch=false;for(let cy=Math.max(0,Math.floor((y-r)/FC));cy<=Math.min(FH-1,Math.floor((y+r)/FC));cy++)for(let cx=Math.max(0,Math.floor((x-r)/FC));cx<=Math.min(FW-1,Math.floor((x+r)/FC));cx++){const k=cy*FW+cx;if(fogArr[k]!=='1'){fogArr[k]='1';ch=true}}if(ch)st.fog=fogArr.join('')}
 const seenAt=(x,y)=>fogArr&&fogArr[Math.floor(y/FC)*FW+Math.floor(x/FC)]==='1';
 const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const OPP={up:'down',down:'up',left:'right',right:'left'};
-const THING={k:'Un cactus. Nel deserto di Maser, ovviamente.','%':'Roccia vulcanica. Scotta ancora.','*':'Lava. Meglio stare alla larga.',b:'Un faggio enorme. Il bosco è fitto.',A:'Un castagno. A ottobre qui si fanno le caldarroste.',I:'Un cipresso. Dritto come un fuso.',E:'Un salice piangente sulla riva.',1:'Una robinia. Bei fiori, spine cattive.','^':'Un pendio ripido. Si sale solo dalla strada.',C:'Un campo di mais. Il contadino ti guarda male.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.',L:'Il tuo letto. Ancora caldo.',l:'Il tuo letto. Ancora caldo.',t:'Sul tavolo: caffè freddo e un biglietto con scritto "SVEGLIA!".',p:'Una pianta. La innaffia la mamma, ovviamente.',G:'Una casa. Dalla finestra si sente russare.',H:'Muri di casa. Niente di interessante.',J:'Il BAR SPORT. Si entra dalla porta.',f:'Un cortile con il recinto.',R:'Il Monte Grappa. Troppo ripido: si sale solo dal sentiero di Borso.',j:'Una rampa di sassi. In MOUNTAIN BIKE ci salti sopra.',V:'Villa Emo, del Palladio. Bella da far male.',K:'Le mura del castello di Castelfranco.',Z:'La Rocca di Asolo. Da lassù si vede mezza pianura.',U:'Il Tempio del Canova. Ci si sente piccoli piccoli.',Y:'Un filare di prosecco. Guai a chi tocca l\'uva.'};
+const THING={k:'Un cactus. Nel deserto di Maser, ovviamente.','%':'Roccia vulcanica. Scotta ancora.','*':'Lava. Meglio stare alla larga.',b:'Un faggio enorme. Il bosco è fitto.',A:'Un castagno. A ottobre qui si fanno le caldarroste.',I:'Un cipresso. Dritto come un fuso.',E:'Un salice piangente sulla riva.',1:'Una robinia. Bei fiori, spine cattive.','^':'Un pendio ripido. Si sale solo dalla strada.',C:'Un campo di mais. Il contadino ti guarda male.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.',L:'Il tuo letto. Ancora caldo.',l:'Il tuo letto. Ancora caldo.',t:'Sul tavolo: caffè freddo e un biglietto con scritto "SVEGLIA!".',p:'Una pianta. La innaffia la mamma, ovviamente.',G:'Una casa. Dalla finestra si sente russare.',H:'Muri di casa. Niente di interessante.',J:'Il BAR SPORT. Si entra dalla porta.',f:'Un cortile con il recinto.',R:'Il Monte Grappa. Troppo ripido: si sale solo dal sentiero di Borso.','Ğ':'La GROTTA DEL GRAPPA. Dentro è buio pesto.','ɣ':'Roccia bagnata. Gocciola.','ʘ':'Una stalagmite. Ci ha messo mille anni a crescere così.','Ø':'L\'OSSARIO DEL GRAPPA. Qui riposano i soldati della Grande Guerra. Ci si toglie il cappello.','Ò':'Il sacello in cima all\'ossario. Silenzio.','Ƀ':'La BAITA del capo. Odore di polenta e fumo.',j:'Una rampa di sassi. In MOUNTAIN BIKE ci salti sopra.',V:'Villa Emo, del Palladio. Bella da far male.',K:'Le mura del castello di Castelfranco.',Z:'La Rocca di Asolo. Da lassù si vede mezza pianura.',U:'Il Tempio del Canova. Ci si sente piccoli piccoli.',Y:'Un filare di prosecco. Guai a chi tocca l\'uva.'};
 const B=m=>MONS[m.id];
 const maxhp=m=>B(m).hp+m.lvl*(B(m).scarso?.4:5);
 const S=(m,k)=>Math.round(B(m)[k]+m.lvl*(B(m).scarso?.1:1.6));
@@ -650,6 +659,18 @@ tile('β',p=>{p(0,0,16,16,'#7c4a21');p(1,1,14,14,'#7f1d1d');p(2,2,12,12,'#991b1b
 tile('Ş',p=>{p(0,0,16,16,'#a16207');for(const y of [3,7,11])p(0,y,16,1,'#713f12');p(0,0,1,16,'#713f12');p(15,0,1,16,'#713f12');p(4,4,3,3,'#fde68a');p(10,4,3,3,'#fde68a')});
 tile('roofS',p=>{p(0,0,16,16,'#78350f');p(0,0,16,3,'#451a03');p(0,13,16,3,'#a16207');p(2,5,12,6,'#fde68a');p(3,6,10,4,'#78350f')});
 tile('m',p=>{floor(p);p(2,3,12,10,'#b91c1c');p(3,4,10,8,'#dc2626')});
+tile('Ğ',p=>{p(0,0,16,16,'#8a8f98');p(11,2,3,2,'#c9ced6');p(2,5,12,11,'#4b4f57');p(4,3,8,3,'#4b4f57');p(4,6,8,10,'#14110f');p(6,4,4,2,'#14110f');p(1,14,3,2,'#6b7079');p(12,13,3,3,'#6b7079')});
+tile('ɣ',p=>{p(0,0,16,16,'#2c2426');p(1,2,6,4,'#3d3335');p(9,9,5,4,'#3d3335');p(3,11,3,2,'#1c1718');p(11,2,3,2,'#4a3f41')});
+tile('ɤ',p=>{p(0,0,16,16,'#5e5148');for(const [x,y] of [[2,3],[10,2],[6,9],[13,11],[3,13]]){p(x,y,1,1,'#7a6b5f');p(x+1,y+1,1,1,'#4a3f37')}});
+tile('ʘ',p=>{p(0,0,16,16,'#5e5148');p(5,6,6,10,'#8c7f73');p(6,2,4,4,'#a39687');p(7,0,2,2,'#b8ab9b');p(5,14,6,2,'#3d342e');p(9,7,1,7,'#6e6257')});
+tile('ɱ',p=>{p(0,0,16,16,'#5e5148');p(3,6,10,10,'#c9b98a');p(5,3,6,3,'#a89870');p(6,10,4,6,'#f5ecc8')});
+T['ɯ']=T['ɱ'];
+tile('Ø',p=>{p(0,0,16,16,'#d6d3d1');p(0,0,16,2,'#f5f5f4');p(0,14,16,2,'#a8a29e');for(const x of [1,5,9,13])for(const y of [4,9])p(x,y,2,3,'#57534e')});
+tile('ø',p=>{p(0,0,16,16,'#e7e5e4');p(0,7,16,1,'#c7c2bd');p(0,15,16,1,'#c7c2bd');p(5,0,1,7,'#c7c2bd');p(11,8,1,7,'#c7c2bd')});
+tile('ŝ',p=>{p(0,0,16,16,'#e7e5e4');for(const y of [3,7,11,15])p(0,y,16,1,'#a8a29e');p(0,0,1,16,'#a8a29e');p(15,0,1,16,'#a8a29e')});
+tile('Ò',p=>{p(0,0,16,16,'#e7e5e4');p(1,3,14,13,'#f5f5f4');p(0,2,16,2,'#d6d3d1');p(6,8,4,8,'#44403c');p(7,4,2,3,'#a8a29e');p(1,15,14,1,'#a8a29e')});
+tile('Ƀ',p=>{p(0,0,16,16,'#8a5a2b');for(const y of [0,4,8,12]){p(0,y+3,16,1,'#5c3415');p(0,y,16,1,'#a36a35')}p(4,4,8,6,'#5c3415');p(5,5,6,4,'#f9c74f');p(7,5,1,4,'#5c3415');p(5,7,6,1,'#5c3415')});
+tile('roofW',p=>{p(0,0,16,16,'#5c3415');for(const y of [4,8,12])p(0,y,16,1,'#3f220c');p(0,0,16,3,'#f8fafc');p(2,3,3,1,'#f8fafc');p(10,3,4,1,'#f8fafc');p(0,15,16,1,'#2a1505')});
 const FONT={S:['011','100','010','001','110'],L:['100','100','100','100','111'],O:['010','101','101','101','010'],N:['101','111','111','111','101'].map((r,i)=>['101','111','111','101','101'][i]),B:['110','101','110','101','110'],A:['010','101','111','101','101'],R:['110','101','110','101','101']};
 tile('R',p=>{p(0,0,16,16,'#8a8f98');p(2,3,6,4,'#a7adb6');p(9,9,5,4,'#6b7079');p(4,11,3,2,'#6b7079');p(11,2,3,2,'#c9ced6')});
 tile('K',p=>{p(0,0,16,16,'#b5452f');for(const y of [3,7,11,15])p(0,y,16,1,'#e0b8a0');for(const [x,y] of [[4,0],[12,0],[0,4],[8,4],[4,8],[12,8],[0,12],[8,12]])p(x,y,1,3,'#e0b8a0')});
@@ -808,7 +829,7 @@ function slots(){if(SLH===st.home&&SL)return SL;const H=homeT(),W=MAPS.world;
    if(W[y]&&'=e'.includes(W[y][x])&&dd>=9&&dd<=18&&!townAt(x,y)&&(!best||dd<best.dd))best={x,y,dd}}
   return {x:best?best.x:t.x,y:best?best.y:t.y+7,l:[4,6,8,10][i],town:t}});
  SLH=st.home;return SL}
-const npcs=()=>{if(st.map==='home')return [{x:7,y:4,look:LOOK.mom,kind:'mom'}];if(st.map==='saloon')return SALNPC;const H=homeT(),r=rivals();
+const npcs=()=>{if(st.map==='grotta')return [];if(st.map==='home')return [{x:7,y:4,look:LOOK.mom,kind:'mom'}];if(st.map==='saloon')return SALNPC;const H=homeT(),r=rivals();
  const L=[{x:H.nonno.x,y:H.nonno.y,look:LOOK.nonno,kind:'nonno'},...slots().map((s,i)=>({x:s.x,y:s.y,look:r[i],kind:'rival',i}))];
  for(const b of BALORDI)if(Math.abs(b.x-st.x)<12&&Math.abs(b.y-st.y)<11)L.push(b);
  for(const o of trainers())if(Math.abs(o.x-st.x)<12&&Math.abs(o.y-st.y)<11)L.push(o);
@@ -829,7 +850,7 @@ function zone(x,y){const t=townAt(x,y);if(t)return t.n;if(st.map!=='world')retur
  if(y<bnd(x)+12)return 'PEDEMONTANA DEL GRAPPA';
  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++)if(tileAt(x+dx,y+dy)==='~')return 'LUNGO IL '+RNAME[whichRiver(x,y)];
  return 'CAMPAGNA'}
-const POOLOF={'LE BUSE DEL MONTELLO':'montello','IL BELVEDERE DI ASOLO':'colli','LA GROTTA DEL GRAPPA':'monte','IL CASOTTO TRA LE VIGNE':'vigne','VULCANO DI ROSÀ':'vulcano','DESERTO DI MASER':'deserto','PALUDE':'palude','BOSCO':'bosco','ASOLO':'pianura','COLLINE DEL PROSECCO':'vigne','MONTELLO':'montello','PEDEMONTANA DEL GRAPPA':'monte','LUNGO IL BRENTA':'fiume','LUNGO IL PIAVE':'fiume','LUNGO IL MUSON':'fiume','COLLI ASOLANI':'colli','MONTE GRAPPA':'monte','CIMA GRAPPA':'monte','VILLA EMO':'pianura'};
+const POOLOF={'LE BUSE DEL MONTELLO':'montello','IL BELVEDERE DI ASOLO':'colli','VALLE SANTA FELICITA':'monte','LA GROTTA DEL GRAPPA':'grotta','IL CASOTTO TRA LE VIGNE':'vigne','VULCANO DI ROSÀ':'vulcano','DESERTO DI MASER':'deserto','PALUDE':'palude','BOSCO':'bosco','ASOLO':'pianura','COLLINE DEL PROSECCO':'vigne','MONTELLO':'montello','PEDEMONTANA DEL GRAPPA':'monte','LUNGO IL BRENTA':'fiume','LUNGO IL PIAVE':'fiume','LUNGO IL MUSON':'fiume','COLLI ASOLANI':'colli','MONTE GRAPPA':'monte','CIMA GRAPPA':'monte','VILLA EMO':'pianura'};
 let curZone='',locT=0;
 function showLoc(z){const el=$('#loc');el.textContent=z;el.hidden=false;clearTimeout(locT);locT=setTimeout(()=>el.hidden=true,2200)}
 function update(dt){
@@ -851,6 +872,8 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);const raw=st.map
   if(st.x===H.hd.x&&st.y===H.hd.y){Object.assign(st,{map:'home',x:4,y:5,dir:'up',ride:null});curZone='';save();return}
   st.y+=1;st.dir='down';return talk(['La porta è chiusa. Non è casa tua.'])}
  if(t==='m'&&st.map==='saloon')return exitSaloon();
+ if(t==='Ğ'&&st.map==='world')return enterGrotta();
+ if((t==='ɱ'||t==='ɯ')&&st.map==='grotta')return exitGrotta(t==='ɯ');
  if(t==='m'){const H=homeT();Object.assign(st,{map:'world',x:H.hd.x,y:H.hd.y+1,dir:'down'});save();curZone=H.n;showLoc(H.n);return}
  if('DNh'.includes(t))sfx('door');
  if(t==='D')return barMenu();
@@ -862,10 +885,10 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);const raw=st.map
  if(st.ride==='barchin'&&t==='~'&&Math.random()<.05&&ONLINE())return wildOnline('fiume');
  if(st.ride==='barchin'&&t==='~'&&Math.random()<.05)return battle([Math.random()<.003?mk('luccio',Math.max(18,lead+4)):mk(any(POOLS.fiume),Math.max(2,rnd(lead-3,lead)))]);
  // erba alta: 10% a ogni passo. Erba bassa: 6%, ma solo a piedi
- const enc=st.ride==='barchin'?0:ENC.includes(t)?.1:(t==='e'&&!st.ride)?.06:0;
- if(enc&&Math.random()<enc&&ONLINE())return wildOnline(POOLOF[zone(st.x,st.y)]||'pianura');
- if(enc&&Math.random()<enc){const z=zone(st.x,st.y),pk=POOLOF[z]||'pianura',pool=POOLS[pk];
-  let lv=wildLv()+(['monte','montello','vulcano','deserto','bosco','palude','colli'].includes(pk)?1:0);
+ const enc=st.map==='grotta'?(t==='ɤ'?.07:0):st.ride==='barchin'?0:ENC.includes(t)?.1:(t==='e'&&!st.ride)?.06:0;
+ if(enc&&Math.random()<enc&&ONLINE())return wildOnline(st.map==='grotta'?'monte':POOLOF[zone(st.x,st.y)]||'pianura');
+ if(enc&&Math.random()<enc){const z=st.map==='grotta'?'LA GROTTA DEL GRAPPA':zone(st.x,st.y),pk=POOLOF[z]||'pianura',pool=POOLS[pk];
+  let lv=wildLv()+(['grotta','monte','montello','vulcano','deserto','bosco','palude','colli'].includes(pk)?1:0);
   const u=Math.random(),rk=RARE[pk];
   const m=ULTRA[pk]&&u<(inSecret(st.x,st.y)?.02:.003)?mk(ULTRA[pk],Math.max(18,lead+4)):rk&&u<(inSecret(st.x,st.y)?.15:.033)?mk(any(rk),Math.max(12,lead+2)):mk(any(pool),lv);
   await battle([m])}
@@ -917,12 +940,12 @@ async function selectFriend(){busy=true;panel('CHI SEI?','');
  for(const k in st)delete st[k];Object.assign(st,fresh(f.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
  if(!s){st.home=await pickHome();fogInit();save();
   await talk(['...',`Ti svegli a casa tua, a ${homeT().s}. Sono le undici passate.`,'Il telefono ha 47 messaggi non letti nel gruppo.','Forse è ora di alzarsi. Tocca a te, '+f.n+'.'])}
- else{fogInit();save();await talk([`Bentornato, ${f.n}!`]);await forfeitCheck()}
+ else{unstuck();fogInit();save();await talk([`Bentornato, ${f.n}!`]);await forfeitCheck()}
  const old=seasonCheck();if(old)await talk([`È finita la stagione di ${seasonName(old.k)}: avevi fatto ${old.pts} punti.`,`Comincia la stagione di ${seasonName(st.season)}. Bar e sfide ripartono da zero. Bestie, case e schei restano.`]);
  busy=false}
 async function showMap(){busy=true;const el=$('#mp'),c=$('#mpc'),g=c.getContext('2d'),W=MAPS.world;
  const COL={d:'#f2d48a',u:'#d8bc72',k:'#3f8f3a','%':'#4a3f3f','*':'#dc2626',':':'#6b6464','!':'#5f8f6a',o:'#4a8a3a',b:'#1e4d2b',A:'#22603a',I:'#1f5a2a',E:'#7fbf5a',1:'#3f8f3a',W:'#9fcf70','^':'#5c8a3a',C:'#c9cf7a','.':'#8bd45c',w:'#5fae45',T:'#2f7d3b',F:'#8bd45c',R:'#8a8f98','~':'#3c8ff0','=':'#ecd79e',Q:'#8a5a2b',Y:'#3f8f3a',K:'#b5452f',H:'#d8433a',J:'#3f6fb5',h:'#d8433a',D:'#3f6fb5',G:'#d8433a',S:'#ecd79e',f:'#d9c08a',Z:'#a8a29e',U:'#f5f5f4','Ş':'#a16207',j:'#a7adb6',q:'#facc15',e:'#cfe0a0',y:'#c8b48a',N:'#7c3aed',V:'#fafaf9'};
- const px=st.map==='world'?st.x:homeT().hd.x,py=st.map==='world'?st.y:homeT().hd.y;
+ const px=st.map==='world'?st.x:st.map==='grotta'?GROTTA.bot.x:homeT().hd.x,py=st.map==='world'?st.y:st.map==='grotta'?GROTTA.bot.y-8:homeT().hd.y;
  const render=full=>{const VW=full?WW:80,VH=full?WH:72,ox=full?0:Math.max(0,Math.min(WW-VW,px-VW/2)),oy=full?0:Math.max(0,Math.min(WH-VH,py-VH/2));
   c.width=VW*2;c.height=VH*2;for(let y=0;y<VH;y++)for(let x=0;x<VW;x++){const X=ox+x,Y=oy+y;g.fillStyle=seenAt(X,Y)?COL[W[Y][X]]||'#8bd45c':((X>>2)+(Y>>2))%2?'#2a2320':'#241e1b';g.fillRect(x*2,y*2,2,2)}
   const m=full?5:3;g.fillStyle='#fff';g.fillRect((px-ox)*2-m-1,(py-oy)*2-m-1,m*2+2,m*2+2);g.fillStyle='#ef4444';g.fillRect((px-ox)*2-m,(py-oy)*2-m,m*2,m*2);
@@ -1013,6 +1036,7 @@ function draw(time){
   else if('hDG'.includes(t))t='D';
   else if(t==='V'&&tileAt(tx,ty-1)!=='V')t='roofV';
   else if(t==='Ş'&&tileAt(tx,ty-1)!=='Ş')t='roofS';
+  else if(t==='Ƀ'&&tileAt(tx,ty-1)!=='Ƀ')t='roofW';
   else if(t==='M')t='_';
   else if(t==='g')t='.';
   ctx.drawImage(T[t],tx*16-cx,ty*16-cy)}
@@ -1035,6 +1059,7 @@ function draw(time){
  if(st.ride==='bici'){const jy=moving&&(tileAt(moving.tx,moving.ty)==='j'||tileAt(moving.fx,moving.fy)==='j')?-Math.round(Math.sin(moving.t*Math.PI)*8):0;ctx.drawImage(vehicle('bici',st.dir,0),sx,sy+1+jy);ctx.drawImage(person(me(),st.dir,0),sx,sy-4+jy)}
  else if(st.ride){const vd=st.dir==='right'?'right':'left';ctx.drawImage(vehicle(st.ride,vd,fr),sx,sy+(st.ride==='barchin'?Math.floor(time/500)%2:0))}
  else{ctx.drawImage(person(me(),st.dir,fr),sx,sy);if(st.belt){ctx.fillStyle='#facc15';ctx.fillRect(sx+4,sy+11,8,1);if(st.dir!=='up'){ctx.fillStyle='#dc2626';ctx.fillRect(sx+7,sy+11,2,1)}}}
+ if(st.map==='grotta'){const g=ctx.createRadialGradient(sx+8,sy+8,18,sx+8,sy+8,78);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.88)');ctx.fillStyle=g;ctx.fillRect(0,0,160,144)}
  const onW=!st.ride&&tileAt(st.x,st.y)==='w'&&(!moving||moving.t>.5)||moving&&moving.t>.5&&tileAt(moving.tx,moving.ty)==='w';
  if(onW)ctx.drawImage(T.w,0,10,16,6,sx,sy+10,16,6);
  if(st.hand&&tool(st.hand)&&(!st.ride||st.ride==='barchin')){const l=st.dir==='left';ctx.drawImage(vehicle(st.hand,l?'left':'right',0),sx+(l?-5:7),sy+5,12,12)}
@@ -1042,7 +1067,7 @@ function draw(time){
 }
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);
- SND.music(!$('#sc').hidden?'bar':mode==='battle'?(E&&['ultra','leg'].includes(tierOf(E.id))?'legend':'battle'):!st.who?'citta':(()=>{if(st.map==='saloon')return 'bar';const tw=st.map==='home'?homeT():townAt(st.x,st.y);return tw?{G:'citta',M:'paese',P:'paese',F:'frazione'}[tw.size]:'percorso'})());const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map')draw(t);requestAnimationFrame(loop)}
+ SND.music(!$('#sc').hidden?'bar':mode==='battle'?(E&&['ultra','leg'].includes(tierOf(E.id))?'legend':'battle'):!st.who?'citta':(()=>{if(st.map==='saloon')return 'bar';if(st.map==='grotta')return 'percorso';const tw=st.map==='home'?homeT():townAt(st.x,st.y);return tw?{G:'citta',M:'paese',P:'paese',F:'frazione'}[tw.size]:'percorso'})());const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map')draw(t);requestAnimationFrame(loop)}
 
 
 // ===== vita di paese: schei, case, campi, bar, stagione =====
@@ -1074,7 +1099,7 @@ function gossip(){const r=rivals(),sl=slots(),i=rnd(0,3);return any([
  'Nelle colline del prosecco saltano fuori i CONIGLI.',
  'Sui colli asolani gira il GEVARO. Più veloce di una Panda, dicono.',
  'Sul colle tra Maser e Monfumo c\'è un sentiero. Corto, ma pieno di bestie.',
- 'In cima al Grappa c\'è un ALCE. Uno solo. Chi lo prende per primo se lo tiene fino alla fine del mese.',
+ 'In cima all\'OSSARIO del Grappa c\'è un ALCE. Uno solo al mese: è di chi batte per primo il CAPO della baita.',
  'Nel giardino di Villa Emo, a Fanzolo, ogni tanto passeggia un PAVONE. Ogni tanto, eh.',
  'All\'ALLEVAMENTO di Rossano vendono bestie. Pecore, maiali, perfino un canguro, se hai gli schei.',
  'Da MAX a Spineda trovi tutto quello che ha le ali.',
@@ -1188,7 +1213,7 @@ const SHOP_ALI=[['gallo',20],['gallina',20],['oca',30],['fagiano',35],['gufo',60
 const lead=()=>Math.max(0,...st.party.map(m=>m.lvl));
 async function poiAction(p){
  if(p.kind==='casa'){healAll();st.alc=0;save();return talk([`CASA DELLA ZIA a ${p.tw?p.tw.s:''}.`,'LA ZIA: "Entra, entra! Ti faccio un caffè."','Le bestie si riposano in cortile. Tutti in forma!'])}
- if(p.kind==='rifugio'){healAll();st.alc=0;save();return talk(['IL RIFUGIO. Polenta, formaggio e un letto caldo.','La squadra si riposa. Tutti in forma!'])}
+ if(p.kind==='rifugio'){healAll();st.alc=0;save();return talk(['LA BAITA. Polenta, formaggio e un letto caldo.','La squadra si riposa. Tutti in forma!'])}
  if(p.kind==='villa')return talk(['VILLA EMO. Il custode: "La villa si visita il sabato."','"Il giardino invece è aperto. A volte ci passeggia un PAVONE, ma si fa vedere di rado."']);
  if(p.kind==='macello')return macello();
  if(p.kind==='allevamento'&&ONLINE())return talk(['L\'ALLEVATORE: "Chiuso per inventario. Sto contando le pecore."','"Torna tra qualche giorno."']);
@@ -1219,20 +1244,25 @@ async function macello(){busy=true;
  if(ONLINE()){try{const r=await rpc('porta_al_macello',{p_animale:m.sid});st.party.splice(i,1);await syncSrv();save();return talk(['IL MACELLAIO: "Bella bestia. Ne viene fuori una sopressa coi fiocchi."',`Hai ${r.sopresse} fette di SOPRESSA in più. Adesso ne hai ${st.sop}.`])}catch(e){return talk([`IL MACELLAIO: "${e.message||'Oggi è chiuso.'}"`])}}
  st.party.splice(i,1);st.sop+=n;save();
  return talk(['IL MACELLAIO: "Bella bestia. Ne viene fuori una sopressa coi fiocchi."',`Hai ${n} fette di SOPRESSA in più. Adesso ne hai ${st.sop}.`])}
-// il Grappa: l'alpino controlla, il gestore sfida, l'alce aspetta. Un alce solo per stagione.
+// il Grappa: l'alpino controlla, il capo della baita sfida, l'alce aspetta in cima all'ossario.
+// L'alce è di chi batte il capo per primo nella stagione (st.capoK). Solo lui lo vede.
 const grappaOk=()=>st.ride==='trattore'||st.ride==='bici'||lead()>=20;
-let ALT={t:0,who:null,v:false};
-const alceFree=()=>{if(st.alceK===seasonKey())return false;const now=Date.now();if(now-ALT.t>30000||ALT.who!==st.who)ALT={t:now,who:st.who,v:FRIENDS.some(f=>f.id!==st.who&&(loadSave(f.id)||{}).alceK===seasonKey())};return !ALT.v};
-function alpino(){return talk(['ALPINO: "Alt! Il sentiero per Cima Grappa è tosto."','"Si sale col TRATTORE, in MOUNTAIN BIKE, o con una bestia almeno di livello 20."','"Lassù c\'è il rifugio. E dicono che ci giri un ALCE..."'])}
-async function gestore(){
- if(st.gestK===seasonKey())return talk(['IL GESTORE: "Bella sfida. L\'ALCE è là, vicino ai sassi."','"Se le bestie sono stanche, entra nel rifugio."']);
- if(!st.party.some(m=>m.hp>0))return talk(['IL GESTORE: "Con le bestie in quello stato? Entra nel rifugio e riposa."']);
- await talk(['IL GESTORE: "Quassù comando io. Per arrivare all\'ALCE devi passare da me."']);
- const g={id:'ge',n:'IL GESTORE',...LOOK.gestore};await vsIntro(g);
- const r=await battle([mk('camoscio',24),mk('cinghiale',25),mk('lupo',26)],{n:'IL GESTORE',intro:'IL GESTORE DEL RIFUGIO ti sfida!'});
- if(r==='win'){st.gestK=seasonKey();const nb=!st.belt;st.belt=st.belt||seasonKey();save();await talk(['IL GESTORE: "Va ben, va ben. Sei forte."',nb?'"Questa è tua. Chi batte il gestore del Grappa diventa campione."':'"Di nuovo tu? Tienti pure la cintura."']);tb.hidden=true;if(nb)await beltPopup();await talk(['"L\'ALCE è là in fondo. Ce n\'è uno solo per stagione: chi lo prende per primo se lo tiene."'])}}
+let ALT={t:0,who:null,v:null};
+const capoPrimoAltri=()=>{const now=Date.now(),sk=seasonKey();if(now-ALT.t>30000||ALT.who!==st.who){const o=FRIENDS.filter(f=>f.id!==st.who).map(f=>({f,s:loadSave(f.id)||{}})).find(({s})=>s.capoK===sk||s.alceK===sk);ALT={t:now,who:st.who,v:o?o.f.n:null}}return ALT.v};
+const capoMio=()=>{const sk=seasonKey();return st.capoK===sk||(st.gestK===sk&&!st.capoK&&!capoPrimoAltri())};
+const alceFree=()=>st.alceK!==seasonKey()&&capoMio();
+function alpino(){return talk(['ALPINO: "Alt! Il sentiero per Cima Grappa è tosto."','"Si sale col TRATTORE, in MOUNTAIN BIKE, o con una bestia almeno di livello 20."','"A metà strada si passa dentro la GROTTA. In cima c\'è l\'OSSARIO, e la BAITA del CAPO."','"Chi batte il capo per primo, dicono, trova un ALCE in cima all\'ossario..."'])}
+async function gestore(){const sk=seasonKey();
+ if(st.gestK===sk)return talk(capoMio()?(st.alceK===sk?['IL CAPO: "L\'ALCE te lo sei preso. Il mese prossimo si ricomincia."']:['IL CAPO: "L\'ALCE è tuo. È in cima all\'ossario: sali dalla scala."','"Se le bestie sono stanche, entra in baita."']):['IL CAPO: "Bella sfida. Ma l\'ALCE, questo mese, se l\'è guadagnato un altro."','"Se le bestie sono stanche, entra in baita."']);
+ if(!st.party.some(m=>m.hp>0))return talk(['IL CAPO: "Con le bestie in quello stato? Entra in baita e riposa."']);
+ const altro=capoPrimoAltri();
+ await talk(['IL CAPO: "Quassù comando io."',altro?`"L'ALCE quest'anno se l'è già guadagnato ${altro}. Ma la cintura è ancora in palio."`:'"Il primo che mi batte questo mese si prende l\'ALCE. Vediamo se sei tu."']);
+ const g={id:'ge',n:'IL CAPO',...LOOK.gestore};await vsIntro(g);
+ const r=await battle([mk('camoscio',24),mk('cinghiale',25),mk('lupo',26)],{n:'IL CAPO',intro:'IL CAPO DELLA BAITA ti sfida!'});
+ if(r==='win'){const primo=!capoPrimoAltri();st.gestK=sk;if(primo)st.capoK=sk;const nb=!st.belt;st.belt=st.belt||sk;save();await talk(['IL CAPO: "Va ben, va ben. Sei forte."',nb?'"Questa è tua. Chi batte il capo del Grappa diventa campione."':'"Di nuovo tu? Tienti pure la cintura."']);tb.hidden=true;if(nb)await beltPopup();
+  await talk(primo?['"E sei il primo del mese: l\'ALCE è tuo."','"Lo trovi in cima all\'ossario. Sali dalla scala in mezzo."']:[`"Però l'ALCE, questo mese, è già di ${altro||'un altro'}."`])}}
 async function alceFight(){
- if(st.gestK!==seasonKey())return talk(['L\'ALCE ti guarda da lontano.','IL GESTORE: "Ehi! Prima passi da me."']);
+ if(!capoMio())return talk(['L\'ALCE ti guarda da lontano.','IL CAPO: "Ehi! Prima passi da me."']);
  if(!st.party.some(m=>m.hp>0))return talk(['Le tue bestie sono a pezzi. Così l\'ALCE non lo prendi.']);
  await talk(['Ti avvicini piano piano...','L\'ALCE alza la testa. Ti ha visto.']);
  const r=await battle([mk('alce',32)]);
@@ -1316,7 +1346,7 @@ const medalName=tw=>`MEDAGLIA ${(MICON[tw.s]||['DEL BAR'])[0]}`;
 async function medalPopup(tw){busy=true;const el=$('#md');el.innerHTML=`<div class="mdbig">${medalSVG(tw)}</div><p><b>${medalName(tw)}</b><br>${barTitle(tw)}</p>`;el.hidden=false;sfx('win');
  await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});el.hidden=true}
 async function medalBook(){busy=true;const bars=TOWNS.filter(t=>t.bar),got=bars.filter(t=>(st.medals||{})[t.i]);const el=$('#md');
- el.innerHTML=`<h2>MEDAGLIE <small>${got.length}/${bars.length}</small></h2>${st.belt?`<div class="mdbelt sm">${beltSVG()}</div><p class="mdh">CAMPIONE DEL GRAPPA</p>`:'<p class="mdh">In cima al Grappa c\'è una cintura da campione. Batti il gestore del rifugio.</p>'}<div class="mdgrid">${bars.map(t=>`<div class="${(st.medals||{})[t.i]?'':'no'}">${medalSVG(t)}<span>${(st.medals||{})[t.i]?t.s:'?'}</span></div>`).join('')}</div><p class="mdh">A o B per tornare</p>`;el.hidden=false;el.scrollTop=0;
+ el.innerHTML=`<h2>MEDAGLIE <small>${got.length}/${bars.length}</small></h2>${st.belt?`<div class="mdbelt sm">${beltSVG()}</div><p class="mdh">CAMPIONE DEL GRAPPA</p>`:'<p class="mdh">In cima al Grappa c\'è una cintura da campione. Batti il capo della baita.</p>'}<div class="mdgrid">${bars.map(t=>`<div class="${(st.medals||{})[t.i]?'':'no'}">${medalSVG(t)}<span>${(st.medals||{})[t.i]?t.s:'?'}</span></div>`).join('')}</div><p class="mdh">A o B per tornare</p>`;el.hidden=false;el.scrollTop=0;
  await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});el.hidden=true;busy=false}
 
 // ===== la cintura del campione del Grappa =====
@@ -1332,6 +1362,10 @@ async function beltPopup(){busy=true;const el=$('#md');el.innerHTML=`<div class=
 
 // ===== i saloon: slot machine, tavoli di scopa e briscola, bancone =====
 const salOf=()=>POIS.find(p=>p.kind==='saloon'&&p.x===st.salX&&p.y===st.salY);
+function enterGrotta(){const top=st.x===GROTTA.top.x&&st.y===GROTTA.top.y,q=top?GROTTA.inTop:GROTTA.inBot;
+ if(st.ride){showLoc(`Lasci ${tool(st.ride).n} fuori`);st.ride=null}st.hand=null;
+ Object.assign(st,{map:'grotta',x:q.x,y:q.y,dir:top?'down':'up'});save();curZone='LA GROTTA DEL GRAPPA';showLoc(curZone)}
+function exitGrotta(top){const q=top?GROTTA.top:GROTTA.bot;Object.assign(st,{map:'world',x:q.x,y:q.y+(top?-1:1),dir:top?'up':'down'});save();curZone='';reveal(st.x,st.y,7);showLoc(top?'MONTE GRAPPA':'PEDEMONTANA DEL GRAPPA')}
 function enterSaloon(p){Object.assign(st,{map:'saloon',salX:p.x,salY:p.y,x:5,y:6,dir:'up'});save();curZone='';showLoc(`SALOON di ${p.town}`);sfx('door')}
 function exitSaloon(){const p=salOf()||POIS.find(q=>q.kind==='saloon');Object.assign(st,{map:'world',x:p.x,y:p.y+1,dir:'down'});save();curZone='';sfx('door')}
 const SALNPC=[{x:3,y:1,look:{id:'sbar',hat:'#1f2937',shirt:'#f5f5f4',pants:'#1f2937',skin:'#e8b48a'},kind:'barista'},{x:1,y:4,look:{id:'sav1',hat:'#78350f',shirt:'#b91c1c',pants:'#1e3a8a',skin:'#d89a6a'},kind:'avventore',i:1},{x:10,y:5,look:{id:'sav2',hat:'#111827',shirt:'#065f46',pants:'#44403c',skin:'#f0c08f'},kind:'avventore',i:2}];
@@ -1483,7 +1517,7 @@ async function dismount(){const r=st.ride;
  if(r==='barchin'){const [x,y]=facing(),t=tileAt(x,y);if(!WALK.includes(t)||npcs().some(n=>n.x===x&&n.y===y))return talk(['Qui non si attracca. Girati verso la riva.']);st.ride=null;st.x=x;st.y=y;save();return talk(['Leghi il BARCHIN e scendi a riva.'])}
  st.ride=null;save();return talk([`Scendi da${r==='bici'?'lla MOUNTAIN BIKE':r==='panda'?'lla PANDA':'l TRATTORE'}.`])}
 async function useTool(t){
- if(st.map!=='world')return talk(['In casa? Meglio di no. Esci fuori.']);
+ if(st.map!=='world')return talk([st.map==='grotta'?'Qui al buio? Meglio di no. Esci dalla grotta.':'In casa? Meglio di no. Esci fuori.']);
  if(t.ride){
   if(st.ride===t.id)return talk([`Sei già in ${t.n}.`]);
   if(st.ride)return talk(['Prima scendi dal mezzo che hai.']);
@@ -1928,17 +1962,19 @@ async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME
  try{await syncAll()}catch(e){await talk(['Non riesco a scaricare la tua squadra dal server. Giochi con quella salvata sul telefono.'])}
  if(!s){st.home=H?H.i:await pickHome();fogInit();save();
   await talk(['...',`Ti svegli a casa tua, a ${homeT().s}. Sono le undici passate.`,'Il telefono ha 47 messaggi non letti nel gruppo.','Forse è ora di alzarsi. Tocca a te, '+ME.n+'.'])}
- else{fogInit();save();await talk([`Bentornato, ${ME.n}!`])}
+ else{unstuck();fogInit();save();await talk([`Bentornato, ${ME.n}!`])}
  const old=seasonCheck();if(old)await talk([`È finita la stagione di ${seasonName(old.k)}: avevi fatto ${old.pts} punti.`,`Comincia la stagione di ${seasonName(st.season)}. Bar e sfide ripartono da zero. Bestie, case e schei restano.`]);
  busy=false}
 async function login(){busy=true;let msg='';
  if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='no_trainer')keepSess(null);else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
  if(!ME)await loginForm(msg);
  await enterGame()}
+function unstuck(){if(st.map!=='world')return;const W=MAPS.world,bad=t=>'RØÒɃ'.includes(t);if(!bad(W[st.y][st.x]))return;
+ for(let r=1;r<30;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const y=st.y+dy,x=st.x+dx;if(W[y]&&WALK.includes(W[y][x])&&W[y][x]!=='Ğ'){st.x=x;st.y=y;save();return}}}
 function start(data){
  SND.label();
  requestAnimationFrame(loop);
- if(data&&data.who&&data.map&&ME){Object.assign(st,data);fogInit();st.fight=null;busy=false;return}
+ if(data&&data.who&&data.map&&ME){Object.assign(st,data);unstuck();fogInit();st.fight=null;busy=false;return}
  login();
 }
 window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(st)));
