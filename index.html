@@ -508,13 +508,19 @@ const B=m=>MONS[m.id];
 const maxhp=m=>B(m).hp+m.lvl*(B(m).scarso?.4:5);
 const S=(m,k)=>Math.round(B(m)[k]+m.lvl*(B(m).scarso?.1:1.6));
 const mk=(id,lvl)=>{const m={id,lvl,xp:0,hp:0};m.hp=maxhp(m);return m};
-const fresh=who=>({who,home:null,map:'home',party:[],sop:0,x:2,y:2,dir:'down',beaten:{},champ:false,mom:false,starter:null,schei:50,houses:[],plots:{},crops:{},alc:0,alcT:0,toll:2,tollxp:0,bars:{},caught:0,chimp:false,season:null,fog:'',rare:{},cut:{},fish:{},game:{},ride:null,tools:[],tb:{},pav:null,alceK:null,gestK:null,pavK:null});
+const fresh=who=>({who,home:null,map:'home',party:[],sop:0,x:2,y:2,dir:'down',beaten:{},champ:false,mom:false,starter:null,schei:50,houses:[],plots:{},crops:{},alc:0,alcT:0,toll:2,tollxp:0,bars:{},caught:0,chimp:false,season:null,fog:'',rare:{},cut:{},fish:{},game:{},ride:null,tools:[],tb:{},pav:null,alceK:null,gestK:null,pavK:null,box:[]});
 const st=fresh(null);
 let ME=null;
 const me=()=>(ME&&ME.id===st.who?ME:null)||FRIENDS.find(f=>f.id===st.who)||FRIENDS[0];
 const rivals=()=>FRIENDS.filter(f=>f.id!==st.who).slice(0,4);
 const KEY='bestiario4:';
+const BOX_PER_HOUSE=20;
+const box=()=>(st.box=st.box||[]);
+const boxCap=()=>st.houses.length*BOX_PER_HOUSE;
+const boxFree=()=>st.houses.length>0&&box().length<boxCap();
+let ctiQ=[];
 const save=()=>{if(!st.who)return;try{localStorage.setItem(KEY+st.who,JSON.stringify(st))}catch(e){}};
+addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 const loadSave=id=>{try{const s=JSON.parse(localStorage.getItem(KEY+id));return s&&s.map&&s.home!=null?s:null}catch(e){return null}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -726,13 +732,13 @@ async function pickMon(cur,forced){panel('Chi mandi?',forced?'':'B: indietro');
 async function flash(){const f=$('#fl');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');await sleep(800)}
 async function battle(foes,trainer,inc){
  busy=true;sfx('enc');mode='battle';mods.clear();await flash();
- let ei=0,result,gain=0;E=foes[0];P=st.party.find(m=>m.hp>0);
+ let ei=0,result,gain=0;E=foes[0];P=st.party.find(m=>m.hp>0);if(trainer){st.fight={n:trainer.n};save()}
  drawMon($('#ecv'),E.id);drawMon($('#pcv'),P.id);$('#bt').hidden=false;show();
  if(trainer){await say(trainer.intro);await say(`${trainer.n} manda in campo ${B(E).n}!`)}
  else{await entrance(E);await say(B(E).w)}
  await say(`Vai, ${B(P).n}!`);
  while(true){
-  show();
+  show();save();
   const c=await choose(['LOTTA','SOPRESSA','SQUADRA','FUGA'],{cols:2,prompt:`Cosa fa ${B(P).n}?`});
   let mv=null;
   if(c===0){const i=await choose(B(P).moves.map(x=>x.n),{cols:2,back:true});if(i<0)continue;mv=B(P).moves[i]}
@@ -747,7 +753,8 @@ async function battle(foes,trainer,inc){
    await say(ch<0?'Sei brillo: la sopressa finisce contro un palo.':'*gnam gnam*');
    if(Math.random()<ch){sfx('catch');
     if(st.party.length<6){st.party.push(E);await say(`Preso! ${B(E).n} entra nella squadra di ${me().n}! (+1 schei)`)}
-    else await say(`Preso! Ma la squadra è piena: ${B(E).n} va a vivere nel cortile del nonno.`);
+    else if(boxFree()){E.hp=maxhp(E);box().push(E);ctiQ.push(E.id);await say(`Preso! (+1 schei) La squadra è piena: chiami il camioncino del CTI, che porta ${B(E).n} al tuo allevamento.`)}
+    else await noRoom(E);
     st.caught=(st.caught||0)+1;st.schei=Math.round((st.schei+1)*100)/100;if(E.id==='scimpanze')st.chimp=true;if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;if(E.id==='alce')st.alceK=seasonKey();if(E.id==='pavone'){st.pavK=seasonKey();st.pav=null}
      await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
     result='caught';break}
@@ -769,12 +776,18 @@ async function battle(foes,trainer,inc){
  if(inc&&result!=='caught'){const r=await rpc('chiudi_incontro',{p_incontro:inc,p_esito:result==='win'?'vinto':result==='lose'?'perso':'scappato',p_animale:result==='win'&&P?P.sid:null}).catch(()=>null);
   if(r&&r.esito==='vinto'){if(P)P.lvl=Math.max(P.lvl,r.livello);await syncSrv();sfx('win');await say(`Hai vinto! Guadagni ${eur(r.schei/100)} SCHEI.`)}}
  if(result==='win'&&gain){st.schei+=gain;sfx('win');await say(`Hai vinto! Guadagni ${gain} SCHEI.`)}
- $('#bt').hidden=true;tb.hidden=true;P=E=null;mode='map';
- if(result==='lose'){const lost=Math.round(st.schei/2*100)/100;st.schei=Math.round((st.schei-lost)*100)/100;st.alc=0;healAll();Object.assign(st,{map:'home',x:2,y:2,dir:'down'});save();
+ $('#bt').hidden=true;tb.hidden=true;P=E=null;mode='map';st.fight=null;
+ if(result==='lose'){const lost=loseOut();
   await talk(['Tutta la squadra è KO...','Ti risvegli nel tuo letto.','MAMMA: "Ma dove sei stato? Riposati, le bestie le ho già sistemate io."',...(lost?[`Ti mancano ${eur(lost)} schei. Meglio non chiedere.`]:[])])}
+ save();if(ctiQ.length)await ctiVan();
  busy=false;save();return result;
 }
 
+// sconfitta: metà degli schei, a casa, bestie curate dalla mamma
+function loseOut(){const lost=Math.round(st.schei/2*100)/100;st.schei=Math.round((st.schei-lost)*100)/100;st.alc=0;healAll();Object.assign(st,{map:'home',x:2,y:2,dir:'down',ride:null});save();return lost}
+// chi chiude il gioco a metà di una sfida la perde
+async function forfeitCheck(){if(!st.fight)return;const f=st.fight;st.fight=null;const lost=loseOut();
+ await talk([`Sei scappato a metà della sfida con ${f.n}. Vale come sconfitta!`,'Ti risvegli nel tuo letto. Le bestie le ha sistemate la mamma.',...(lost?[`Ti mancano ${eur(lost)} schei. Meglio non chiedere.`]:[])])}
 // ===== map =====
 const rows=()=>MAPS[st.map];
 const tileAt=(x,y)=>{const t=(rows()[y]||'')[x]||'#';if(st.map==='world'&&st.cut){const c=st.cut[x+','+y];if(c){if(c.t==='c')return 's';if(Date.now()-c.at<600000)return 'g'}}return t};
@@ -895,7 +908,7 @@ async function selectFriend(){busy=true;panel('CHI SEI?','');
  for(const k in st)delete st[k];Object.assign(st,fresh(f.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
  if(!s){st.home=await pickHome();fogInit();save();
   await talk(['...',`Ti svegli a casa tua, a ${homeT().s}. Sono le undici passate.`,'Il telefono ha 47 messaggi non letti nel gruppo.','Forse è ora di alzarsi. Tocca a te, '+f.n+'.'])}
- else{fogInit();save();await talk([`Bentornato, ${f.n}!`])}
+ else{fogInit();save();await talk([`Bentornato, ${f.n}!`]);await forfeitCheck()}
  const old=seasonCheck();if(old)await talk([`È finita la stagione di ${seasonName(old.k)}: avevi fatto ${old.pts} punti.`,`Comincia la stagione di ${seasonName(st.season)}. Bar e sfide ripartono da zero. Bestie, case e schei restano.`]);
  busy=false}
 async function showMap(){busy=true;const el=$('#mp'),c=$('#mpc'),g=c.getContext('2d'),W=MAPS.world;
@@ -909,17 +922,71 @@ async function showMap(){busy=true;const el=$('#mp'),c=$('#mpc'),g=c.getContext(
   $('#mpb').textContent=full?`ESPLORATA ${Math.round(fogArr.filter(v=>v==='1').length/fogArr.length*100)}%  A: zoom`:'ZONA ATTORNO  A: chiudi'};
  el.hidden=false;render(true);await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});
  render(false);await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});el.hidden=true;held.clear();busy=false}
-async function partyMenu(){busy=true;
- while(true){panel(`SQUADRA DI ${me().n}`,`${eur(st.schei)} SCHEI  SOPRESSA ${st.sop}`);
-  const n=st.party.length;
-  const i=await choose(st.party.map(row).concat([{html:'<span></span><span>Stagione e punti</span>'},{html:'<span></span><span>Medaglie</span>'},{html:'<span></span><span>Mappa</span>'},{html:'<span></span><span>Cambia giocatore</span>'}]),{el:$('#ptl'),back:true});
-  if(i<0)break;
-  if(i===n){pt.hidden=true;await seasonScreen();busy=true;continue}
-  if(i===n+1){pt.hidden=true;await medalBook();busy=true;continue}
-  if(i===n+2){pt.hidden=true;return showMap()}
-  if(i===n+3){pt.hidden=true;save();return selectFriend()}
-  const [m]=st.party.splice(i,1);st.party.unshift(m);save();await say(`${B(m).n} ora è il primo della squadra.`);tb.hidden=true}
+const mitem=(t,sub,ic)=>({html:`${ic?`<canvas data-m="${ic}"></canvas>`:'<span></span>'}<span><b>${t}</b><small>${sub}</small></span>`});
+async function partyMenu(){busy=true;let sel=0;
+ while(true){panel(`MENU di ${me().n}`,`${eur(st.schei)} SCHEI  SOPRESSA ${st.sop}`);
+  const L=[mitem('SQUADRA',`${st.party.length} bestie su 6`,st.party[0]&&st.party[0].id),
+   mitem('ALLEVAMENTO',st.houses.length?`${box().length} bestie, posto per ${boxCap()}`:'serve una casa',box()[0]&&box()[0].id),
+   mitem('MAPPA',`esplorata al ${Math.round(fogArr?fogArr.filter(v=>v==='1').length/fogArr.length*100:0)}%`),
+   mitem('MEDAGLIE',`${Object.keys(st.medals||{}).length} medaglie`),
+   mitem('STAGIONE E PUNTI',`${score()} punti`),
+   mitem('CAMBIA GIOCATORE','il gioco si salva da solo')];
+  const p=choose(L,{el:$('#ptl'),back:true});if(menu){menu.sel=sel;drawMenu()}const i=await p;
+  if(i<0)break;sel=i;
+  if(i===0){await squadMenu();continue}
+  if(i===1){await boxView();continue}
+  if(i===2){pt.hidden=true;return showMap()}
+  if(i===3){pt.hidden=true;await medalBook();busy=true;continue}
+  if(i===4){pt.hidden=true;await seasonScreen();busy=true;continue}
+  if(i===5){pt.hidden=true;save();return selectFriend()}}
  pt.hidden=true;held.clear();busy=false}
+function scheda(m){const b=B(m),tier={leg:'LEGGENDARIA',ultra:'ULTRA RARA',raro:'RARA'}[tierOf(m.id)];
+ return [`${b.n}, livello ${m.lvl}. Tipo ${TYPES[b.t]}${tier?`, bestia ${tier}`:''}.`,`Salute ${m.hp}/${maxhp(m)}. Esperienza ${m.xp||0}/${m.lvl*10}.`,`Attacco ${S(m,'atk')}, difesa ${S(m,'def')}, velocità ${S(m,'spd')}.`,`Mosse: ${b.moves.map(x=>x.n).join(', ')}.`]}
+async function sayAll(lines){for(const l of lines)await say(l);tb.hidden=true}
+async function squadMenu(){
+ while(true){panel(`SQUADRA ${st.party.length}/6`,'A: scegli  B: indietro');
+  const i=await choose(st.party.map(row),{el:$('#ptl'),back:true});if(i<0)return;
+  const m=st.party[i];
+  const c=await choose(i?['Scheda','Mettila per prima','Niente']:['Scheda','Niente'],{prompt:`${B(m).n} Lv${m.lvl}. Cosa fai?`});tb.hidden=true;
+  if(c===0)await sayAll(scheda(m));
+  else if(c===1&&i){st.party.splice(i,1);st.party.unshift(m);save();await sayAll([`${B(m).n} ora è la prima della squadra: scende in campo per prima.`])}}}
+async function boxView(){
+ if(!st.houses.length){await sayAll(['Non hai ancora un ALLEVAMENTO.',...(box().length?[`Intanto ${box().length===1?'una bestia aspetta':`${box().length} bestie aspettano`} nel cortile del nonno.`]:[]),'Compra una CASA (300 schei): le bestie che prendi quando la squadra è piena le porta lì il camioncino del CTI.']);return}
+ if(!box().length){await sayAll([`L'allevamento è vuoto. C'è posto per ${boxCap()} bestie.`,'Quando la squadra è piena, le bestie nuove ci arrivano da sole.']);return}
+ while(true){panel(`ALLEVAMENTO ${box().length}/${boxCap()}`,'per scambiarle vai a casa');
+  const i=await choose(box().map(row),{el:$('#ptl'),back:true});if(i<0)return;
+  await sayAll([...scheda(box()[i]),'Per portarla in squadra vai in una delle tue CASE.'])}}
+// squadra piena e nessun posto: si sceglie chi lasciare libero
+async function noRoom(E){
+ await say(st.houses.length?`Preso! (+1 schei) Ma la squadra è piena e anche l'allevamento: chi lasci andare?`:`Preso! (+1 schei) Ma la squadra è piena e non hai una CASA per l'allevamento. Chi lasci andare?`);tb.hidden=true;
+ panel('CHI LASCI ANDARE?','torna nei campi');
+  const all=st.party.concat([E]);let i=-1;while(i<0||all[i].id==='alce'){if(i>=0){pt.hidden=true;await say('L\'ALCE non si lascia andare: scegline un\'altra.');tb.hidden=true;panel('CHI LASCI ANDARE?','torna nei campi')}i=await choose(all.map(row),{el:$('#ptl')})}pt.hidden=true;
+ const m=all[i];
+ if(ONLINE()){try{await rpc('libera_bestia',{p_animale:m.sid});if(m!==E){st.party.splice(i,1);st.party.push(E);await rpc('sistema_squadra',{p_animali:st.party.map(x=>x.sid)})}}
+  catch(e){await syncAll().catch(()=>{});save();return say(`Il server non risponde (${e.message}): ${B(E).n} resta all'allevamento per ora.`)}}
+ else if(m!==E){st.party.splice(i,1);st.party.push(E)}
+ save();await say(`${B(m).n} torna libera nei campi. Ciao ciao!`)}
+// online: la squadra la tiene il server
+async function pushSquad(){if(!ONLINE())return true;try{await rpc('sistema_squadra',{p_animali:st.party.map(x=>x.sid)});return true}
+ catch(e){await syncAll().catch(()=>{});await sayAll([`Il server non risponde (${e.message}). Riprova tra poco.`]);return false}}
+// la casa: riposo e allevamento
+async function homeMenu(tw){busy=true;
+ while(true){const c=await choose(['Riposa','Allevamento','Esci'],{prompt:`Casa tua a ${tw.s}. Allevamento: ${box().length}/${boxCap()} bestie.`});tb.hidden=true;
+  if(c===0){healAll();box().forEach(m=>m.hp=maxhp(m));st.alc=0;save();await sayAll(['Ti fai un pisolino. Le bestie si riposano e ti passa la sbornia.']);busy=true;continue}
+  if(c!==1)break;
+  while(true){const d=await choose(['Prendi una bestia','Lascia una bestia','Basta'],{prompt:`ALLEVAMENTO ${box().length}/${boxCap()}. Squadra ${st.party.length}/6.`});tb.hidden=true;
+   if(d===0){if(!box().length){await sayAll(['L\'allevamento è vuoto.']);continue}
+    panel(`ALLEVAMENTO ${box().length}/${boxCap()}`,'chi prendi?');const i=await choose(box().map(row),{el:$('#ptl'),back:true});if(i<0){pt.hidden=true;continue}
+    const m=box()[i];
+    if(st.party.length<6){box().splice(i,1);st.party.push(m);pt.hidden=true;save();if(!await pushSquad())continue;await sayAll([`${B(m).n} entra in squadra!`]);continue}
+    panel('SQUADRA PIENA','chi lasci al suo posto?');const j=await choose(st.party.map(row),{el:$('#ptl'),back:true});pt.hidden=true;if(j<0)continue;
+    const o=st.party[j];o.hp=maxhp(o);st.party[j]=m;box()[i]=o;save();if(!await pushSquad())continue;await sayAll([`${B(m).n} entra in squadra, ${B(o).n} resta all'allevamento.`]);continue}
+   if(d===1){if(st.party.length<2){await sayAll(['Almeno una bestia te la tieni dietro.']);continue}
+    if(box().length>=boxCap()){await sayAll([`L'allevamento è pieno. Ogni casa ha posto per ${BOX_PER_HOUSE} bestie: comprane un'altra.`]);continue}
+    panel(`SQUADRA ${st.party.length}/6`,'chi lasci?');const j=await choose(st.party.map(row),{el:$('#ptl'),back:true});pt.hidden=true;if(j<0)continue;
+    const [o]=st.party.splice(j,1);o.hp=maxhp(o);box().push(o);save();if(!await pushSquad())continue;await sayAll([`${B(o).n} resta all'allevamento. Qui si riposa e mangia bene.`]);continue}
+   break}}
+ tb.hidden=true;held.clear();busy=false}
 
 const cv=$('#cv'),ctx=cv.getContext('2d');
 function draw(time){
@@ -960,6 +1027,7 @@ function draw(time){
  else{ctx.drawImage(person(me(),st.dir,fr),sx,sy);if(st.belt){ctx.fillStyle='#facc15';ctx.fillRect(sx+4,sy+11,8,1);if(st.dir!=='up'){ctx.fillStyle='#dc2626';ctx.fillRect(sx+7,sy+11,2,1)}}}
  const onW=!st.ride&&tileAt(st.x,st.y)==='w'&&(!moving||moving.t>.5)||moving&&moving.t>.5&&tileAt(moving.tx,moving.ty)==='w';
  if(onW)ctx.drawImage(T.w,0,10,16,6,sx,sy+10,16,6);
+ if(VAN)drawVan(time,sx,sy);
 }
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);
@@ -1074,12 +1142,12 @@ async function bevuta(name,tw){busy=true;sober();const Lc=3+Math.round(Math.hypo
   if(his>Lc+1||(his>=Lc&&Math.random()<.5)){save();await talk([`${name} scivola giù dallo sgabello!`,'Tutto il bar applaude. Hai vinto la bevuta!']);return 'win'}
  }}
 async function house(tw){
- if(st.houses.includes(tw.i)){healAll();st.alc=0;save();return talk([`Casa tua a ${tw.s}.`,'Ti fai un pisolino. Le bestie si riposano e ti passa la sbornia.'])}
+ if(st.houses.includes(tw.i))return homeMenu(tw);
  busy=true;const c=await choose(['Sì, la compro','No'],{prompt:`CASA IN VENDITA a ${tw.s}, con un pezzo di campo davanti. ${HOUSE_PRICE} schei. Tu ne hai ${eur(st.schei)}.`});tb.hidden=true;
  if(c!==0){held.clear();busy=false;return}
  if(st.schei<HOUSE_PRICE)return talk(['Non hai abbastanza schei. Vinci qualche sfida o vendi il raccolto.']);
  st.schei-=HOUSE_PRICE;st.houses.push(tw.i);st.plots[tw.i]=tw.plots.map(()=>null);save();
- return talk([`Hai comprato casa a ${tw.s}!`,'Il campo è qui sotto. Mettiti davanti a un pezzo di terra e premi A per seminare.','Puoi anche dormire qui per riposare e far passare la sbornia.'])}
+ return talk([`Hai comprato casa a ${tw.s}!`,'Il campo è qui sotto. Mettiti davanti a un pezzo di terra e premi A per seminare.','Puoi anche dormire qui per riposare e far passare la sbornia.',`E adesso hai un ALLEVAMENTO: c'è posto per ${BOX_PER_HOUSE} bestie per ogni casa. Quando la squadra è piena, il camioncino del CTI ti porta qui le bestie nuove.`])}
 async function farm({t,k}){const P=st.plots[t.i],p=P[k],s=stage(p);
  if(s===2){st.crops[p.c]=(st.crops[p.c]||0)+1;P[k]=null;save();return talk([`Raccogli ${CROPS[p.c].n}!`,'Lo vendi a qualsiasi BAR SPORT.'])}
  if(p){const left=Math.max(1,Math.ceil((p.at+CROPS[p.c].min*60000-Date.now())/60000));return talk([`Il raccolto di ${CROPS[p.c].n} sta crescendo. Pronto tra circa ${left} min.`])}
@@ -1123,8 +1191,10 @@ async function shop(title,list,who){busy=true;panel(title,`${eur(st.schei)} SCHE
  if(i<0){held.clear();busy=false;return}
  const [id,pr]=list[i];
  if(st.schei<pr)return talk([`${who}: "${pr} schei, non uno di meno. Torna quando li hai."`]);
- if(st.party.length>=6)return talk([`${who}: "Hai già sei bestie dietro. Dove la metti?"`,'Per fare posto c\'è il MACELLO, a Bassano, Castelfranco o Montebelluna.']);
- st.schei=Math.round((st.schei-pr)*100)/100;sfx('coin');const m=mk(id,Math.max(5,lead()-4));st.party.push(m);save();
+ if(st.party.length>=6&&!boxFree())return talk([`${who}: "Hai già sei bestie dietro. Dove la metti?"`,st.houses.length?'Anche l\'allevamento è pieno. Compra un\'altra casa, o passa dal MACELLO.':'Con una CASA avresti un allevamento. Se no c\'è il MACELLO, a Bassano, Castelfranco o Montebelluna.']);
+ st.schei=Math.round((st.schei-pr)*100)/100;sfx('coin');const m=mk(id,Math.max(5,lead()-4));
+ if(st.party.length>=6){box().push(m);ctiQ.push(id);save();await talk([`${who}: "Ecco qua: ${MONS[id].n}, livello ${m.lvl}. Trattala bene."`]);busy=true;await ctiVan();busy=false;return}
+ st.party.push(m);save();
  return talk([`${who}: "Ecco qua: ${MONS[id].n}, livello ${m.lvl}. Trattala bene."`,`${MONS[id].n} entra nella squadra!`])}
 async function macello(){busy=true;
  if(st.party.length<2)return talk(['IL MACELLAIO: "Con una bestia sola? Poi resti a piedi. Torna quando ne hai di più."']);
@@ -1448,6 +1518,36 @@ function vehicle(id,dir,fr){const k=id+dir+fr;if(VC[k])return VC[k];const cv=doc
  else if(id==='canna'){p(2,14,2,2,'#6b4220');p(3,2,1,13,'#a16207');p(4,2,8,1,'#e5e7eb');p(12,2,1,9,'#e5e7eb');p(11,11,3,2,'#ef4444')}
  if(dir==='right'&&id!=='bici'){const c2=document.createElement('canvas');c2.width=c2.height=16;const g2=c2.getContext('2d');g2.translate(16,0);g2.scale(-1,1);g2.drawImage(cv,0,0);outline(c2);return VC[k]=c2}
  outline(cv);return VC[k]=cv}
+
+// il camioncino del CTI: bianco, col logo sul fianco
+const VANC={};
+function vanImg(dir){if(VANC[dir])return VANC[dir];const cv=document.createElement('canvas');cv.width=32;cv.height=18;const g=cv.getContext('2d'),p=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const BL='#1d3f9e',RD='#e11d2a';
+ p(1,2,21,12,'#f8fafc');p(1,13,21,1,'#cbd5e1');p(22,5,9,9,'#f8fafc');p(23,6,5,3,'#93c5fd');p(28,6,2,3,'#f8fafc');p(30,11,2,2,'#facc15');p(22,5,1,9,'#cbd5e1');p(25,10,2,1,'#94a3b8');
+ // scia rossa e blu che entra nella C
+ p(1,6,9,1,RD);p(3,7,8,1,'#f8fafc');p(1,8,9,1,BL);
+ // C
+ p(8,4,4,1,BL);p(7,5,2,6,BL);p(8,4,1,8,BL);p(8,11,4,1,BL);p(11,5,1,1,BL);p(11,10,1,1,BL);
+ // T
+ p(13,4,5,2,BL);p(14,6,2,6,BL);
+ // I
+ p(19,4,2,8,BL);
+ for(const x of [4,23]){p(x,13,5,5,K);p(x+1,14,3,3,'#9ca3af');p(x+2,15,1,1,K)}
+ outline(cv);
+ if(dir==='left'){const c2=document.createElement('canvas');c2.width=32;c2.height=18;const g2=c2.getContext('2d');g2.translate(32,0);g2.scale(-1,1);g2.drawImage(cv,0,0);return VANC[dir]=c2}
+ return VANC[dir]=cv}
+let VAN=null;
+function drawVan(time,sx,sy){const v=VAN,f=Math.min(1,(time-v.t0)/v.dur),e=v.ease?1-(1-f)*(1-f):f*f,x=Math.round(v.from+(v.to-v.from)*e);
+ if(v.mon)ctx.drawImage(monImg(v.mon),v.monX,sy+(Math.floor(time/250)%2));
+ ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(x+2,sy+15,28,2);ctx.drawImage(vanImg(v.dir),x,sy-2+(f<1&&Math.floor(time/120)%2?1:0))}
+async function ctiVan(){const ids=ctiQ;ctiQ=[];if(!ids.length||st.map!=='world'){if(ids.length)await sayAll([`Il camioncino del CTI ha portato ${ids.map(i=>MONS[i].n).join(', ')} al tuo allevamento.`]);return}
+ const R=rows(),MW=R[0].length*16,px=st.x*16,cx=Math.round(MW<=160?-(160-MW)/2:Math.max(0,Math.min(MW-160,px-72))),sx=px-cx;
+ const fromLeft=sx>=72,stop=fromLeft?sx-50:sx+34,out=fromLeft?-34:162,monX=fromLeft?sx-17:sx+17;
+ for(const id of ids){
+  VAN={t0:performance.now(),dur:1100,from:out,to:stop,dir:fromLeft?'right':'left',ease:1,mon:id,monX};sfx('alert');await sleep(1250);
+  VAN.mon=null;sfx('door');await sleep(350);
+  await say(`Arriva il camioncino del CTI! Carica ${MONS[id].n} e la porta al tuo allevamento.`);tb.hidden=true;
+  VAN={t0:performance.now(),dur:900,from:stop,to:out,dir:fromLeft?'left':'right',ease:0};await sleep(950);VAN=null}}
 
 // ===== scopa =====
 const SEMI=['♦','♥','♠','♣'],SEMIC=['#b8860b','#dc2626','#2563eb','#15803d'],SEMIN=['denari','coppe','spade','bastoni'];
@@ -1776,11 +1876,13 @@ async function rpc(fn,args){if(Date.now()>sess.exp-60000)await authToken({refres
 function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0,dp=st.srv?st.sop-o.sop:0;
  st.srv={schei:a.schei,sop:a.sop_normale};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
 async function syncSrv(){try{const [a]=await sbGet('allenatori?select=schei,sop_normale');if(a)applySrv(a);save()}catch(e){}}
-async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale');let L=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&in_squadra=is.true&order=id');
+async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale');const ALL=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&order=id');let L=ALL.filter(x=>x.in_squadra);const LB=ALL.filter(x=>!x.in_squadra);
  const local=(st.party||[]).filter(m=>!m.sid),first=st.starter||(local[0]&&local[0].id);
  if(!L.length&&first&&STARTERS.includes(first)){try{const b=await rpc('scegli_prima_bestia',{p_specie:first});L=[{id:b.id,specie_id:b.specie_id,livello:b.livello,esperienza:b.esperienza||0,in_squadra:true}];
   const o=local.find(m=>m.id===first);if(o)o.sid=b.id}catch(e){}}
- if(a)applySrv(a);const old=st.party||[];
+ if(a)applySrv(a);const old=(st.party||[]).concat(box());
+ const toMon=x=>{const o=old.find(m=>m.sid===x.id);const m=o||mk(x.specie_id,x.livello);m.sid=x.id;m.id=x.specie_id;m.lvl=Math.max(o?o.lvl:0,x.livello);m.hp=Math.min(o?o.hp:maxhp(m),maxhp(m));if(!o)m.xp=x.esperienza;return m};
+ st.box=LB.filter(x=>MONS[x.specie_id]).map(toMon);
  const party=L.filter(x=>MONS[x.specie_id]).map(x=>{const o=old.find(m=>m.sid===x.id);const m=o||mk(x.specie_id,x.livello);m.sid=x.id;m.id=x.specie_id;m.lvl=Math.max(o?o.lvl:0,x.livello);m.hp=Math.min(o?o.hp:maxhp(m),maxhp(m));if(!o)m.xp=x.esperienza;return m});
  party.sort((p,q)=>{const i=old.indexOf(p),j=old.indexOf(q);return (i<0?99:i)-(j<0?99:j)});
  st.party=party;if(party.length&&!st.starter)st.starter=party[0].id;save()}
@@ -1793,7 +1895,9 @@ async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Que
  await syncSrv();await say(`*gnam gnam* (sopressa rimasta: ${st.sop})`);
  if(!r.preso){sfx('fail');await say(`${B(E).n} si mangia la sopressa e non si fa prendere!`);return 'miss'}
  sfx('catch');E.sid=r.animale;
- if(r.in_squadra){st.party.push(E);await say(`Preso! ${B(E).n} entra nella squadra di ${me().n}! (+1 schei)`)}else await say(`Preso! Ma la squadra è piena: ${B(E).n} va a vivere nel cortile del nonno.`);
+ if(r.in_squadra){st.party.push(E);await say(`Preso! ${B(E).n} entra nella squadra di ${me().n}! (+1 schei)`)}
+  else if(boxFree()){E.hp=maxhp(E);box().push(E);ctiQ.push(E.id);await say(`Preso! (+1 schei) La squadra è piena: chiami il camioncino del CTI, che porta ${B(E).n} al tuo allevamento.`)}
+  else await noRoom(E);
  st.caught=(st.caught||0)+1;if(E.id==='scimpanze')st.chimp=true;
  if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
  save();return 'caught'}
@@ -1815,7 +1919,7 @@ async function login(){busy=true;let msg='';
 function start(data){
  SND.label();
  requestAnimationFrame(loop);
- if(data&&data.who&&data.map&&ME){Object.assign(st,data);fogInit();busy=false;return}
+ if(data&&data.who&&data.map&&ME){Object.assign(st,data);fogInit();st.fight=null;busy=false;return}
  login();
 }
 window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(st)));
