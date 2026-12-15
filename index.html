@@ -953,6 +953,7 @@ function scheda(m){const b=B(m),tier={leg:'LEGGENDARIA',ultra:'ULTRA RARA',raro:
  return [`${b.n}, livello ${m.lvl}. Tipo ${TYPES[b.t]}${tier?`, bestia ${tier}`:''}.`,`Salute ${m.hp}/${maxhp(m)}. Esperienza ${m.xp||0}/${m.lvl*10}.`,`Attacco ${S(m,'atk')}, difesa ${S(m,'def')}, velocità ${S(m,'spd')}.`,`Mosse: ${b.moves.map(x=>x.n).join(', ')}.`]}
 async function sayAll(lines){for(const l of lines)await say(l);tb.hidden=true}
 async function squadMenu(){
+ if(!st.party.length){await sayAll(['Non hai ancora bestie. Vai dal NONNO.']);return}
  while(true){panel(`SQUADRA ${st.party.length}/6`,'A: scegli  B: indietro');
   const i=await choose(st.party.map(row),{el:$('#ptl'),back:true});if(i<0)return;
   const m=st.party[i];
@@ -1842,7 +1843,7 @@ function press(k){
  if(k==='sound'){SND.cycle();return}
  SND.unlock();
  if(DV[k])held.add(k);
- if(menu){if(DV[k]){nav(k);sfx('blip')}else if(k==='a'){if(menu.sel>=0){sfx('ok');pick(menu.sel)}}else if(k==='b'&&menu.back){sfx('back');pick(-1)}return}
+ if(menu){if(DV[k]){nav(k);sfx('blip')}else if(k==='a'){if(menu.sel>=0&&menu.sel<menu.items.length){sfx('ok');pick(menu.sel)}}else if(k==='b'){const bi=menu.back?-1:menu.items.findIndex(it=>typeof it==='string'&&/^(esci|no|niente|basta|lascia stare)\b/i.test(it));if(menu.back||bi>=0){sfx('back');pick(bi)}}return}
  if(waitRes){if(k==='a'||k==='b'){sfx('blip');waitRes()}return}
  if(mode==='map'&&!busy&&!moving&&st.who){if(k==='a')interact();if(k==='start')partyMenu();if(k==='select')selectKey()}
 }
