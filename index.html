@@ -1068,7 +1068,7 @@ function draw(time){
  if(VAN)drawVan(time,sx,sy);
 }
 let last=0;
-function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMove(dt);
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMove(dt);rtPoll();
  SND.music(!$('#sc').hidden?'bar':mode==='battle'?(E&&['ultra','leg'].includes(tierOf(E.id))?'legend':'battle'):!st.who?'citta':(()=>{if(st.map==='saloon')return 'bar';if(st.map==='grotta')return 'percorso';const tw=st.map==='home'?homeT():townAt(st.x,st.y);return tw?{G:'citta',M:'paese',P:'paese',F:'frazione'}[tw.size]:'percorso'})());const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map')draw(t);requestAnimationFrame(loop)}
 
 
@@ -1996,7 +1996,8 @@ function rtOnMsg(m){const {event,payload:pl,topic}=m;if(topic!=='realtime:mappa'
  if(event==='presence_diff'){for(const k in pl.leaves||{})if(!(pl.joins||{})[k])delete OTH[k];if(Object.keys(pl.joins||{}).some(k=>k!==ME.uid))rtPos(true);return}
  if(event==='broadcast'){const b=pl.payload||{};
   if(pl.event==='pos')othSet(b);
-  else if(pl.event==='msg'&&b.to===ME.uid&&FRASI[b.k]){const o=OTH[b.u];if(o){o.say=1;o.sayT=performance.now()}rtToast(`${(o&&o.n)||b.n||'UN TOSAT'}: "${FRASI[b.k]}"`);sfx('blip')}}}
+  else if(pl.event==='msg'&&b.to===ME.uid&&FRASI[b.k]){const o=OTH[b.u];if(o){o.say=1;o.sayT=performance.now()}rtToast(`${(o&&o.n)||b.n||'UN TOSAT'}: "${FRASI[b.k]}"`);sfx('blip')}
+  else rtOnBc(pl.event,b)}}
 async function rtStart(){if(!ONLINE()||(RT&&RT.ws.readyState<2))return;
  try{if(Date.now()>sess.exp-60000)await authToken({refresh_token:sess.refresh_token},'refresh_token')}catch(e){}
  const ws=new WebSocket(`${SB.replace('https','wss')}/realtime/v1/websocket?apikey=${SBK}&vsn=1.0.0`);const tries=RT?RT.tries:0;
@@ -2009,8 +2010,41 @@ setInterval(()=>{if(!RT||RT.ws.readyState!==1)return;RT.ws.send(JSON.stringify({
  if(RT.ok&&Date.now()-rtLast>20000)rtPos(true);const old=Date.now()-60000;for(const k in OTH)if(OTH[k].at<old)delete OTH[k]},25000);
 setInterval(()=>{if(sess&&ONLINE()&&Date.now()>sess.exp-120000)authToken({refresh_token:sess.refresh_token},'refresh_token').catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ONLINE()&&(!RT||RT.ws.readyState>1))rtStart()});
+// regali e scambi: le richieste in arrivo aspettano che tu sia libero sulla mappa
+const rtIn=[];let rtBusy=false;
+function rtPoll(){if(!rtIn.length||rtBusy||mode!=='map'||busy||menu||waitRes||moving||!st.who)return;const f=rtIn.shift();rtBusy=true;
+ Promise.resolve(f()).catch(()=>{}).then(()=>{tb.hidden=true;pt.hidden=true;busy=false;rtBusy=false})}
+const myBeasts=()=>st.party.concat(box()).filter(m=>m.sid&&m.id!=='alce');
+const monLine=(id,lv)=>`${MONS[id]?MONS[id].n:'una bestia'} Lv${lv}`;
+async function pickTrade(title){const L=myBeasts();if(!L.length){await say('Non hai bestie da scambiare.');return null}
+ panel(title,'B: lascia stare');const i=await choose(L.map(m=>mitem(B(m).n,`Lv${m.lvl}${st.party.includes(m)?'':' · allevamento'}`,m.id)),{el:$('#ptl'),back:true});pt.hidden=true;return i<0?null:L[i]}
+async function giftSop(o){if(!st.srv||st.srv.sop<1){await say('Non hai sopressa buona da regalare. Comprala al BAR.');return}
+ const opts=[1,3,5].filter(n=>n<=st.srv.sop);const c=await choose(opts.map(n=>n===1?'1 fetta':`${n} fette`).concat(['Lascia stare']),{prompt:`Quanta SOPRESSA regali a ${o.n}? (ne hai ${st.srv.sop})`});
+ if(c<0||c>=opts.length)return;const f=opts[c];
+ try{await rpc('regala_sopressa',{p_a:o.u,p_fette:f})}catch(e){await syncSrv();await say(/sopressa/.test(e.message)?'Non ne hai abbastanza.':'Senza rete il regalo non parte. Riprova.');return}
+ await syncSrv();sfx('coin');rtSend('regalo',{u:ME.uid,n:ME.n,to:o.u,f});await say(`Dai ${f===1?'una fetta':f+' fette'} di SOPRESSA a ${o.n}. Che tosat generoso.`)}
+async function tradeStart(o){const m=await pickTrade(`COSA OFFRI a ${o.n}?`);if(!m)return;
+ let id;try{id=await rpc('proponi_scambio',{p_a:o.u,p_animale:m.sid})}catch(e){await say('Senza rete lo scambio non parte. Riprova.');return}
+ rtSend('scambio',{u:ME.uid,n:ME.n,to:o.u,id,sp:m.id,lv:m.lvl});await say(`Offri ${B(m).n} Lv${m.lvl} a ${o.n}. Adesso aspetta che scelga cosa darti.`)}
+async function tradeAsk(b){const c=await choose(['Vediamo','No grazie'],{prompt:`${b.n} ti offre ${monLine(b.sp,b.lv)} in cambio di una tua bestia.`});
+ let m=null;if(c===0)m=await pickTrade(`COSA DAI a ${b.n}?`);
+ try{await rpc('rispondi_scambio',{p_scambio:b.id,p_animale:m?m.sid:null})}catch(e){tb.hidden=true;await say(/scadut/i.test(e.message)?'Troppo tardi: lo scambio è scaduto.':'Senza rete non riesco a rispondere.');return}
+ rtSend('scambio_r',{u:ME.uid,n:ME.n,to:b.u,id:b.id,sp:m&&m.id,lv:m&&m.lvl});
+ await say(m?`Offri ${B(m).n} Lv${m.lvl}. Adesso decide ${b.n}.`:`Dici di no a ${b.n}.`)}
+async function tradeConfirm(b){if(!b.sp){await say(`${b.n} non vuole scambiare. Pazienza.`);return}
+ const c=await choose(['Sì, affare fatto','No'],{prompt:`${b.n} ti dà ${monLine(b.sp,b.lv)}. Va bene?`});
+ try{await rpc('conferma_scambio',{p_scambio:b.id,p_ok:c===0})}catch(e){tb.hidden=true;await say(/scadut|più/i.test(e.message)?'Lo scambio non si può più fare.':'Senza rete non riesco a chiudere lo scambio.');return}
+ rtSend('scambio_ok',{u:ME.uid,n:ME.n,to:b.u,id:b.id,ok:c===0});
+ if(c===0){await syncAll();sfx('catch');await say(`Affare fatto! ${MONS[b.sp].n} adesso è tuo.`)}else await say(`Lo scambio con ${b.n} salta.`)}
+async function tradeDone(b){if(!b.ok){await say(`${b.n} ci ha ripensato: niente scambio.`);return}await syncAll();sfx('catch');await say(`Scambio fatto con ${b.n}! Controlla la squadra.`)}
+function rtOnBc(ev,b){if(b.to!==ME.uid)return;
+ if(ev==='regalo'){syncSrv();sfx('coin');rtToast(`${b.n} ti regala ${b.f===1?'una fetta':b.f+' fette'} di SOPRESSA!`)}
+ else if(ev==='scambio'){rtToast(`${b.n} vuole fare uno scambio.`);rtIn.push(()=>tradeAsk(b))}
+ else if(ev==='scambio_r')rtIn.push(()=>tradeConfirm(b));
+ else if(ev==='scambio_ok')rtIn.push(()=>tradeDone(b))}
 async function tosatMenu(o){busy=true;
- const c=await choose(['Dì qualcosa','Niente'],{prompt:`${o.n}. Cosa fai?`});
+ const c=await choose(['Dì qualcosa','Regala sopressa','Scambia bestie','Niente'],{prompt:`${o.n}. Cosa fai?`});
+ if(c===1)await giftSop(o);if(c===2)await tradeStart(o);
  if(c===0){const k=await choose(FRASI.concat(['Lascia stare']),{prompt:`Cosa dici a ${o.n}?`});
   if(k>=0&&k<FRASI.length){tb.hidden=true;if(rtSend('msg',{u:ME.uid,n:ME.n,to:o.u,k}))showLoc(`Hai detto: "${FRASI[k]}"`);else showLoc('Senza rete non ti sente nessuno')}}
  tb.hidden=true;busy=false}
