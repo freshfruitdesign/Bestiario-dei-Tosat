@@ -732,17 +732,18 @@ const healAll=()=>{st.party.forEach(m=>m.hp=maxhp(m));sfx('heal')};
 
 // ===== battle =====
 const mods=new Map();
+let RND=Math.random;
 const md=m=>{if(!mods.has(m))mods.set(m,{atk:1,zz:0});return mods.get(m)};
 function show(){if(!P||!E)return;$('#en').textContent=B(E).n;$('#el').textContent='Lv'+E.lvl;bar($('#eh'),E);
  $('#pn').textContent=B(P).n;$('#pl').textContent='Lv'+P.lvl;bar($('#ph'),P);$('#phn').textContent=`${P.hp}/${maxhp(P)}`}
 function hit(m){sfx('hit');const el=m===E?$('#ecv'):$('#pcv');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
 async function act(u,t,mv){
  const mu=md(u);
- if(mu.zz>0){mu.zz--;if(Math.random()<.5){await say(`${B(u).n} è ancora stordito e perde il turno.`);return}}
+ if(mu.zz>0){mu.zz--;if(RND()<.5){await say(`${B(u).n} è ancora stordito e perde il turno.`);return}}
  await say(`${B(u).n} usa ${mv.n.toUpperCase()}!`);
- if(Math.random()>(mv.acc||.95)){await say('Ma manca il colpo.');return}
+ if(RND()>(mv.acc||.95)){await say('Ma manca il colpo.');return}
  if(mv.p){const mul=BEATS[mv.t]===B(t).t?1.5:BEATS[B(t).t]===mv.t?.67:1;
-  const d=Math.max(1,Math.round(mv.p*(S(u,'atk')*mu.atk)/S(t,'def')*(1+u.lvl/8)*mul*(.85+Math.random()*.15)));
+  const d=Math.max(1,Math.round(mv.p*(S(u,'atk')*mu.atk)/S(t,'def')*(1+u.lvl/8)*mul*(.85+RND()*.15)));
   t.hp=Math.max(0,t.hp-d);hit(t);show();await sleep(450);
   if(mul>1)await say('Colpo efficace!');else if(mul<1)await say('Non gli fa quasi niente...');
   if(mv.fx==='drain'){u.hp=Math.min(maxhp(u),u.hp+Math.ceil(d/2));show();await say(`${B(u).n} si rifocilla.`)}}
@@ -2079,10 +2080,78 @@ function rtOnBc(ev,b){if(b.to!==ME.uid)return;
  if(ev==='regalo'){syncSrv();sfx('coin');rtToast(`${b.n} ti regala ${b.f===1?'una fetta':b.f+' fette'} di SOPRESSA!`)}
  else if(ev==='scambio'){rtToast(`${b.n} vuole fare uno scambio.`);rtIn.push(()=>tradeAsk(b))}
  else if(ev==='scambio_r')rtIn.push(()=>tradeConfirm(b));
- else if(ev==='scambio_ok')rtIn.push(()=>tradeDone(b))}
+ else if(ev==='scambio_ok')rtIn.push(()=>tradeDone(b));
+ else if(ev==='sfida'){rtToast(`${b.n} ti sfida!`);b.at=Date.now();rtIn.push(()=>pvAsk(b))}
+ else if(ev==='sfida_r'){if(PV&&PV.id===b.id&&PV.ans)PV.ans(b);else if(b.ok)rtSend('pvp',{u:ME.uid,to:b.u,id:b.id,s:0,a:{k:'x'}})}
+ else if(ev==='pvp')pvIn(b)}
+// ===== lotta dal vivo tra tosat: tutti e due i telefoni fanno gli stessi conti con lo stesso dado =====
+let PV=null;
+const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const teamSnap=()=>st.party.slice(0,6).map(m=>({id:m.id,lvl:m.lvl})).filter(m=>MONS[m.id]);
+function pvSend(s,a){if(!PV)return;PV.log[s]=a;rtSend('pvp',{u:ME.uid,to:PV.o.u,id:PV.id,s,a})}
+function pvNeed(s){return new Promise((res,rej)=>{if(PV.got[s])return res(PV.got[s]);
+ const t0=Date.now();const iv=setInterval(()=>{if(!PV){clearInterval(iv);return rej('gone')}if(PV.got[s]){clearInterval(iv);return res(PV.got[s])}
+  if(PV.log[s])rtSend('pvp',{u:ME.uid,to:PV.o.u,id:PV.id,s,a:PV.log[s]});if(Date.now()-t0>90000){clearInterval(iv);rej('gone')}},3000);
+ PV.wake=()=>{if(PV&&PV.got[s]){clearInterval(iv);res(PV.got[s])}}})}
+function pvIn(b){if(!PV||b.id!==PV.id)return;if(b.a&&b.a.k==='x'){PV.abort=true}PV.got[b.s]=PV.got[b.s]||b.a;
+ if(b.s<PV.seq&&PV.log[b.s])rtSend('pvp',{u:ME.uid,to:PV.o.u,id:PV.id,s:b.s,a:PV.log[b.s]});if(PV.wake)PV.wake()}
+function waitNote(t){tb.hidden=false;tbt.hidden=false;tbm.hidden=true;tb.classList.remove('more');tbt.textContent=t}
+async function pvBattle(o,me,seed,teams){
+ PV.o=o;PV.me=me;
+ const T=teams.map(L=>L.map(x=>mk(x.id,x.lvl))),cur=[0,0],nm=s=>s===me?ME.n:o.n,act0=s=>T[s][cur[s]];
+ busy=true;mode='battle';mods.clear();RND=mulb(seed);
+ await vsIntro({...o.look,n:o.n});sfx('enc');await flash();
+ const sync=()=>{P=act0(me);E=act0(1-me);drawMon($('#pcv'),P.id);drawMon($('#ecv'),E.id);show()};
+ sync();$('#bt').hidden=false;await say(`${o.n} manda in campo ${B(E).n}!`);await say(`Vai, ${B(P).n}!`);
+ let win=null,why='';
+ const step=async a=>{const s=PV.seq++;if(a)pvSend(s,a);waitNote(`Aspetti ${o.n}...`);const r=await pvNeed(s);tb.hidden=true;if(r.k==='x'||PV.abort)throw 'x';return r};
+ const pickFrom=async(forced)=>{panel('Chi mandi?',forced?'':'B: indietro');
+  while(true){const i=await choose(T[me].map(row),{el:$('#ptl'),back:!forced});if(i<0){pt.hidden=true;return null}
+   if(T[me][i].hp<=0){await say('È KO, non si rialza.');tb.hidden=true;continue}if(i===cur[me]){await say('È già in campo!');tb.hidden=true;continue}pt.hidden=true;return i}};
+ try{ while(true){show();
+  let a=null;
+  while(!a){const c=await choose(['LOTTA','SQUADRA','MI ARRENDO'],{cols:2,prompt:`Cosa fa ${B(P).n}?`});
+   if(c===0){const mp=choose(B(P).moves.map(x=>x.n),{cols:2,back:true});const i=await mp;if(i>=0)a={k:'m',i}}
+   else if(c===1){const i=await pickFrom(false);if(i!=null)a={k:'s',i}}
+   else if(c===2){const y=await choose(['Sì, mi arrendo','No'],{prompt:'Ti arrendi davvero? Al bar lo sapranno tutti.'});if(y===0)a={k:'r'}}}
+  tb.hidden=true;const A=[];A[me]=a;A[1-me]=await step(a);
+  if(A[0].k==='r'||A[1].k==='r'){const s=A[0].k==='r'?0:1;win=1-s;why=s===me?'Ti arrendi.':`${o.n} si arrende!`;break}
+  for(const s of [0,1])if(A[s].k==='s'){cur[s]=A[s].i;sync();await say(s===me?`Torna qui! Vai, ${B(P).n}!`:`${o.n} cambia: manda in campo ${B(E).n}!`)}
+  const sp=s=>S(act0(s),'spd');let order=[0,1];
+  if(A[0].k==='m'&&A[1].k==='m'){const a0=sp(0),a1=sp(1);if(a1>a0||(a1===a0&&RND()<.5))order=[1,0]}
+  for(const s of order)if(A[s].k==='m'&&act0(s).hp>0&&act0(1-s).hp>0)await act(act0(s),act0(1-s),B(act0(s)).moves[A[s].i]);
+  for(const s of [0,1])if(act0(s).hp<=0){sfx('ko');await say(`${B(act0(s)).n} ${s===me?'':`di ${o.n} `}è KO!`)}
+  const out=[0,1].filter(s=>!T[s].some(m=>m.hp>0));if(out.length){win=out.length===2?null:1-out[0];why='';break}
+  for(const s of [0,1])if(act0(s).hp<=0){let i;if(s===me){i=await pickFrom(true);pvSend(PV.seq++,{k:'s',i})}else i=(await step(null)).i;cur[s]=i;sync();await say(s===me?`Vai, ${B(P).n}!`:`${o.n} manda in campo ${B(E).n}!`)}
+ }}catch(e){if(e!=='gone'&&e!=='x')throw e;tb.hidden=true;pt.hidden=true;menu=null;win=e==='x'?undefined:me;why=e==='x'?`${o.n} ha lasciato perdere la sfida.`:`${o.n} non risponde più. Vinci a tavolino!`}
+ RND=Math.random;$('#bt').hidden=true;tb.hidden=true;P=E=null;mode='map';PV=null;
+ const L=[];if(why)L.push(why);
+ if(win===me){sfx('win');st.beaten['u_'+o.u]=1;L.push(`Hai battuto ${o.n}! Stasera al bar offre lui.`)}
+ else if(win===undefined){}
+ else if(win===null)L.push('Pareggio! Tutti e due a terra. Un\'ombra a testa e amici come prima.');
+ else L.push(`${o.n} ti ha battuto. Era una lotta tra amici: le bestie si riprendono subito.`);
+ save();await sayAll(L);busy=false}
+async function pvChallenge(o){
+ if(townAt(st.x,st.y))return say('In paese non si fa baruffa. Andate fuori, lungo la strada.');
+ if(!st.party.length)return say('Senza bestie non sfidi nessuno.');
+ const id=Math.random().toString(36).slice(2,10),seed=Math.floor(Math.random()*2**31);
+ PV={id,o,me:0,got:{},log:{},seq:0,wait:true};
+ rtSend('sfida',{u:ME.uid,n:ME.n,to:o.u,id,seed,team:teamSnap()});
+ const r=await new Promise(res=>{PV.ans=res;waitNote(`Hai sfidato ${o.n}. Aspetti che accetti... (premi un tasto per lasciar perdere)`);
+  waitRes=()=>{waitRes=null;res(null)};setTimeout(()=>{if(PV&&PV.ans===res){waitRes=null;res('tardi')}},60000)});
+ waitRes=null;tb.hidden=true;
+ if(!r||r==='tardi'||!r.ok){const p=PV;PV=null;if(!r||r==='tardi')rtSend('pvp',{u:ME.uid,to:o.u,id,s:0,a:{k:'x'}});
+  return say(!r?'Lasci perdere la sfida.':r==='tardi'?`${o.n} non risponde. Forse è al bar.`:`${o.n} non ha voglia di lottare adesso.`)}
+ PV.ans=null;await pvBattle(o,0,seed,[teamSnap(),r.team])}
+async function pvAsk(b){if(Date.now()-b.at>60000)return say(`${b.n} ti aveva sfidato, ma è passato troppo tempo.`);
+ const o=OTH[b.u];if(!o){return say(`${b.n} ti aveva sfidato, ma non è più qui.`)}
+ const c=await choose(['Sì, lottiamo','No, adesso no'],{prompt:`${b.n} ti sfida a una lotta dal vivo! Accetti?`});tb.hidden=true;
+ const ok=c===0&&st.party.length>0;rtSend('sfida_r',{u:ME.uid,n:ME.n,to:b.u,id:b.id,ok,team:ok?teamSnap():null});
+ if(!ok)return say(st.party.length?`Dici di no a ${b.n}.`:'Senza bestie non puoi lottare.');
+ PV={id:b.id,o,me:1,got:{},log:{},seq:0};await pvBattle(o,1,b.seed,[b.team,teamSnap()])}
 async function tosatMenu(o){busy=true;
- const c=await choose(['Dì qualcosa','Regala sopressa','Scambia bestie','Niente'],{prompt:`${o.n}. Cosa fai?`});
- if(c===1)await giftSop(o);if(c===2)await tradeStart(o);
+ const c=await choose(['Dì qualcosa','Regala sopressa','Scambia bestie','Sfida','Niente'],{prompt:`${o.n}. Cosa fai?`});
+ if(c===1)await giftSop(o);if(c===2)await tradeStart(o);if(c===3)await pvChallenge(o);
  if(c===0){const k=await choose(FRASI.concat(['Lascia stare']),{prompt:`Cosa dici a ${o.n}?`});
   if(k>=0&&k<FRASI.length){tb.hidden=true;if(rtSend('msg',{u:ME.uid,n:ME.n,to:o.u,k}))showLoc(`Hai detto: "${FRASI[k]}"`);else showLoc('Senza rete non ti sente nessuno')}}
  tb.hidden=true;busy=false}
