@@ -83,6 +83,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .fl{position:absolute;inset:0;background:#000;z-index:9;opacity:0;pointer-events:none}
 .fl.go{animation:fl .8s steps(1)}
 @keyframes fl{0%,30%,60%{opacity:1}15%,45%,75%,100%{opacity:0}}
+.loc.rtm{top:auto;bottom:2cqw;left:2cqw;right:2cqw;max-width:none;font-size:3.8cqw;z-index:4}
 .loc{position:absolute;left:2cqw;top:2cqw;z-index:3;background:var(--box);color:var(--k);border:.8cqw solid var(--k);border-radius:1.5cqw;padding:1cqw 2.5cqw;font-size:4.2cqw;font-weight:700;max-width:80cqw}
 .mp{position:absolute;inset:0;z-index:6;background:#000}
 #mpc{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
@@ -148,6 +149,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
       <div class="pt" id="pt" hidden><h2><span id="pth">SQUADRA</span><small id="ptb"></small></h2><div class="menu" id="ptl"></div></div>
       <div class="tb" id="tb" hidden><div id="tbt"></div><div class="menu" id="tbm" hidden></div></div>
       <div class="loc" id="loc" hidden></div>
+      <div class="loc rtm" id="rtm" hidden></div>
       <div class="mp" id="mp" hidden><canvas id="mpc" width="160" height="144"></canvas><div id="mpl"></div><b id="mpb">MAPPA</b></div>
       <div class="sc" id="sc" hidden><div id="sco"></div><div id="sct"></div><div id="scm"></div><div class="menu" id="sch"></div><div id="scp"></div></div>
       <div class="vs" id="vs" hidden><i></i><canvas id="vsl" width="16" height="16"></canvas><canvas id="vsr" width="16" height="16"></canvas><b>VS</b><span id="vsa"></span><span id="vsb"></span></div>
@@ -864,7 +866,7 @@ function update(dt){
   else if(free&&st.ride==='barchin'&&WALK.includes(t)){st.ride=null;moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};showLoc('Scendi dal BARCHIN')}}
  else{moving.t+=dt*SPEED[st.ride||'piedi'];if(moving.t>=1){st.x=moving.tx;st.y=moving.ty;moving=null;arrive()}}
 }
-async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.ride==='trattore'&&raw==='C'&&!st.cut[st.x+','+st.y])st.cut[st.x+','+st.y]={t:'c'};save();const t=tileAt(st.x,st.y);
+async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.ride==='trattore'&&raw==='C'&&!st.cut[st.x+','+st.y])st.cut[st.x+','+st.y]={t:'c'};save();const t=tileAt(st.x,st.y);
  if(st.ride&&'hDmN'.includes(t)){showLoc(`Lasci ${tool(st.ride).n} fuori`);st.ride=null}
  if(st.hand&&'hDmN'.includes(t)){showLoc(`Metti via ${tool(st.hand).n}`);st.hand=null}
  if(st.map==='world'){const z=zone(st.x,st.y);if(z!==curZone){curZone=z;showLoc(z)}}
@@ -919,6 +921,7 @@ async function rival(i){const f=rivals()[i],s=slots()[i];
  if(c===0){const l=Math.max(s.l,st.party[0].lvl)+1;await vsIntro(f);await battle(f.team.map((id,j)=>mk(id,l-1+j)),{n:f.n,intro:`${f.n} vuole la rivincita!`})}}
 async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(x,y);
  const n=npcs().find(n=>n.x===x&&n.y===y);
+ {const o=othAt(x,y);if(o&&!n)return tosatMenu(o)}
  const pl=plotAt(x,y);if(pl)return farm(pl);
  if(st.map==='world'&&t==='G'){const tw=townAt(x,y);return tw.s==='Fonte'?calcetto(tw):house(tw)}
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
@@ -1051,6 +1054,7 @@ function draw(time){
   const mp=POIS.find(p=>p.kind==='max');if(mp)ctx.drawImage(monImg('gallo'),(mp.x+2)*16-cx,(mp.y+1)*16-cy+(Math.floor(time/450)%2),16,16);
  }
  if(st.who)for(const n of npcs()){const dir=NDIR[n.kind+(n.i??'')]||'down';ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(n.x*16-cx+3,n.y*16-cy+14,10,2);if(n.mon){const z=n.big?28:18;ctx.drawImage(monImg(n.mon),n.x*16-cx+8-z/2,n.y*16-cy+16-z+(Math.floor(time/600)%2),z,z)}else ctx.drawImage(person(n.look,dir,0),n.x*16-cx,n.y*16-cy);if(n.alert&&time-n.alert<1100){const bx=n.x*16-cx+4,by=n.y*16-cy-12;ctx.fillStyle='#fff';ctx.fillRect(bx,by,8,10);ctx.fillStyle=K;ctx.fillRect(bx+3,by+1,2,5);ctx.fillRect(bx+3,by+7,2,2)}}
+ if(st.who)drawOthers(time,cx,cy);
  if(!st.who)return;
  const fr=moving?(Math.floor(moving.t*2)+st.x+st.y)%2:0,sx=Math.round(px-cx),sy=Math.round(py-cy);
  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+3,sy+14,10,2);
@@ -1064,7 +1068,7 @@ function draw(time){
  if(VAN)drawVan(time,sx,sy);
 }
 let last=0;
-function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMove(dt);
  SND.music(!$('#sc').hidden?'bar':mode==='battle'?(E&&['ultra','leg'].includes(tierOf(E.id))?'legend':'battle'):!st.who?'citta':(()=>{if(st.map==='saloon')return 'bar';if(st.map==='grotta')return 'percorso';const tw=st.map==='home'?homeT():townAt(st.x,st.y);return tw?{G:'citta',M:'paese',P:'paese',F:'frazione'}[tw.size]:'percorso'})());const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map')draw(t);requestAnimationFrame(loop)}
 
 
@@ -1955,6 +1959,61 @@ async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Le 
  st.caught=(st.caught||0)+1;if(E.id==='scimpanze')st.chimp=true;
  if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
  save();return 'caught'}
+// ===== altri tosat in mappa (Supabase Realtime, canale privato 'mappa') =====
+const FRASI=['Ciò, bella!','Te pago un\'ombra?','Ci vediamo al bar.','Ho appena preso una bestia rara!','Vien qua che te sfido!','Occhio alla pantegana.','Che bestie scarse che te ga!','Grazie, sei un tosat d\'oro.','Vado a casa, ciao.'];
+const OTH={};let RT=null,rtSent=null,rtLast=0,rtTimer=0;
+const TINY={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110'};
+function tinyText(s,cx,y){s=s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,'');const w=s.length*4-1,x=Math.round(cx-w/2);
+ ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x-1,y-1,w+2,7);ctx.fillStyle=K;
+ [...s].forEach((ch,i)=>{const g=TINY[ch];if(g)for(let j=0;j<15;j++)if(g[j]==='1')ctx.fillRect(x+i*4+j%3,y+Math.floor(j/3),1,1)})}
+const lookOf=uid=>{const h=[...uid].reduce((n,c)=>n+c.charCodeAt(0),0);return {id:'o'+(h%LOOKS.length),...LOOKS[h%LOOKS.length]}};
+function rtSend(event,payload){if(!RT||!RT.ok||RT.ws.readyState!==1)return false;RT.ws.send(JSON.stringify({topic:'realtime:mappa',event:'broadcast',payload:{type:'broadcast',event,payload},ref:String(++RT.ref),join_ref:RT.jref}));return true}
+const myPos=()=>({u:ME.uid,n:ME.n,x:st.x,y:st.y,d:st.dir,m:st.map==='world'?'world':'',r:st.ride||''});
+function rtPos(force){if(!RT||!RT.ok)return;const p=myPos(),k=JSON.stringify(p),now=Date.now();if(!force&&k===rtSent)return;
+ const wait=150-(now-rtLast);if(wait>0&&!force){clearTimeout(rtTimer);rtTimer=setTimeout(()=>rtPos(),wait);return}
+ if(rtSend('pos',p)){rtSent=k;rtLast=now}}
+function othSet(p){if(!p||!p.u||p.u===ME.uid)return;const o=OTH[p.u];
+ if(!o){OTH[p.u]={...p,dx:p.x,dy:p.y,at:Date.now(),look:lookOf(p.u)};return}
+ if(o.m!==p.m||Math.abs(o.dx-p.x)+Math.abs(o.dy-p.y)>8){o.dx=p.x;o.dy=p.y}
+ Object.assign(o,p,{at:Date.now()})}
+function rtMove(dt){for(const k in OTH){const o=OTH[k];const ex=o.x-o.dx,ey=o.y-o.dy,d=Math.hypot(ex,ey);if(d<.001){o.mv=false;continue}
+ const s=Math.min(d,dt*Math.max(6,d*4));o.dx+=ex/d*s;o.dy+=ey/d*s;o.mv=true}}
+const othAt=(x,y)=>st.map==='world'&&Object.values(OTH).find(o=>o.m==='world'&&o.x===x&&o.y===y);
+function drawOthers(time,cx,cy){if(st.map!=='world')return;for(const k in OTH){const o=OTH[k];if(o.m!=='world')continue;
+ const sx=Math.round(o.dx*16-cx),sy=Math.round(o.dy*16-cy);if(sx<-40||sx>200||sy<-30||sy>170)continue;
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+3,sy+14,10,2);
+ if(o.r==='bici'){ctx.drawImage(vehicle('bici',o.d,0),sx,sy+1);ctx.drawImage(person(o.look,o.d,0),sx,sy-4)}
+ else if(o.r){ctx.drawImage(vehicle(o.r,o.d==='right'?'right':'left',o.mv?Math.floor(time/120)%2:0),sx,sy)}
+ else ctx.drawImage(person(o.look,o.d||'down',o.mv?Math.floor(time/120)%2:0),sx,sy);
+ tinyText(o.n||'',sx+8,sy-8);
+ if(o.say&&time-o.sayT<4000){ctx.fillStyle='#fff';ctx.fillRect(sx+4,sy-22,9,9);ctx.fillRect(sx+6,sy-13,2,2);ctx.fillStyle=K;ctx.fillRect(sx+6,sy-18,1,1);ctx.fillRect(sx+8,sy-18,1,1);ctx.fillRect(sx+10,sy-18,1,1)}}}
+let rtmT=0;const rtQ=[];
+function rtToast(t){rtQ.push(t);if(rtQ.length===1)rtNext()}
+function rtNext(){const el=$('#rtm');if(!rtQ.length){el.hidden=true;return}el.textContent=rtQ[0];el.hidden=false;clearTimeout(rtmT);rtmT=setTimeout(()=>{rtQ.shift();rtNext()},4500)}
+function rtOnMsg(m){const {event,payload:pl,topic}=m;if(topic!=='realtime:mappa'||!RT)return;
+ if(event==='phx_reply'&&m.ref===RT.jref){if(pl.status==='ok'){RT.ok=true;RT.tries=0;RT.ws.send(JSON.stringify({topic,event:'presence',payload:{type:'presence',event:'track',payload:{n:ME.n}},ref:String(++RT.ref),join_ref:RT.jref}));rtPos(true)}return}
+ if(event==='presence_state'){for(const k in OTH)if(!pl[k])delete OTH[k];return}
+ if(event==='presence_diff'){for(const k in pl.leaves||{})if(!(pl.joins||{})[k])delete OTH[k];if(Object.keys(pl.joins||{}).some(k=>k!==ME.uid))rtPos(true);return}
+ if(event==='broadcast'){const b=pl.payload||{};
+  if(pl.event==='pos')othSet(b);
+  else if(pl.event==='msg'&&b.to===ME.uid&&FRASI[b.k]){const o=OTH[b.u];if(o){o.say=1;o.sayT=performance.now()}rtToast(`${(o&&o.n)||b.n||'UN TOSAT'}: "${FRASI[b.k]}"`);sfx('blip')}}}
+async function rtStart(){if(!ONLINE()||(RT&&RT.ws.readyState<2))return;
+ try{if(Date.now()>sess.exp-60000)await authToken({refresh_token:sess.refresh_token},'refresh_token')}catch(e){}
+ const ws=new WebSocket(`${SB.replace('https','wss')}/realtime/v1/websocket?apikey=${SBK}&vsn=1.0.0`);const tries=RT?RT.tries:0;
+ RT={ws,ref:0,jref:'1',ok:false,tries,tok:sess.access_token};
+ ws.onopen=()=>{RT.ref=1;ws.send(JSON.stringify({topic:'realtime:mappa',event:'phx_join',payload:{config:{broadcast:{self:false,ack:false},presence:{key:ME.uid,enabled:true},postgres_changes:[],private:true},access_token:sess.access_token},ref:'1',join_ref:'1'}))};
+ ws.onmessage=e=>{try{rtOnMsg(JSON.parse(e.data))}catch(_){}};
+ ws.onclose=()=>{if(RT&&RT.ws===ws){RT.ok=false;for(const k in OTH)delete OTH[k];RT.tries++;if(!document.hidden&&ONLINE())setTimeout(rtStart,Math.min(30000,1000*2**Math.min(RT.tries,5)))}}}
+setInterval(()=>{if(!RT||RT.ws.readyState!==1)return;RT.ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++RT.ref)}));
+ if(RT.ok&&sess&&RT.tok!==sess.access_token){RT.tok=sess.access_token;RT.ws.send(JSON.stringify({topic:'realtime:mappa',event:'access_token',payload:{access_token:sess.access_token},ref:String(++RT.ref),join_ref:RT.jref}))}
+ if(RT.ok&&Date.now()-rtLast>20000)rtPos(true);const old=Date.now()-60000;for(const k in OTH)if(OTH[k].at<old)delete OTH[k]},25000);
+setInterval(()=>{if(sess&&ONLINE()&&Date.now()>sess.exp-120000)authToken({refresh_token:sess.refresh_token},'refresh_token').catch(()=>{})},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ONLINE()&&(!RT||RT.ws.readyState>1))rtStart()});
+async function tosatMenu(o){busy=true;
+ const c=await choose(['Dì qualcosa','Niente'],{prompt:`${o.n}. Cosa fai?`});
+ if(c===0){const k=await choose(FRASI.concat(['Lascia stare']),{prompt:`Cosa dici a ${o.n}?`});
+  if(k>=0&&k<FRASI.length){tb.hidden=true;if(rtSend('msg',{u:ME.uid,n:ME.n,to:o.u,k}))showLoc(`Hai detto: "${FRASI[k]}"`);else showLoc('Senza rete non ti sente nessuno')}}
+ tb.hidden=true;busy=false}
 async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME.paese).toUpperCase());const s=loadSave(ME.id);
  for(const k in st)delete st[k];Object.assign(st,fresh(ME.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
  $('#lgn').innerHTML=`Sei dentro come <b>${ME.full.replace(/[<&]/g,'')}</b> · <a href="#" id="lgo" style="color:#cbb7a6">esci</a>`;
@@ -1965,7 +2024,7 @@ async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME
   await talk(['...',`Ti svegli a casa tua, a ${homeT().s}. Sono le undici passate.`,'Il telefono ha 47 messaggi non letti nel gruppo.','Forse è ora di alzarsi. Tocca a te, '+ME.n+'.'])}
  else{unstuck();fogInit();save();await talk([`Bentornato, ${ME.n}!`])}
  const old=seasonCheck();if(old)await talk([`È finita la stagione di ${seasonName(old.k)}: avevi fatto ${old.pts} punti.`,`Comincia la stagione di ${seasonName(st.season)}. Bar e sfide ripartono da zero. Bestie, case e schei restano.`]);
- busy=false}
+ busy=false;rtStart()}
 async function login(){busy=true;let msg='';
  if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='no_trainer')keepSess(null);else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
  if(!ME)await loginForm(msg);
