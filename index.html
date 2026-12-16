@@ -1963,6 +1963,44 @@ function loginForm(msg){return new Promise(res=>{const f=$('#lg'),b=$('#lgb'),x=
  f.onsubmit=async e=>{e.preventDefault();b.disabled=true;x.textContent='Un attimo...';
   try{await authToken({email:$('#lge').value.trim(),password:$('#lgp').value},'password');await loadTrainer();$('#lgp').value='';f.hidden=true;res()}
   catch(err){b.disabled=false;x.textContent=err.status===400||err.code==='invalid_credentials'?'Mail o password sbagliate.':err.code==='no_trainer'?'Questo account non ha ancora un allenatore: chiedi ad Ale.':'Non riesco a collegarmi. Controlla la connessione e riprova.';if(err.code==='no_trainer')keepSess(null)}}})}
+// ===== mappa dall'editor: le modifiche che Ale salva nel database (tabella mappe) =====
+// Senza modifiche salvate la mappa resta quella di sempre. Ogni errore = mappa di sempre.
+let MAPX=null;
+const MOVK='HVŞN';
+function bldRect(q){const W=MAPS.world,seen=new Set([q.x+','+q.y]),S=[[q.x,q.y]];let x0=q.x,x1=q.x,y0=q.y,y1=q.y;
+ while(S.length){const [x,y]=S.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,k=X+','+Y;if(seen.has(k)||!W[Y]||!MOVK.includes(W[Y][X])||townAt(X,Y))continue;seen.add(k);S.push([X,Y]);x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}}
+ return {x0,y0,w:x1-x0+1,h:y1-y0+1}}
+const movableBld=(q,r)=>q.kind!=='villa'&&r.w>=2&&r.h>=2;
+function shiftXY(o,dx,dy,seen=new Set()){if(!o||typeof o!=='object'||seen.has(o))return;seen.add(o);
+ if(Array.isArray(o)){o.forEach(v=>shiftXY(v,dx,dy,seen));return}
+ if(typeof o.x==='number'&&typeof o.y==='number'){o.x+=dx;o.y+=dy}
+ for(const k in o){if(k==='town'||k==='tpl')continue;const v=o[k];if(v&&typeof v==='object')shiftXY(v,dx,dy,seen)}}
+function applyMap(d){if(!d||d.v!==1)return false;const G=MAPS.world,inb=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>0&&y>0&&x<WW-1&&y<WH-1;
+ const put=(x,y,c)=>{if(inb(x,y))G[y][x]=c};
+ // 1. cosa si sposta
+ const tm=[];for(const t of TOWNS){const p=d.paesi&&d.paesi[t.s];if(!Array.isArray(p))continue;const [nx,ny]=p;if(!inb(nx,ny)||!inb(nx+t.w-1,ny+t.h-1))continue;const dx=nx-t.x0,dy=ny-t.y0;if(!dx&&!dy)continue;
+  tm.push({t,dx,dy,rows:Array.from({length:t.h},(_,y)=>G[t.y0+y].slice(t.x0,t.x0+t.w))})}
+ const cnt={},bm=[],rects=[];for(const q of POIS){const key=q.kind+'|'+q.label,n=cnt[key]=(cnt[key]||0);cnt[key]++;const r=bldRect(q);if(!movableBld(q,r))continue;rects.push(r);
+  const e=(d.edifici||[]).find(e=>e&&e.k===q.kind&&e.l===q.label&&(e.n|0)===n);if(!e||!inb(e.x,e.y)||!inb(e.x+r.w-1,e.y+r.h-1))continue;const dx=e.x-r.x0,dy=e.y-r.y0;if(!dx&&!dy)continue;
+  bm.push({q,r,dx,dy,rows:Array.from({length:r.h},(_,y)=>G[r.y0+y].slice(r.x0,r.x0+r.w))})}
+ // 2. il posto vecchio torna prato
+ for(const m of tm)for(let y=0;y<m.t.h;y++)for(let x=0;x<m.t.w;x++)G[m.t.y0+y][m.t.x0+x]='.';
+ for(const m of bm)for(let y=0;y<m.r.h;y++)for(let x=0;x<m.r.w;x++)G[m.r.y0+y][m.r.x0+x]='.';
+ // i paesi prendono il posto nuovo (personaggi, campi e porte vengono dietro)
+ for(const m of tm){shiftXY(m.t,m.dx,m.dy);m.t.x0+=m.dx;m.t.y0+=m.dy;for(const b of BALORDI)if(b.town===m.t){b.x+=m.dx;b.y+=m.dy}}
+ for(const m of bm){m.q.x+=m.dx;m.q.y+=m.dy;m.r.x0+=m.dx;m.r.y0+=m.dy}
+ const inRect=(x,y)=>townAt(x,y)||rects.some(r=>x>=r.x0&&x<r.x0+r.w&&y>=r.y0&&y<r.y0+r.h);
+ // 3. strade tolte e aggiunte (dentro paesi ed edifici no)
+ const S=d.strade||{};
+ for(const p of S.meno||[]){const [x,y]=p||[];if(!inb(x,y)||inRect(x,y))continue;const t=G[y][x];if(t==='Q')G[y][x]='~';else if(t==='='||t==='e')G[y][x]='.'}
+ for(const p of S.piu||[]){const [x,y]=p||[];if(!inb(x,y)||inRect(x,y))continue;const t=G[y][x];G[y][x]=t==='~'||t==='Q'?'Q':'='}
+ // 4. paesi ed edifici al posto nuovo, poi le cose aggiunte (per ora solo da vedere: niente porte)
+ for(const m of tm)m.rows.forEach((r,y)=>r.forEach((c,x)=>put(m.t.x0+x,m.t.y0+y,c)));
+ for(const m of bm)m.rows.forEach((r,y)=>r.forEach((c,x)=>put(m.r.x0+x,m.r.y0+y,c)));
+ const OKC='.wTFCfHJŞ',NODOOR={D:'J',h:'H',G:'H',N:'H'};
+ for(const o of (d.cose||[]).slice(0,2000)){if(!o||!Array.isArray(o.t))continue;o.t.slice(0,40).forEach((row,y)=>[...String(row)].slice(0,40).forEach((c,x)=>{c=NODOOR[c]||c;if(OKC.includes(c))put(o.x+x,o.y+y,c)}))}
+ TR=null;SL=null;MAPX=d;return true}
+async function loadMap(){try{const [m]=await sbGet('mappe?select=id,dati&order=id.desc&limit=1');if(m&&m.dati)applyMap(m.dati)}catch(e){}}
 const ONLINE=()=>!!(ME&&sess&&st.who===ME.id);
 async function rpc(fn,args){if(Date.now()>sess.exp-60000)await authToken({refresh_token:sess.refresh_token},'refresh_token');
  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
@@ -2169,8 +2207,9 @@ async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME
 async function login(){busy=true;let msg='';
  if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='no_trainer')keepSess(null);else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
  if(!ME)await loginForm(msg);
+ await loadMap();
  await enterGame()}
-function unstuck(){if(st.map!=='world')return;const W=MAPS.world,bad=t=>'RØÒɃ'.includes(t);if(!bad(W[st.y][st.x]))return;
+function unstuck(){if(st.map!=='world')return;const W=MAPS.world,bad=t=>'RØÒɃ'.includes(t)||(MAPX&&!WALK.includes(t));if(!bad(W[st.y][st.x]))return;
  for(let r=1;r<30;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const y=st.y+dy,x=st.x+dx;if(W[y]&&WALK.includes(W[y][x])&&W[y][x]!=='Ğ'){st.x=x;st.y=y;save();return}}}
 function start(data){
  SND.label();
