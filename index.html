@@ -450,6 +450,7 @@ function genWorld(){
  const va=TN('Vallà'),ri=TN('Riese');shopOnRoad(va.x+8,va.y,5,3,'conc','CONCESSIONARIO');
  const sp=TN('Spineda');shopOnRoad(sp.x,sp.y-6,4,3,'max','DA MAX');
  for(const n of SALOON_TOWNS){const t=TN(n);for(const [mx,my] of [[t.x0+t.w+3,t.y],[t.x0-4,t.y],[t.x,t.y0+t.h+4],[t.x,t.y0-5],[t.x+12,t.y+10]]){const k=POIS.length;shopOnRoad(mx,my,6,3,'saloon','SALOON','Ş',{town:n});if(POIS.length>k)break}}
+ const fn=TN('Fonte'),sz=TN('S. Zenone');shopOnRoad(Math.round((fn.x+sz.x)/2),Math.round((fn.y+sz.y)/2),5,3,'ali','ALÌ');
  const fz=TN('Fanzolo');build(EMO.x0+2,EMO.y0,EMO.w-4,3,'V',4,'villa','VILLA EMO');
  for(let y=EMO.y0+3;y<EMO.y0+EMO.h;y++)for(let x=EMO.x0;x<EMO.x0+EMO.w;x++){const edge=x===EMO.x0||x===EMO.x0+EMO.w-1||y===EMO.y0+EMO.h-1;
   G[y][x]=edge?(x===EMO.x0+6&&y===EMO.y0+EMO.h-1?'=':'I'):(x===EMO.x0+6?'=':((x+y)%4===0?'F':'.'))}
@@ -790,7 +791,9 @@ async function battle(foes,trainer,inc){
     result='caught';break}
    if(ch>=0){sfx('fail');await say(`${B(E).n} si mangia la sopressa e non si fa prendere!`)}await foeTurn();
   }}
-  else if(c===2){const np=await pickMon(P,false);if(!np)continue;P=np;drawMon($('#pcv'),P.id);show();await say(`Dai, ${B(P).n}, tocca a te!`);await foeTurn()}
+  else if(c===2){const k=itm('redbull')?await choose(['Cambia bestia','Redbull animale','Indietro'],{prompt:`REDBULL ANIMALE: ne hai ${itm('redbull')}.`,back:true}):0;tb.hidden=true;
+   if(k===1){if(!await useRedbull())continue;show();await foeTurn()}
+   else{if(k!==0)continue;const np=await pickMon(P,false);if(!np)continue;P=np;drawMon($('#pcv'),P.id);show();await say(`Dai, ${B(P).n}, tocca a te!`);await foeTurn()}}
   else{
    if(trainer){await say('Non si scappa da una sfida tra amici!');continue}
    if(Math.random()<.75){await say('Te la svigni tra i campi.');result='fled';break}
@@ -884,6 +887,7 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const ra
  if(st.map==='world'&&st.ride!=='barchin'&&st.party.some(m=>m.hp>0)){const o=trainers().find(o=>!st.tb[o.id]&&((o.x===st.x&&Math.abs(o.y-st.y)<=3)||(o.y===st.y&&Math.abs(o.x-st.x)<=3)));if(o)return trainerFight(o,false)}
  if(!st.party.some(m=>m.hp>0))return;
  const lead=Math.max(...st.party.map(m=>m.lvl));
+ if(st.rep>0&&(st.map==='world'||st.map==='grotta')){st.rep--;if(!st.rep)showLoc('L\'AUTAN non fa più effetto');return}
  if(st.ride==='barchin'&&t==='~'&&Math.random()<.05)return ONLINE()?wildOnline('fiume'):battle([Math.random()<.003?mk('luccio',Math.max(18,lead+4)):mk(any(POOLS.fiume),Math.max(2,rnd(lead-3,lead)))]);
  // erba alta: 10% a ogni passo. Erba bassa: 6%, ma solo a piedi
  const enc=st.map==='grotta'?(t==='ɤ'?.07:0):st.ride==='barchin'?0:ENC.includes(t)?.1:(t==='e'&&!st.ride)?.06:0;
@@ -963,6 +967,7 @@ async function partyMenu(){busy=true;let sel=0;
    mitem('MAPPA',`esplorata al ${Math.round(fogArr?fogArr.filter(v=>v==='1').length/fogArr.length*100:0)}%`),
    mitem('MEDAGLIE',`${Object.keys(st.medals||{}).length} medaglie`),
    mitem('STAGIONE E PUNTI',`${score()} punti`),
+   mitem('BORSA',aliSub()),
    mitem('CAMBIA GIOCATORE','il gioco si salva da solo')];
   const p=choose(L,{el:$('#ptl'),back:true});if(menu){menu.sel=sel;drawMenu()}const i=await p;
   if(i<0)break;sel=i;
@@ -971,7 +976,8 @@ async function partyMenu(){busy=true;let sel=0;
   if(i===2){pt.hidden=true;return showMap()}
   if(i===3){pt.hidden=true;await medalBook();busy=true;continue}
   if(i===4){pt.hidden=true;await seasonScreen();busy=true;continue}
-  if(i===5){pt.hidden=true;save();return selectFriend()}}
+  if(i===5){await bagMenu();continue}
+  if(i===6){pt.hidden=true;save();return selectFriend()}}
  pt.hidden=true;held.clear();busy=false}
 function scheda(m){const b=B(m),tier={leg:'LEGGENDARIA',ultra:'ULTRA RARA',raro:'RARA'}[tierOf(m.id)];
  return [`${b.n}, livello ${m.lvl}. Tipo ${TYPES[b.t]}${tier?`, bestia ${tier}`:''}.`,`Salute ${m.hp}/${maxhp(m)}. Esperienza ${m.xp||0}/${m.lvl*10}.`,`Attacco ${S(m,'atk')}, difesa ${S(m,'def')}, velocità ${S(m,'spd')}.`,`Mosse: ${b.moves.map(x=>x.n).join(', ')}.`]}
@@ -1222,6 +1228,7 @@ async function poiAction(p){
  if(p.kind==='allevamento')return shop('ALLEVAMENTO di Rossano',SHOP_TERRA,'L\'ALLEVATORE');
  if(p.kind==='max')return shop('DA MAX a Spineda',SHOP_ALI,'MAX');
  if(p.kind==='saloon')return enterSaloon(p);
+ if(p.kind==='ali')return shopAli();
  if(p.kind==='alfa')return shopTools('ALFA SERVIZI',SHOP_ALFA,'IL COMMESSO');
  if(p.kind==='conc')return shopTools('CONCESSIONARIO di Vallà',SHOP_CONC,'IL CONCESSIONARIO')}
 async function shop(title,list,who){busy=true;panel(title,`${eur(st.schei)} SCHEI`);
@@ -1433,6 +1440,37 @@ async function shopTools(title,list,who){busy=true;st.tools=st.tools||[];panel(t
  st.schei=Math.round((st.schei-pr)*100)/100;sfx('coin');
  if(id==='sop'){st.sop+=3;save();return talk([`${who}: "Tre fette di sopressa, ecco qua." SOPRESSA: ${st.sop}.`])}
  st.tools.push(id);save();return talk([`${who}: "Ecco qua: ${tool(id).n}."`,'Lo trovi col tasto SELECT.'])}
+// ===== l'Alì, tra Fonte e San Zenone =====
+const ALI=[['autan',10,'AUTAN','Per 200 passi le bestie selvatiche stanno alla larga.'],['oki',16,'OKI','Ti passa subito la sbronza.'],['redbull',20,'REDBULL ANIMALE','Una bestia recupera tutte le energie.']];
+const itm=id=>(st.items&&st.items[id])||0;
+const aliSub=()=>ALI.map(([id,,n])=>`${n.split(' ')[0]} ${itm(id)}`).join('  ')+(st.rep>0?`  (autan: ${st.rep} passi)`:'');
+async function shopAli(){busy=true;st.items=st.items||{};let sel=0;
+ while(true){panel('ALÌ',`${eur(st.schei)} SCHEI`);
+  const cp=choose(ALI.map(([id,pr,n,d])=>({html:`<span></span><span><b>${n}</b><small>${pr} schei. ${d} Ne hai ${itm(id)}.</small></span>`})),{el:$('#ptl'),back:true});if(menu){menu.sel=sel;drawMenu()}const i=await cp;pt.hidden=true;
+  if(i<0){await sayAll(['LA CASSIERA: "Ha la tessera? No? Va bene lo stesso. Arrivederci!"']);break}
+  sel=i;const [id,pr,n]=ALI[i];
+  if(ONLINE()){try{const r=await rpc('compra_ali',{p_oggetto:id});st.items={autan:r.autan,oki:r.oki,redbull:r.redbull};sfx('coin');await syncSrv()}catch(e){await syncSrv();await sayAll([/schei/.test(e.message)?`LA CASSIERA: "${pr} schei. Alla cassa non si fa credito."`:'LA CASSIERA: "La cassa si è bloccata. Riprova tra poco."']);continue}}
+  else{if(st.schei<pr){await sayAll([`LA CASSIERA: "${pr} schei. Alla cassa non si fa credito."`]);continue}st.schei=Math.round((st.schei-pr)*100)/100;st.items[id]=itm(id)+1;sfx('coin')}
+  save();await sayAll([`LA CASSIERA: "Ecco il suo ${n}. Lo scontrino lo vuole?" Ne hai ${itm(id)}.`,'Lo trovi nella BORSA, dal menu START.'])}
+ held.clear();busy=false}
+// consuma un oggetto (online passa dal server)
+async function spend(id){if(!itm(id))return false;
+ if(ONLINE()){try{const r=await rpc('usa_oggetto',{p_oggetto:id});st.items={autan:r.autan,oki:r.oki,redbull:r.redbull}}catch(e){return false}}
+ else st.items[id]--;save();return true}
+async function useRedbull(){const L=st.party.filter(m=>m.hp<maxhp(m));
+ if(!L.length){await say('Le tue bestie sono già in piena forma. Il REDBULL lo tieni per dopo.');tb.hidden=true;return false}
+ panel('A chi dai il REDBULL?','B: indietro');const i=await choose(st.party.map(row),{el:$('#ptl'),back:true});pt.hidden=true;if(i<0)return false;
+ const m=st.party[i];if(m.hp>=maxhp(m)){await say(`${B(m).n} è già in piena forma.`);tb.hidden=true;return false}
+ if(!await spend('redbull')){await say('Il REDBULL è finito.');tb.hidden=true;return false}
+ const ko=m.hp<=0;m.hp=maxhp(m);sfx('coin');await say(`${B(m).n} si scola il REDBULL ANIMALE${ko?' e si rialza di colpo':''}: energie al massimo!`);tb.hidden=true;
+ return true}
+async function bagMenu(){let sel=0;
+ while(true){panel('BORSA',st.rep>0?`AUTAN: ancora ${st.rep} passi`:'roba dell\'ALÌ');
+  const cp=choose(ALI.map(([id,,n,d])=>({off:!itm(id),html:`<span></span><span><b>${n} x${itm(id)}</b><small>${d}</small></span>`})),{el:$('#ptl'),back:true});if(menu){menu.sel=sel;drawMenu()}const i=await cp;pt.hidden=true;if(i<0)return;sel=i;
+  const id=ALI[i][0];if(!itm(id)){await sayAll(['Non ne hai. Si compra all\'ALÌ, sulla strada tra Fonte e San Zenone.']);continue}
+  if(id==='autan'){if(!await spend('autan'))continue;st.rep=(st.rep||0)+200;save();await sayAll([`Ti spruzzi l'AUTAN dappertutto. Che odore! Per ${st.rep} passi le bestie selvatiche ti stanno alla larga.`])}
+  if(id==='oki'){if(!(st.alc>0)){await sayAll(['Non hai bevuto niente. L\'OKI lo tieni per quando serve.']);continue}if(!await spend('oki'))continue;st.alc=0;save();await sayAll(['Butti giù un OKI con un bicchiere d\'acqua. Il mondo smette di girare: sei di nuovo lucido.'])}
+  if(id==='redbull')await useRedbull()}}
 // ===== il balordo del paese =====
 const BALCOL=[['#7c2d12','#a3a3a3'],['#1e3a8a','#78350f'],['#166534','#57534e'],['#9f1239','#1f2937'],['#a16207','#374151'],['#0f766e','#44403c']];
 const BALORDI=TOWNS.filter(t=>t.sign).map(t=>{const [sh,pa]=BALCOL[t.i%BALCOL.length];return {x:t.sign.x-1,y:t.sign.y,kind:'balordo',i:t.i,town:t,look:{id:'bal'+t.i%BALCOL.length,hat:'#57534e',shirt:sh,pants:pa,skin:'#e8b48a'}}});
@@ -1930,11 +1968,11 @@ async function rpc(fn,args){if(Date.now()>sess.exp-60000)await authToken({refres
  const j=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error((j&&j.message)||'errore'),{status:r.status});return j}
 // schei e sopresse: quello che dice il server, più quello che è successo solo sul telefono (bar, minigiochi...)
 function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0,dp=st.srv?st.sop-o.sop:0;
- st.srv={schei:a.schei,sop:a.sop_normale};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
+ st.srv={schei:a.schei,sop:a.sop_normale};if(a.autan!==undefined)st.items={autan:a.autan,oki:a.oki,redbull:a.redbull};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
 // sopressa comprata online: la conta il server, così si può lanciare
 async function buySopOnline(){try{await rpc('compra_sopressa',{});sfx('coin');await syncSrv();return null}catch(e){await syncSrv();return /schei/.test(e.message)?'Dieci schei, non uno di meno.':'Oggi la sopressa è finita. Riprova più tardi.'}}
-async function syncSrv(){try{const [a]=await sbGet('allenatori?select=schei,sop_normale');if(a)applySrv(a);save()}catch(e){}}
-async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale');const ALL=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&order=id');let L=ALL.filter(x=>x.in_squadra);const LB=ALL.filter(x=>!x.in_squadra);
+async function syncSrv(){try{const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');if(a)applySrv(a);save()}catch(e){}}
+async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');const ALL=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&order=id');let L=ALL.filter(x=>x.in_squadra);const LB=ALL.filter(x=>!x.in_squadra);
  const local=(st.party||[]).filter(m=>!m.sid),first=st.starter||(local[0]&&local[0].id);
  if(!L.length&&first&&STARTERS.includes(first)){try{const b=await rpc('scegli_prima_bestia',{p_specie:first});L=[{id:b.id,specie_id:b.specie_id,livello:b.livello,esperienza:b.esperienza||0,in_squadra:true}];
   const o=local.find(m=>m.id===first);if(o)o.sid=b.id}catch(e){}}
