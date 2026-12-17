@@ -46,6 +46,7 @@ aside{background:var(--panel);border-left:3px solid var(--k);display:grid;grid-t
 .tabs{display:flex;gap:4px;padding:8px 8px 0;background:var(--k)}
 .tabs button{flex:1;border-radius:8px 8px 0 0;background:var(--panel2);font-size:14px;box-shadow:none;padding:8px 4px}
 .tabs button.on{background:var(--panel);color:var(--or)}
+.tabs #chiudi{display:none;flex:0 0 44px}
 .pane{overflow:auto;padding:12px;display:none}
 .pane.on{display:block}
 h2{font-size:15px;margin:4px 0 8px;color:var(--or)}
@@ -79,6 +80,18 @@ input[type=text],select,textarea{width:100%;background:#1d1a24;border:2px solid 
  header select{max-width:96px}
  header button{padding:6px 10px}
  #tools{max-width:calc(100% - 70px)}
+ body.chiuso main{grid-template-rows:minmax(0,1fr) auto}
+ body.chiuso .pane{display:none!important}
+ body.chiuso .tabs{padding-bottom:8px}
+ body.chiuso .tabs button{border-radius:8px}
+ body.chiuso .tabs button.on{background:var(--panel2);color:inherit}
+ .tabs #chiudi{display:block}
+ body.chiuso .tabs #chiudi{display:none}
+ header #gioco{display:none}
+ header h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+ header .sp{display:none}
+ header select{max-width:84px}
+ header button{white-space:nowrap}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
@@ -103,18 +116,19 @@ input[type=text],select,textarea{width:100%;background:#1d1a24;border:2px solid 
    <button data-t="move" class="on">Sposta</button>
    <button data-t="road">Disegna<span class="lg"> strada</span></button>
    <button data-t="erase">Togli<span class="lg"> strada</span></button>
+   <button id="dritta" class="on" aria-pressed="true">Dritta</button>
   </div>
   <div id="zoom"><button id="zin" aria-label="Avvicina">+</button><button id="zout" aria-label="Allontana">−</button></div>
  </div>
  <aside>
-  <div class="tabs"><button data-p="liv" class="on">Livelli</button><button data-p="add">Aggiungi</button><button data-p="obj">Elemento</button></div>
+  <div class="tabs"><button data-p="liv" class="on">Livelli</button><button data-p="add">Aggiungi</button><button data-p="obj">Elemento</button><button id="chiudi" aria-label="Chiudi il pannello">▾</button></div>
   <div class="pane on" id="p-liv">
    <h2>I livelli della mappa</h2>
    <p class="n">Come fogli trasparenti uno sopra l'altro. L'occhio li nasconde, il lucchetto li blocca così non li sposti per sbaglio.</p>
    <div id="layers"></div>
    <h2 style="margin-top:14px">Come si usa</h2>
    <ul class="how">
-    <li>Tocca un paese, una casa o una zona per prenderlo, poi trascinalo.</li>
+    <li>Tocca un paese, una casa o una zona per prenderlo, poi trascinalo. Sul telefono così non lo sposti per sbaglio mentre muovi la mappa.</li>
     <li>Trascina sul vuoto per muovere la mappa. Due dita o la rotella per lo zoom.</li>
     <li>In "Aggiungi" scegli cosa mettere: compare in mezzo allo schermo.</li>
     <li>Le strade si disegnano col dito, come una matita.</li>
@@ -227,7 +241,7 @@ function draw(){dirty=false;const s=S();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.im
  if(L('cose').vis)for(const o of objs){if(o.kind!=='paese')continue;const [sx,sy]=toScr(o.x+objW(o)/2,o.y);if(sx<-80||sx>W+80||sy<-20||sy>H+40)continue;label(o.name.toUpperCase(),sx,sy-3,o===sel?'#f2661b':'#1d1a24e0',o===sel?'#1d1a24':'#fff3e6',s>=12?14:12)}
  // selezione
  if(sel&&L(sel.layer).vis){const [sx,sy]=toScr(sel.x,sel.y),w=objW(sel)*s,h=objH(sel)*s;ctx.lineWidth=3;ctx.setLineDash([]);ctx.strokeStyle='#1d1a24';ctx.strokeRect(sx-3,sy-3,w+6,h+6);ctx.strokeStyle='#f2661b';ctx.setLineDash([8,6]);ctx.lineDashOffset=0;ctx.strokeRect(sx-3,sy-3,w+6,h+6);ctx.setLineDash([]);
-  if(resizable(sel)){const [hx,hy]=handlePos(sel);ctx.fillStyle='#f2661b';ctx.fillRect(hx-9,hy-9,18,18);ctx.strokeStyle='#1d1a24';ctx.lineWidth=3;ctx.strokeRect(hx-9,hy-9,18,18)}}
+  if(resizable(sel)){const [hx,hy]=handlePos(sel);ctx.fillStyle='#f2661b';const hz=touch?13:9;ctx.fillRect(hx-hz,hy-hz,hz*2,hz*2);ctx.strokeStyle='#1d1a24';ctx.lineWidth=3;ctx.strokeRect(hx-hz,hy-hz,hz*2,hz*2)}}
  if(drag&&drag.warnTxt){label(drag.warnTxt,W/2,H-70,'#7d1d3f','#fff3e6',14)}
 }
 const resizable=o=>o.kind==='zona'||o.fill;
@@ -253,31 +267,36 @@ function hit(px,py){const [tx,ty]=toTile(px,py),s=S(),tol=Math.max(0,(14-s)/s);
 const rel=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
 function roadLine(ax,ay,bx,by,erase){let x=ax,y=ay;const put=()=>{const k=x+','+y;if(x<1||y<1||x>=WW-1||y>=WH-1)return;if(erase)roads.delete(k);else roads.set(k,D.base[y][x]==='~'?'Q':'=')};put();
  while(x!==bx||y!==by){if(x!==bx&&(y===by||Math.abs(bx-x)>=Math.abs(by-y)))x+=Math.sign(bx-x);else y+=Math.sign(by-y);put()}}
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=rel(e);ptrs.set(e.pointerId,p);
- if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:zi};if(drag&&drag.moved&&drag.type!=='pan')undoDrag();drag=null;return}
+let touch=false;
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}touch=e.pointerType!=='mouse';const p=rel(e);ptrs.set(e.pointerId,p);
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:zi,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,cx:cam.x,cy:cam.y};if(drag&&drag.moved&&drag.type!=='pan')undoDrag();drag=null;return}
  if(ptrs.size>2)return;
- if(tool!=='move'){if(L('strade').lock||!L('strade').vis){toast('Il livello Strade è nascosto o bloccato');return}push();const [tx,ty]=toTile(...p).map(Math.floor);roadLine(tx,ty,tx,ty,tool==='erase');drag={type:'road',last:[tx,ty]};need();return}
- if(sel&&resizable(sel)&&!L(sel.layer).lock){const [hx,hy]=handlePos(sel);if(Math.abs(p[0]-hx)<20&&Math.abs(p[1]-hy)<20){drag={type:'size',o:sel,start:snap(),moved:false};return}}
+ if(tool!=='move'){if(L('strade').lock||!L('strade').vis){toast('Il livello Strade è nascosto o bloccato');return}push();const [tx,ty]=toTile(...p).map(Math.floor);roadLine(tx,ty,tx,ty,tool==='erase');drag={type:'road',last:[tx,ty],from:[tx,ty],before:new Map(roads),straight:dritta};need();return}
+ if(sel&&resizable(sel)&&!L(sel.layer).lock){const [hx,hy]=handlePos(sel);if(Math.abs(p[0]-hx)<(touch?30:20)&&Math.abs(p[1]-hy)<(touch?30:20)){drag={type:'size',o:sel,start:snap(),moved:false};return}}
  const o=hit(...p);
+ if(o&&touch&&o!==sel){drag={type:'pan',sx:p[0],sy:p[1],cx:cam.x,cy:cam.y,moved:false,tap:o};return}
  if(o){sel=o;const [tx,ty]=toTile(...p);drag={type:'obj',o,dx:tx-o.x,dy:ty-o.y,start:snap(),moved:false};panel();setTab('obj',true);need()}
  else{drag={type:'pan',sx:p[0],sy:p[1],cx:cam.x,cy:cam.y,moved:false};cv.classList.add('drag')}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=rel(e);ptrs.set(e.pointerId,p);
- if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const nz=Math.max(0,Math.min(ZS.length-1,pinch.z+Math.round(Math.log2(d/pinch.d)*2)));if(nz!==zi){zi=nz;need()}return}
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const nz=Math.max(0,Math.min(ZS.length-1,pinch.z+Math.round(Math.log2(d/pinch.d)*2)));zi=nz;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;cam.x=pinch.cx-(mx-pinch.mx)/S();cam.y=pinch.cy-(my-pinch.my)/S();clampCam();need();return}
  if(!drag)return;
  if(drag.type==='pan'){const dx=p[0]-drag.sx,dy=p[1]-drag.sy;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;cam.x=drag.cx-dx/S();cam.y=drag.cy-dy/S();clampCam();need()}
  else if(drag.type==='obj'){const [tx,ty]=toTile(...p);const nx=Math.round(tx-drag.dx),ny=Math.round(ty-drag.dy);if(nx!==drag.o.x||ny!==drag.o.y){drag.o.x=Math.max(0,Math.min(WW-objW(drag.o),nx));drag.o.y=Math.max(0,Math.min(WH-objH(drag.o),ny));drag.moved=true;drag.warnTxt=warnFor(drag.o);need()}}
  else if(drag.type==='size'){const [tx,ty]=toTile(...p);const o=drag.o;const w=Math.max(2,Math.round(tx-o.x)),h=Math.max(2,Math.round(ty-o.y));if(w!==o.w||h!==o.h){o.w=w;o.h=h;drag.moved=true;need()}}
+ else if(drag.type==='road'&&drag.straight){let [tx,ty]=toTile(...p).map(Math.floor);const [fx,fy]=drag.from;if(Math.abs(tx-fx)>=Math.abs(ty-fy))ty=fy;else tx=fx;if(tx!==drag.last[0]||ty!==drag.last[1]){roads=new Map(drag.before);roadLine(fx,fy,tx,ty,tool==='erase');drag.last=[tx,ty];need()}}
  else if(drag.type==='road'){const [tx,ty]=toTile(...p).map(Math.floor);const [lx,ly]=drag.last;if(tx!==lx||ty!==ly){roadLine(lx,ly,tx,ty,tool==='erase');drag.last=[tx,ty];need()}}});
 function undoDrag(){if(drag&&drag.start)restore(drag.start)}
 const end=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!drag)return;cv.classList.remove('drag');
  if((drag.type==='obj'||drag.type==='size')&&drag.moved){mod(true);past.push(drag.start);if(past.length>80)past.shift();future=[];ub();panel()}
- if(drag.type==='pan'&&!drag.moved&&sel){sel=null;panel();need()}
+ if(drag.type==='pan'&&!drag.moved&&drag.tap){sel=drag.tap;panel();setTab('obj',true);toast('Preso! Adesso trascinalo')}
+ else if(drag.type==='pan'&&!drag.moved&&sel){sel=null;panel();need()}
  drag=null;need()};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 cv.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);const before=toTile(...p);zi=Math.max(0,Math.min(ZS.length-1,zi+(e.deltaY<0?1:-1)));const after=toTile(...p);cam.x+=before[0]-after[0];cam.y+=before[1]-after[1];clampCam();need()},{passive:false});
 const clampCam=()=>{cam.x=Math.max(0,Math.min(WW,cam.x));cam.y=Math.max(0,Math.min(WH,cam.y))};
 $('#zin').onclick=()=>{zi=Math.min(ZS.length-1,zi+1);need()};$('#zout').onclick=()=>{zi=Math.max(0,zi-1);need()};
-$$('#tools button').forEach(b=>b.onclick=()=>{tool=b.dataset.t;$$('#tools button').forEach(x=>x.classList.toggle('on',x===b));if(tool!=='move'){active='strade';layers()}hint()});
+let dritta=true;$('#dritta').onclick=()=>{dritta=!dritta;const b=$('#dritta');b.classList.toggle('on',dritta);b.setAttribute('aria-pressed',dritta);hint();toast(dritta?'Strade dritte: in orizzontale o in verticale':'Strade a mano libera')};
+$$('#tools button[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;$$('#tools button[data-t]').forEach(x=>x.classList.toggle('on',x===b));if(tool!=='move'){active='strade';layers()}hint()});
 addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('#undo').click()}
  if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();delSel()}
  const mv={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(mv&&sel&&!L(sel.layer).lock){e.preventDefault();push();sel.x+=mv[0];sel.y+=mv[1];need();panel()}});
@@ -288,8 +307,10 @@ function warnFor(o){if(o.kind==='sfidante'&&inTownRect(o.x,o.y))return 'In paese
  return ''}
 
 // ---------- pannelli ----------
-function setTab(p,soft){if(soft&&innerWidth>760&&false)return;$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$$('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p))}
-$$('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.p));
+const phone=()=>innerWidth<=760;
+function fold(v){document.body.classList.toggle('chiuso',v);requestAnimationFrame(resize)}
+function setTab(p,soft){if(soft&&phone()&&document.body.classList.contains('chiuso')){$$('.tabs button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$$('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));return}fold(false);$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));$$('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p))}
+$$('.tabs button[data-p]').forEach(b=>b.onclick=()=>setTab(b.dataset.p));$('#chiudi').onclick=()=>fold(true);if(phone())fold(true);
 const EYE='<svg class="ic" viewBox="0 0 10 10"><path fill="currentColor" d="M1 5h1V4h1V3h4v1h1v1h1v1H8v1H7v1H3V7H2V6H1zM4 4v2h2V4z"/></svg>',NOEYE='<svg class="ic" viewBox="0 0 10 10" opacity=".45"><path fill="currentColor" d="M1 5h1V4h1V3h4v1h1v1h1v1H8v1H7v1H3V7H2V6H1zM4 4v2h2V4z"/><path fill="#f2661b" d="M1 1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H8V8H7V7H6V6H5V5H4V4H3V3H2V2H1z"/></svg>';
 const LOCK='<svg class="ic" viewBox="0 0 10 10"><path fill="currentColor" d="M3 1h4v1h1v3h1v4H1V5h1V2h1zm0 1v3h4V2z"/></svg>',UNLOCK='<svg class="ic" viewBox="0 0 10 10" opacity=".45"><path fill="currentColor" d="M3 1h4v1h1v1H7V2H3v3h6v4H1V5h1V2h1z"/></svg>';
 function layers(){$('#layers').innerHTML=LAYERS.map(l=>{const n=l.id==='strade'?roads.size+' quadretti':l.id==='terreno'?'':objs.filter(o=>o.layer===l.id).length+' elementi';
@@ -297,7 +318,7 @@ function layers(){$('#layers').innerHTML=LAYERS.map(l=>{const n=l.id==='strade'?
  $$('#layers [data-v]').forEach(b=>b.onclick=()=>{const l=L(b.dataset.v);l.vis=!l.vis;if(!l.vis&&sel&&sel.layer===l.id){sel=null;panel()}layers();need()});
  $$('#layers [data-l]').forEach(b=>b.onclick=()=>{const l=L(b.dataset.l);if(l.id==='terreno'){toast('Il terreno per ora resta la mappa di adesso');return}l.lock=!l.lock;layers();toast(l.lock?l.n+': bloccato':l.n+': sbloccato')});
  $$('#layers [data-a]').forEach(b=>b.onclick=()=>{active=b.dataset.a;layers();hint()})}
-function hint(){const t=tool==='road'?'Trascina il dito sulla mappa per disegnare una strada.':tool==='erase'?'Trascina sulla strada per toglierla.':sel?`Preso: ${sel.name}. Trascinalo, o cambia i dettagli in Elemento.`:'Tocca un paese, una casa o una zona e trascinalo.';$('#hintT').textContent=t}
+function hint(){const t=tool==='road'?(dritta?'Trascina: la strada viene dritta, in orizzontale o in verticale. Per una curva fai due tratti.':'Trascina il dito sulla mappa per disegnare una strada.'):tool==='erase'?'Trascina sulla strada per toglierla.':sel?`Preso: ${sel.name}. Trascinalo, o cambia i dettagli in Elemento.`:(touch||phone()?'Tocca un paese o una casa per prenderlo, poi trascinalo. Due dita per lo zoom.':'Tocca un paese, una casa o una zona e trascinalo.');$('#hintT').textContent=t}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 function panel(){layers();hint();const o=sel,el=$('#obj');
  if(!o){el.innerHTML='<h2>Nessun elemento preso</h2><p class="n">Tocca qualcosa sulla mappa: qui vedi e cambi i suoi dettagli.</p>';return}
@@ -334,7 +355,7 @@ function addItem(a){const l=L(a.layer);if(!l.vis||l.lock){l.vis=true;l.lock=fals
  if(a.k==='bar')o.bar=a.bar;if(a.sign)o.sign=a.sign;
  if(a.k==='sfidante'){o.frase='Ciò! Te me sfidi?';o.look=Math.floor(Math.random()*LOOKS.length);o.name='Sfidante nuovo'}
  o.x=Math.round(cam.x-objW(o)/2);o.y=Math.round(cam.y-objH(o)/2);
- objs.push(o);sel=o;active=a.layer;tool='move';$$('#tools button').forEach(x=>x.classList.toggle('on',x.dataset.t==='move'));panel();setTab('obj');need();toast(a.n+' aggiunto in mezzo alla vista')}
+ objs.push(o);sel=o;active=a.layer;tool='move';$$('#tools button[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==='move'));panel();setTab('obj');if(phone())fold(true);need();toast(a.n+' aggiunto in mezzo alla vista')}
 
 // vai al paese
 $('#goto').innerHTML='<option value="">Vai a…</option>'+D.towns.map(t=>t.short).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option>${esc(n)}</option>`).join('');
@@ -351,7 +372,7 @@ async function fresh(){if(sess&&Date.now()>sess.exp-60000)await authToken({refre
 async function sbGet(path){await fresh();const r=await fetch(`${SB}/rest/v1/${path}`,{headers:{apikey:SBK,Authorization:'Bearer '+sess.access_token}});if(!r.ok)throw Object.assign(new Error('rest '+r.status),{status:r.status});return r.json()}
 async function rpc(fn,args){await fresh();const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
  const j=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error((j&&j.message)||'errore'),{status:r.status});return j}
-function mod(v){dirtyMap=v;const b=$('#save');b.classList.toggle('mod',v&&admin);b.textContent=v?'Salva •':'Salva';b.disabled=!admin||!v}
+function mod(v){dirtyMap=v;const b=$('#save');b.classList.toggle('mod',v&&admin);b.textContent='Salva';b.title=v?'Ci sono modifiche da salvare':'Niente da salvare';b.disabled=!admin||!v}
 addEventListener('beforeunload',e=>{if(dirtyMap&&admin){e.preventDefault();e.returnValue=''}});
 const when=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function status(){const who=admin?'Puoi salvare':'Puoi guardare, solo Ale salva';$('#stato').textContent=`${who} · ${lastSave?'ultimo salvataggio '+when(lastSave):'mappa di partenza'}`}
