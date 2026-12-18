@@ -103,6 +103,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 #sch button.sel::before{content:none}
 #sch button.sel .cd{transform:translateY(-1.5cqw);box-shadow:0 0 0 .8cqw #facc15}
 #scm{min-height:9cqw;font-weight:700;font-size:3.4cqw;line-height:1.25}
+.ca{position:absolute;inset:0;z-index:3;background:#000}#cac{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#cai{position:absolute;top:1.5cqw;left:0;right:0;text-align:center;font-size:4.2cqw;font-weight:700;color:#1d1a24;pointer-events:none}
+#cah{position:absolute;bottom:1.5cqw;left:2cqw;right:2cqw;text-align:center;font-size:3.6cqw;line-height:1.25;color:#fff;text-shadow:.4cqw .4cqw 0 #1d1a24;pointer-events:none}
 .sl{position:absolute;inset:0;z-index:3;background:#3b1d08;display:flex;justify-content:center;padding-top:4cqw}
 .slm{width:84cqw;height:60cqw;background:#b91c1c;border:1.4cqw solid #facc15;border-radius:4cqw 4cqw 2cqw 2cqw;padding:2cqw;display:flex;flex-direction:column;align-items:center;gap:2cqw;box-shadow:inset 0 -2cqw 0 #7f1d1d}
 .slt{font-size:6cqw;font-weight:700;color:#facc15;letter-spacing:.06em;text-shadow:.5cqw .5cqw 0 #7f1d1d}
@@ -152,6 +155,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
       <div class="loc rtm" id="rtm" hidden></div>
       <div class="mp" id="mp" hidden><canvas id="mpc" width="160" height="144"></canvas><div id="mpl"></div><b id="mpb">MAPPA</b></div>
       <div class="sc" id="sc" hidden><div id="sco"></div><div id="sct"></div><div id="scm"></div><div class="menu" id="sch"></div><div id="scp"></div></div>
+      <div class="ca" id="ca" hidden><canvas id="cac" width="160" height="144"></canvas><div id="cai"></div><div id="cah"></div></div>
       <div class="vs" id="vs" hidden><i></i><canvas id="vsl" width="16" height="16"></canvas><canvas id="vsr" width="16" height="16"></canvas><b>VS</b><span id="vsa"></span><span id="vsb"></span></div>
       <div class="md" id="md" hidden></div>
       <div class="sl" id="sl" hidden><div class="slm"><div class="slt">SLOT MACHINE</div><div class="slr"><div></div><div></div><div></div></div><div class="sli" id="sli"></div></div></div>
@@ -1806,16 +1810,83 @@ async function bocce(tw){busy=true;tb.hidden=true;
  const bm=Math.min(...me),bo=Math.min(...op),win=bm<bo,pts=win?me.filter(d=>d<bo).length:op.filter(d=>d<bm).length;
  await payout(win);
  return talk([`Misurano col metro: tu ${bm} cm, ${opp} ${bo} cm.`,win?`Vinci con ${pts} ${pts===1?'punto':'punti'}! +1 schei.`:`Vince ${opp} con ${pts} ${pts===1?'punto':'punti'}. -1 schei.`,`Adesso hai ${eur(st.schei)} schei.`])}
+// calcetto: tre frecce attorno alla palla. Ogni tocco carica la freccia (nera, poi verde sempre più chiara).
+// La direzione è la media delle frecce, la potenza è la freccia più carica: 1 piano, 2 medio, 3 forte.
+const CA={L:-1,C:0,R:1},CAPOW=['','piano','medio','forte'],CAFILL=['#111111','#166534','#22c55e','#a3f7a3'];
+const caArrow=(()=>{const up=['......#......','.....###.....','....#####....','...#######...','..#########..','.###########.','#############','....#####....','....#####....','....#####....','....#####....','....#####....'];
+ const at=(x,y)=>up[y]&&up[y][x]==='#';
+ const rot=a=>{const g=[],c=9,s=Math.sin(a),k=Math.cos(a);for(let y=0;y<19;y++){let r='';for(let x=0;x<19;x++){const dx=x-c,dy=y-c,ux=Math.round(dx*k+dy*s+6),uy=Math.round(-dx*s+dy*k+6);r+=at(ux,uy)?'#':'.'}g.push(r)}return g};
+ const L=[];for(let y=0;y<19;y++){let r='';for(let x=0;x<19;x++){const u=x-2,v=y-2;r+=(u>=0&&v>=0&&(u+v<=9||Math.abs(u-v)<=2&&u+v<=24))?'#':'.'}L.push(r)}
+ return {C:rot(0),L,R:L.map(r=>[...r].reverse().join(''))}})();
+const CAPOS={L:[59,106],C:[80,96],R:[101,106]},CABALL=[80,120];
+const caKeeper=(()=>{const c=document.createElement('canvas');c.width=16;c.height=24;const x=c.getContext('2d'),p=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};
+ p(5,0,6,2,'#3b2412');p(5,2,6,4,'#f1c27d');p(6,3,1,1,'#1d1a24');p(9,3,1,1,'#1d1a24');p(4,6,8,9,'#facc15');p(4,6,8,1,'#eab308');p(7,8,2,3,'#1d1a24');
+ p(1,7,3,2,'#facc15');p(12,7,3,2,'#facc15');p(0,5,2,3,'#fff');p(14,5,2,3,'#fff');p(4,15,8,3,'#1d1a24');p(5,18,2,4,'#f1c27d');p(9,18,2,4,'#f1c27d');p(4,22,3,2,'#111');p(9,22,3,2,'#111');return c})();
+let mini=null;
+function caDraw(s){const c=$('#cac'),x=c.getContext('2d'),p=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};x.imageSmoothingEnabled=false;
+ // muro e parquet della palestra
+ p(0,0,160,40,'#e7dcc0');p(0,32,160,8,'#2f6b3a');for(let i=0;i<160;i+=20)p(i,32,1,8,'#1e4d2b');
+ p(0,40,160,104,'#d08c4c');for(let y=44;y<144;y+=6){p(0,y,160,1,'#b8743a');for(let i=(y/6%2)*12;i<160;i+=24)p(i,y,1,6,'#b8743a')}
+ p(0,64,160,1,'#fff');p(24,64,1,26,'#fff');p(135,64,1,26,'#fff');p(24,90,112,1,'#fff');p(79,123,3,2,'#fff');
+ // porta con la rete
+ p(30,20,100,44,'#9ca3af');for(let i=30;i<130;i+=4)p(i,20,1,44,'#d1d5db');for(let j=20;j<64;j+=4)p(30,j,100,1,'#d1d5db');
+ p(27,17,106,3,'#fff');p(27,17,3,48,'#fff');p(130,17,3,48,'#fff');p(27,20,106,1,'#cbd5e1');
+ // mira
+ if(s.aim&&!s.ball.fly){const ax=Math.round(80+s.aim.x*50),ay=s.aim.y;x.globalAlpha=.75;p(ax-4,ay,9,1,'#fff');p(ax,ay-4,1,9,'#fff');p(ax-1,ay-1,3,3,'#ef4444');x.globalAlpha=1}
+ // portiere
+ const k=s.keeper;x.save();x.translate(Math.round(k.x),Math.round(52-k.lift));x.rotate(k.ang);x.drawImage(caKeeper,-8,-12);x.restore();
+ // frecce
+ if(!s.ball.fly)for(const d of ['L','C','R']){const g=caArrow[d],[cx,cy]=CAPOS[d],n=s.taps[d];
+  for(let j=0;j<19;j++)for(let i=0;i<19;i++){if(g[j][i]!=='#')continue;const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!g[j+b]||g[j+b][i+a]!=='#');p(cx-9+i,cy-9+j,1,1,edge?'#fff':CAFILL[n])}}
+ // palla
+ const b=s.ball,r=Math.max(2,Math.round(b.r));p(Math.round(b.x)-r+1,Math.round(b.y)-r,2*r-2,2*r,'#fff');p(Math.round(b.x)-r,Math.round(b.y)-r+1,2*r,2*r-2,'#fff');
+ if(r>2){const bx=Math.round(b.x),by=Math.round(b.y);p(bx-1,by-2,2,4,'#1d1a24');p(bx-2,by-1,4,2,'#1d1a24');p(bx-r,by,1,1,'#1d1a24');p(bx+r-1,by,1,1,'#1d1a24');p(bx,by-r,1,1,'#1d1a24');p(bx-1,by+r-1,1,1,'#1d1a24')}
+ if(s.flash){x.font='bold 22px "Pixelify Sans",monospace';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#1d1a24';x.strokeText(s.flash,80,84);x.fillStyle=s.flash==='GOL!'?'#facc15':'#fff';x.fillText(s.flash,80,84)}}
+const caAim=t=>{const n=t.L+t.C+t.R;if(!n)return null;const pw=Math.max(t.L,t.C,t.R);return {x:(t.R-t.L)/n*.9,pw,y:[0,56,44,30][pw]}};
+const caHint=t=>{const dots=n=>'●'.repeat(n)+'○'.repeat(3-n),a=caAim(t);
+ return `SX ${dots(t.L)} CEN ${dots(t.C)} DX ${dots(t.R)}<br>${a?`Tiro ${CAPOW[a.pw]}. A o tocca la palla: TIRA!`:'Tocca le frecce (o ◀ ▲ ▶) per caricare.'}`};
+function caShotSetup(r,goals){const t={L:0,C:0,R:0},s={taps:t,aim:null,keeper:{x:80,ang:0,lift:0},ball:{x:CABALL[0],y:CABALL[1],r:5}};
+ $('#cai').textContent=`TIRO ${r+1} DI 5 · GOL ${goals}`;
+ return new Promise(done=>{const upd=()=>{s.aim=caAim(t);$('#cah').innerHTML=caHint(t);caDraw(s)};
+  const tap=d=>{t[d]=(t[d]+1)%4;sfx(t[d]?'blip':'back');upd()};
+  const kick=()=>{if(!caAim(t))return;mini=null;$('#cac').onpointerdown=null;sfx('ok');done(s)};
+  mini=k=>{if(k==='left')tap('L');else if(k==='up')tap('C');else if(k==='right')tap('R');else if(k==='a')kick();else if(k==='b'){t.L=t.C=t.R=0;sfx('back');upd()}};
+  $('#cac').onpointerdown=e=>{e.preventDefault();SND.unlock();const rc=e.currentTarget.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*160,py=(e.clientY-rc.top)/rc.height*144;
+   if(Math.hypot(px-CABALL[0],py-CABALL[1])<8)return kick();
+   let best=null,bd=13;for(const d of ['L','C','R']){const dd=Math.hypot(px-CAPOS[d][0],py-CAPOS[d][1]);if(dd<bd){bd=dd;best=d}}if(best)tap(best)};
+  upd()})}
+function caAnim(s,res){const a=s.aim,dur=[0,750,580,430][a.pw],kx=80+res.kx*50,t0=performance.now();
+ const end=res.out==='alta'?{x:80+res.x*50,y:6}:res.out==='palo'?{x:res.x<0?29:131,y:a.y}:res.out==='parata'?{x:kx,y:a.y+4}:{x:80+res.x*50,y:a.y};
+ return new Promise(done=>{const step=now=>{const f=Math.min(1,(now-t0)/dur),e=1-(1-f)*(1-f),kf=Math.min(1,Math.max(0,(now-t0-60)/(dur*.8)));
+  s.ball.fly=true;s.ball.x=CABALL[0]+(end.x-CABALL[0])*e;s.ball.y=CABALL[1]+(end.y-CABALL[1])*e-Math.sin(f*Math.PI)*(a.pw*3);s.ball.r=5-2*e;
+  const lean=Math.abs(res.kx)<.15;s.keeper.x=80+(kx-80)*kf;s.keeper.ang=lean?0:Math.sign(res.kx)*1.25*kf;s.keeper.lift=lean?Math.sin(kf*Math.PI)*6:kf*6;
+  caDraw(s);if(f<1)return requestAnimationFrame(step);
+  if(res.out==='palo'){const t1=performance.now(),bx=s.ball.x,by=s.ball.y,dir=res.x<0?1:-1;
+   const bounce=n2=>{const g=Math.min(1,(n2-t1)/400);s.ball.x=bx+dir*20*g;s.ball.y=by+60*g;caDraw(s);g<1?requestAnimationFrame(bounce):done()};return requestAnimationFrame(bounce)}
+  if(res.out==='parata'){s.ball.x=kx+(res.kx<0?-6:6);s.ball.y=52-s.keeper.lift+(Math.abs(res.kx)<.15?-12:2)}
+  caDraw(s);done()};requestAnimationFrame(step)})}
+function caResult(a){const d=drunk(),x=Math.max(-1.1,Math.min(1.1,a.x+(Math.random()-.5)*(.12+d*.2))),kx=(Math.random()*2-1)*.95,reach=[0,.75,.55,.4][a.pw];
+ if(Math.random()<[0,0,.03,.15][a.pw]+d*.06)return {out:'alta',x,kx};
+ if(Math.abs(x)>.95)return {out:'palo',x,kx};
+ if(Math.abs(x-kx)<reach)return a.pw===3&&Math.random()<.2?{out:'scappa',x,kx}:{out:'parata',x,kx};
+ return {out:'gol',x,kx}}
 async function calcetto(tw){busy=true;
- const c0=await choose(['Sì, tiriamo','No'],{prompt:'PALESTRA DI FONTE. Sfida di calcetto: 5 tiri contro il portiere. Ingresso gratis.'});
+ const c0=await choose(['Sì, tiriamo','No'],{prompt:'PALESTRA DI FONTE. Sfida di calcetto: 5 rigori contro il portiere. Ingresso gratis.'});
  if(c0!==0){tb.hidden=true;held.clear();busy=false;return}
- let goals=0;const P=['a sinistra','al centro','a destra'];
+ await say('Tocca le frecce attorno alla palla: ogni tocco la carica. Più la carichi più tiri forte, e se ne carichi due la palla va in mezzo. Poi A per tirare.');
+ tb.hidden=true;$('#ca').hidden=false;let goals=0;
  for(let r=0;r<5;r++){
-  const c=await choose(['Sinistra','Centro','Destra'],{cols:3,prompt:`Tiro ${r+1} di 5. Gol: ${goals}. Dove tiri?`});
-  if(Math.random()<.08+drunk()*.1){await say(any(['PALO! Che sfortuna.','Fuori di un metro. Il portiere ride.','Alta sopra la traversa.']));continue}
-  const k=Math.random()<.4?c:any([0,1,2].filter(x=>x!==c));
-  if(k===c){await say(`Il portiere va ${P[k]}... PARATA!`)}else{goals++;await say(`Il portiere va ${P[k]}, tu tiri ${P[c]}... GOL!`)}}
- const win=goals>=3;await payout(win);
+  const s=await caShotSetup(r,goals),res=caResult(s.aim);$('#cah').innerHTML='';
+  await caAnim(s,res);
+  const gol=res.out==='gol'||res.out==='scappa';if(gol)goals++;
+  s.flash={gol:'GOL!',scappa:'GOL!',parata:'PARATA!',palo:'PALO!',alta:'ALTA!'}[res.out];caDraw(s);sfx(gol?'catch':'fail');
+  $('#cai').textContent=`TIRO ${r+1} DI 5 · GOL ${goals}`;
+  await say({gol:any(['GOL! El portier se tuffa dall\'altra parte.','GOL! Palla nell\'angolino, el portier resta lì a guardare.','GOL! Rete che si gonfia, la palestra esplode.']),
+   scappa:'El portier ci arriva, ma la botta è troppo forte: gli scappa dalle mani... GOL!',
+   parata:any(['PARATA! El portier la ciapa e te la mostra ridendo.','PARATA! L\'ha letta tutta.','PARATA! Ti guarda e fa no col dito.']),
+   palo:any(['PALO! Che sfiga, ciò.','PALO! Il rumore si sente fino al bar.']),
+   alta:any(['ALTA! Sopra la traversa, finisce sulle tribune.','ALTA! Troppo forte: la palla esce dalla finestra della palestra.'])}[res.out]);tb.hidden=true}
+ $('#ca').hidden=true;const win=goals>=3;await payout(win);
  return talk([`Finisce ${goals} gol su 5.`,win?'Hai battuto il portiere! +1 schei.':'Il portiere ha vinto lui. -1 schei.',`Adesso hai ${eur(st.schei)} schei.`])}
 
 // ===== musica e suoni: tutto generato al volo, stile console anni 90 =====
@@ -1930,6 +2001,7 @@ const sfx=SND.sfx;
 function press(k){
  if(k==='sound'){SND.cycle();return}
  SND.unlock();
+ if(mini){mini(k);return}
  if(DV[k])held.add(k);
  if(menu){if(DV[k]){nav(k);sfx('blip')}else if(k==='a'){if(menu.sel>=0&&menu.sel<menu.items.length){sfx('ok');pick(menu.sel)}}else if(k==='b'){const bi=menu.back?-1:menu.items.findIndex(it=>typeof it==='string'&&/^(esci|no|niente|basta|lascia stare)\b/i.test(it));if(menu.back||bi>=0){sfx('back');pick(bi)}}return}
  if(waitRes){if(k==='a'||k==='b'){sfx('blip');waitRes()}return}
