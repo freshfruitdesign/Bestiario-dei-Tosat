@@ -451,6 +451,8 @@ function genWorld(){
  const sp=TN('Spineda');shopOnRoad(sp.x,sp.y-6,4,3,'max','DA MAX');
  for(const n of SALOON_TOWNS){const t=TN(n);for(const [mx,my] of [[t.x0+t.w+3,t.y],[t.x0-4,t.y],[t.x,t.y0+t.h+4],[t.x,t.y0-5],[t.x+12,t.y+10]]){const k=POIS.length;shopOnRoad(mx,my,6,3,'saloon','SALOON','Ş',{town:n});if(POIS.length>k)break}}
  const fn=TN('Fonte'),sz=TN('S. Zenone');shopOnRoad(Math.round((fn.x+sz.x)/2),Math.round((fn.y+sz.y)/2),5,3,'ali','ALÌ');
+ // la palestra di Fonte (calcetto): edificio a parte, col tetto verde e l'insegna
+ {const k=POIS.length;for(const [mx,my] of [[fn.x0-4,fn.y],[fn.x0+fn.w+3,fn.y],[fn.x,fn.y0+fn.h+4],[fn.x,fn.y0-5]]){shopOnRoad(mx,my,5,3,'palestra','PALESTRA');if(POIS.length>k)break}}
  const fz=TN('Fanzolo');build(EMO.x0+2,EMO.y0,EMO.w-4,3,'V',4,'villa','VILLA EMO');
  for(let y=EMO.y0+3;y<EMO.y0+EMO.h;y++)for(let x=EMO.x0;x<EMO.x0+EMO.w;x++){const edge=x===EMO.x0||x===EMO.x0+EMO.w-1||y===EMO.y0+EMO.h-1;
   G[y][x]=edge?(x===EMO.x0+6&&y===EMO.y0+EMO.h-1?'=':'I'):(x===EMO.x0+6?'=':((x+y)%4===0?'F':'.'))}
@@ -674,7 +676,7 @@ tile('ŝ',p=>{p(0,0,16,16,'#e7e5e4');for(const y of [3,7,11,15])p(0,y,16,1,'#a8a
 tile('Ò',p=>{p(0,0,16,16,'#e7e5e4');p(1,3,14,13,'#f5f5f4');p(0,2,16,2,'#d6d3d1');p(6,8,4,8,'#44403c');p(7,4,2,3,'#a8a29e');p(1,15,14,1,'#a8a29e')});
 tile('Ƀ',p=>{p(0,0,16,16,'#8a5a2b');for(const y of [0,4,8,12]){p(0,y+3,16,1,'#5c3415');p(0,y,16,1,'#a36a35')}p(4,4,8,6,'#5c3415');p(5,5,6,4,'#f9c74f');p(7,5,1,4,'#5c3415');p(5,7,6,1,'#5c3415')});
 tile('roofW',p=>{p(0,0,16,16,'#5c3415');for(const y of [4,8,12])p(0,y,16,1,'#3f220c');p(0,0,16,3,'#f8fafc');p(2,3,3,1,'#f8fafc');p(10,3,4,1,'#f8fafc');p(0,15,16,1,'#2a1505')});
-const FONT={S:['011','100','010','001','110'],L:['100','100','100','100','111'],O:['010','101','101','101','010'],N:['101','111','111','111','101'].map((r,i)=>['101','111','111','101','101'][i]),B:['110','101','110','101','110'],A:['010','101','111','101','101'],R:['110','101','110','101','101']};
+const FONT={P:['111','101','111','100','100'],E:['111','100','110','100','111'],T:['111','010','010','010','010'],S:['011','100','010','001','110'],L:['100','100','100','100','111'],O:['010','101','101','101','010'],N:['101','111','111','111','101'].map((r,i)=>['101','111','111','101','101'][i]),B:['110','101','110','101','110'],A:['010','101','111','101','101'],R:['110','101','110','101','101']};
 tile('R',p=>{p(0,0,16,16,'#8a8f98');p(2,3,6,4,'#a7adb6');p(9,9,5,4,'#6b7079');p(4,11,3,2,'#6b7079');p(11,2,3,2,'#c9ced6')});
 tile('K',p=>{p(0,0,16,16,'#b5452f');for(const y of [3,7,11,15])p(0,y,16,1,'#e0b8a0');for(const [x,y] of [[4,0],[12,0],[0,4],[8,4],[4,8],[12,8],[0,12],[8,12]])p(x,y,1,3,'#e0b8a0')});
 tile('Q',p=>{p(0,0,16,16,'#3c8ff0');p(0,2,16,12,'#8a5a2b');for(const x of [3,7,11,15])p(x,2,1,12,'#6b4220');p(0,2,16,1,'#4a2e14');p(0,13,16,1,'#4a2e14')});
@@ -928,7 +930,7 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  const n=npcs().find(n=>n.x===x&&n.y===y);
  {const o=othAt(x,y);if(o&&!n)return tosatMenu(o)}
  const pl=plotAt(x,y);if(pl)return farm(pl);
- if(st.map==='world'&&t==='G'){const tw=townAt(x,y);return tw.s==='Fonte'?calcetto(tw):house(tw)}
+ if(st.map==='world'&&t==='G'){const tw=townAt(x,y);return house(tw)}
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
  if(st.hand&&!n&&st.map==='world'&&tool(st.hand)&&!'NDhq'.includes(t))return useTool(tool(st.hand));
  if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
@@ -1052,6 +1054,11 @@ function draw(time){
   for(const tw of TOWNS){if(!tw.bl)continue;const bx=tw.bl.x*16+Math.round((tw.bl.w*16-22)/2)-cx,by=tw.bl.y*16+3-cy;if(bx<-40||bx>190||by<-20||by>160)continue;
    ctx.fillStyle='#fff3c4';ctx.fillRect(bx-3,by-2,28,14);ctx.fillStyle=K;
    [...'BAR'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(bx+i*8+x*2,by+y*2,2,2)})))}
+  if(st.map==='world')for(const q of POIS){if(q.kind!=='palestra')continue;const bx=(q.x-2)*16-cx,by=(q.y-2)*16-cy;if(bx<-90||bx>170||by<-60||by>150)continue;
+   ctx.fillStyle='#15803d';ctx.fillRect(bx,by,80,16);ctx.fillStyle='#166534';for(const y of [3,7,11])ctx.fillRect(bx,by+y,80,1);ctx.fillStyle='#0f3d20';ctx.fillRect(bx,by+15,80,1);
+   ctx.fillStyle='#f8fafc';ctx.fillRect(bx+6,by+1,68,14);ctx.fillStyle='#15803d';ctx.fillRect(bx+6,by+1,68,1);ctx.fillRect(bx+6,by+14,68,1);
+   [...'PALESTRA'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(bx+9+i*8+x*2,by+3+y*2,2,2)})));
+   const fx=bx+52,fy=by+36;ctx.fillStyle='#14110f';ctx.fillRect(fx+1,fy,6,8);ctx.fillRect(fx,fy+1,8,6);ctx.fillStyle='#fff';ctx.fillRect(fx+1,fy+1,6,6);ctx.fillStyle='#14110f';ctx.fillRect(fx+3,fy+3,2,2)}
   if(st.map==='world')for(const q of POIS){if(q.kind!=='saloon')continue;const bx=(q.x-2)*16+5-cx,by=(q.y-2)*16+3-cy;if(bx<-60||bx>190||by<-20||by>160)continue;
    ctx.fillStyle='#fde68a';ctx.fillRect(bx-3,by-2,52,14);ctx.fillStyle='#78350f';[...'SALOON'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(bx+i*8+x*2,by+y*2,2,2)})))}
   if(st.who)drawFields(cx,cy);
@@ -1230,6 +1237,7 @@ async function poiAction(p){
  if(p.kind==='max')return shop('DA MAX a Spineda',SHOP_ALI,'MAX');
  if(p.kind==='saloon')return enterSaloon(p);
  if(p.kind==='ali')return shopAli();
+ if(p.kind==='palestra')return calcetto(TN('Fonte'));
  if(p.kind==='alfa')return shopTools('ALFA SERVIZI',SHOP_ALFA,'IL COMMESSO');
  if(p.kind==='conc')return shopTools('CONCESSIONARIO di Vallà',SHOP_CONC,'IL CONCESSIONARIO')}
 async function shop(title,list,who){busy=true;panel(title,`${eur(st.schei)} SCHEI`);
@@ -2212,7 +2220,7 @@ async function login(){busy=true;let msg='';
  if(!ME)await loginForm(msg);
  await loadMap();
  await enterGame()}
-function unstuck(){if(st.map!=='world')return;const W=MAPS.world,bad=t=>'RØÒɃ'.includes(t)||(MAPX&&!WALK.includes(t));if(!bad(W[st.y][st.x]))return;
+function unstuck(){if(st.map!=='world')return;const W=MAPS.world,bad=t=>'RØÒɃH'.includes(t)||(MAPX&&!WALK.includes(t));if(!bad(W[st.y][st.x]))return;
  for(let r=1;r<30;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const y=st.y+dy,x=st.x+dx;if(W[y]&&WALK.includes(W[y][x])&&W[y][x]!=='Ğ'){st.x=x;st.y=y;save();return}}}
 function start(data){
  SND.label();
