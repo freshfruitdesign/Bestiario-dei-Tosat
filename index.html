@@ -1097,7 +1097,7 @@ function draw(time){
   else if(t==='g')t='.';
   ctx.drawImage(T[t],tx*16-cx,ty*16-cy)}
  if(world){
-  for(const tw of TOWNS){if(!tw.bl)continue;drawSign(tw.bar==='BAR SPORT'?'BAR':tw.bar,tw.bl.x*16+tw.bl.w*8-cx,tw.bl.y*16+3-cy,'#fff3c4','#14110f','#7a3b14');
+  for(const tw of TOWNS){if(!tw.bl)continue;drawSign(tw.bar==='BAR SPORT'?'BAR':tw.bar.replace(/^(IL|LO|LA|I|GLI|LE) |^L'/,''),tw.bl.x*16+tw.bl.w*8-cx,tw.bl.y*16+3-cy,'#fff3c4','#14110f','#7a3b14');
    if(tw.size==='G'&&tw.nd){const W=MAPS.world;let x0=tw.nd.x,x1=tw.nd.x,y0=tw.nd.y;while(W[tw.nd.y][x0-1]==='H')x0--;while(W[tw.nd.y][x1+1]==='H')x1++;while(W[y0-1]&&W[y0-1][tw.nd.x+(tw.nd.x>x0?-1:1)]==='H')y0--;const S=SIGNS.macello;drawSign(S[0],(x0+x1+1)*8-cx,y0*16+3-cy,S[1],S[2])}}
   if(st.map==='world')for(const q of POIS){const S=SIGNS[q.kind];if(!S)continue;const k=q.x+','+q.y;if(q._sk!==k){q._sk=k;q._sr=signRect(q)}const r=q._sr;drawSign(S[0],(r.x0*2+r.w)*8-cx,r.y0*16+3-cy,S[1],S[2])}
   if(st.map==='world')for(const q of POIS){if(q.kind!=='palestra')continue;const bx=(q.x-2)*16-cx,by=(q.y-2)*16-cy;if(bx<-90||bx>170||by<-60||by>150)continue;
