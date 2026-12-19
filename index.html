@@ -1284,7 +1284,7 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
  if(st.hand&&!n&&st.map==='world'&&tool(st.hand)&&!'NDhq'.includes(t))return useTool(tool(st.hand));
  if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='oste')return barMenu('oste');if(n.kind==='salumiere')return barMenu('banco');if(n.kind==='campione')return barMenu('campione');if(n.kind==='cliente')return talk([`UN CLIENTE: "${gossip()}"`]);if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
- if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[])])}
+ if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[]),...mobHint(tw)])}
  if(t==='~')return talk([{brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'}[whichRiver(x,y)]]);
  if(t==='f'&&townAt(x,y)===homeT())return talk(['Il cortile del NONNO.']);
  if(st.map==='world'&&t==='q')return cassa(x,y);
@@ -1781,6 +1781,10 @@ function drawPour(time){const t=time-POUR.t0,[cx,cy]=CAM,g=POUR.g,ox=3*16+2,yb=2
  else if(t<2700){const f=1-(t-1500)/1100,bx=st.x*16-2-cx,by=st.y*16+2-cy;drawGlass(bx,by,g,Math.max(0,f),3);
   if(Math.floor(t/250)%2){const tx2=bx+28,ty2=by-30;ctx.fillStyle='#fff';ctx.fillRect(tx2-2,ty2-2,28,14);ctx.fillStyle=K;[...'GLU'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(tx2+i*8+x*2,ty2+y*2,2,2)})))}}
  else{const d=POUR.done;POUR=null;d()}}
+// il negozio di mobili: il cartello del paese dice da che parte è
+function mobHint(tw){const q=POIS.find(p=>p.kind==='mobili'&&p.town===tw.s);if(!q)return [];const dx=q.x-tw.x,dy=q.y-tw.y,d=Math.round(Math.hypot(dx,dy));
+ const v=Math.abs(dy)>Math.abs(dx)/2?(dy<0?'nord':'sud'):'',o=Math.abs(dx)>Math.abs(dy)/2?(dx<0?'ovest':'est'):'';
+ return [`Il MOBILIFICIO è fuori paese, verso ${v&&o?v+'-'+o:v||o}, a circa ${d} passi: un capannone col tetto rosso e l'insegna verde MOBILI.`]}
 // il negozio di mobili
 async function shopMobili(p){busy=true;st.arredi=st.arredi||{};const list=MOBILI.filter(m=>!m.solo||m.solo===p.town),who=p.town==='Possagno'?'IL MOBILIERE':'LA MOBILIERA';
  while(true){panel(`MOBILI a ${p.town==='S. Vito'?'San Vito':p.town}`,`${eur(st.schei)} SCHEI`);
@@ -2515,7 +2519,7 @@ function applyMap(d){if(!d||d.v!==1)return false;const G=MAPS.world,inb=(x,y)=>N
  const tm=[];for(const t of TOWNS){const p=d.paesi&&d.paesi[t.s];if(!Array.isArray(p))continue;const [nx,ny]=p;if(!inb(nx,ny)||!inb(nx+t.w-1,ny+t.h-1))continue;const dx=nx-t.x0,dy=ny-t.y0;if(!dx&&!dy)continue;
   tm.push({t,dx,dy,rows:Array.from({length:t.h},(_,y)=>G[t.y0+y].slice(t.x0,t.x0+t.w))})}
  const cnt={},bm=[],rects=[];for(const q of POIS){const key=q.kind+'|'+q.label,n=cnt[key]=(cnt[key]||0);cnt[key]++;const r=bldRect(q);if(!movableBld(q,r))continue;rects.push(r);
-  const e=(d.edifici||[]).find(e=>e&&e.k===q.kind&&e.l===q.label&&(e.n|0)===n);if(!e||!inb(e.x,e.y)||!inb(e.x+r.w-1,e.y+r.h-1))continue;const dx=e.x-r.x0,dy=e.y-r.y0;if(!dx&&!dy)continue;
+  let e=(d.edifici||[]).find(e=>e&&e.k===q.kind&&e.l===q.label&&(e.n|0)===n);if(!e&&q.kind==='mobili'){const m=tm.find(m=>m.t.s===q.town);if(m)e={x:r.x0+m.dx,y:r.y0+m.dy}}if(!e||!inb(e.x,e.y)||!inb(e.x+r.w-1,e.y+r.h-1))continue;const dx=e.x-r.x0,dy=e.y-r.y0;if(!dx&&!dy)continue;
   bm.push({q,r,dx,dy,rows:Array.from({length:r.h},(_,y)=>G[r.y0+y].slice(r.x0,r.x0+r.w))})}
  // 2. il posto vecchio torna prato
  for(const m of tm)for(let y=0;y<m.t.h;y++)for(let x=0;x<m.t.w;x++)G[m.t.y0+y][m.t.x0+x]='.';
