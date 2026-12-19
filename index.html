@@ -116,6 +116,23 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 #sch button.sel::before{content:none}
 #sch button.sel .cd{transform:translateY(-1.5cqw);box-shadow:0 0 0 .8cqw #facc15}
 #scm{min-height:9cqw;font-weight:700;font-size:3.4cqw;line-height:1.25}
+#sct .cd{transition-property:transform,opacity;transition-timing-function:ease-in}
+#sct .cd{position:relative}
+#sct .cd.nuova{transform:translateY(-1.2cqw) scale(1.08);box-shadow:0 0 0 .7cqw #fff,0 0 2cqw .6cqw #fff8}
+#sct .cd[data-l]::before{content:attr(data-l);position:absolute;left:50%;top:-1.2cqw;transform:translate(-50%,-100%);background:#fff;color:#1d1a24;font-size:2.4cqw;font-weight:700;line-height:1;padding:.4cqw .8cqw;border-radius:.8cqw;white-space:nowrap}
+#sc.fine #sch,#sc.fine #scp,#sc.fine #scm{display:none}#sc.fine #sct{flex:0 0 auto;align-content:flex-start;padding:1.2cqw}
+#sct.hl-bagliore .cd.hl{box-shadow:0 0 1.6cqw .9cqw var(--sc-hl),0 0 0 .5cqw var(--sc-hl);animation:schl .5s ease-in-out infinite alternate}
+#sct.hl-bagliore .cd.hl.gioc{box-shadow:0 0 1.6cqw .9cqw var(--sc-gioc),0 0 0 .5cqw var(--sc-gioc)}
+#sct.hl-bordo .cd.hl{outline:.8cqw solid var(--sc-hl);outline-offset:.2cqw}
+#sct.hl-bordo .cd.hl.gioc{outline-color:var(--sc-gioc)}
+@keyframes schl{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+#sct .cd.via-op{transform:translateY(-45cqw) scale(.45);opacity:0}
+#sct .cd.via-me{transform:translateY(45cqw) scale(.45);opacity:0}
+#sct table.conto{border-collapse:collapse;font-size:3.3cqw;width:100%;background:#1d1a24cc;border-radius:1.5cqw}
+#sct .conto td,#sct .conto th{padding:.45cqw 1.6cqw;text-align:center;border-bottom:.2cqw solid #ffffff22}
+#sct .conto td:first-child,#sct .conto th:first-child{text-align:left}
+#sct .conto tr.tot td{font-weight:700;font-size:4.2cqw;color:#facc15;border:0}
+#sct .conto small{font-size:2.6cqw;opacity:.75;margin-left:.6cqw}
 .ca{position:absolute;inset:0;z-index:3;background:#000}#cac{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
 #cai{position:absolute;top:1.5cqw;left:0;right:0;text-align:center;font-size:4.2cqw;font-weight:700;color:#1d1a24;pointer-events:none}
 #cah{position:absolute;bottom:1.5cqw;left:2cqw;right:2cqw;text-align:center;font-size:3.6cqw;line-height:1.25;color:#fff;text-shadow:.4cqw .4cqw 0 #1d1a24;pointer-events:none}
@@ -1943,6 +1960,18 @@ async function ctiVan(){const ids=ctiQ;ctiQ=[];if(!ids.length||st.map!=='world')
   VAN={t0:performance.now(),dur:900,from:stop,to:out,dir:fromLeft?'left':'right',ease:0};await sleep(950);VAN=null}}
 
 // ===== scopa =====
+// IMPOSTAZIONI DELLA SCOPA: tempi in millisecondi (1000 = 1 secondo), effetto 'bagliore' oppure 'bordo'
+const SCOPA_CFG={
+ cartaAvversario:1500, // quanto resta visibile sul tavolo la carta giocata dall'avversario
+ cartaMia:500,         // quanto resta visibile la tua carta prima della presa
+ presaVisibile:1300,   // quanto restano illuminate la carta giocata e le carte prese
+ raccolta:450,         // durata dell'animazione delle carte che vanno nel mazzetto
+ dopoButtata:400,      // pausa dopo una carta buttata giù senza prendere
+ effetto:'bagliore',   // 'bagliore' (luce che pulsa) oppure 'bordo' (bordo colorato)
+ coloreGiocata:'#facc15', // colore della carta che prende
+ colorePrese:'#fb923c',   // colore delle carte prese
+ assoPigliaTutto:true  // l'asso prende tutto il tavolo (non è scopa)
+};
 const SEMI=['♦','♥','♠','♣'],SEMIC=['#b8860b','#dc2626','#2563eb','#15803d'],SEMIN=['denari','coppe','spade','bastoni'];
 const SCOPAN=['EL NONO GINO','LA SIORA ELDA','EL MARESCIALLO','LA ROSETTA','EL BOCIA','EL SINDACO','EL PARON DEL BAR','LA MARIUCCIA'];
 const PRIM={7:21,6:18,1:16,5:15,4:14,3:13,2:12,8:10,9:10,10:10};
@@ -1988,41 +2017,62 @@ const cardSVG=c=>`<svg viewBox="0 0 40 76"><rect x=".6" y=".6" width="38.8" heig
  (c.v<=7?pipsOf(c):`<g>${figTop(c.v,c.s)}</g><g transform="rotate(180 20 38)">${figTop(c.v,c.s)}</g><path d="M3 38h34" stroke="${CK}" stroke-width=".4"/>`)+
  `<text x="3.8" y="8.6" font-size="6.2" font-weight="700" fill="${CK}" font-family="Georgia,serif">${c.v}</text><text x="3.8" y="8.6" font-size="6.2" font-weight="700" fill="${CK}" font-family="Georgia,serif" transform="rotate(180 20 38)">${c.v}</text></svg>`;
 const card=(c,big)=>`<span class="cd${big?' big':''}">${cardSVG(c)}</span>`;
-function capOpts(c,table){const same=table.map((t,i)=>t.v===c.v?i:-1).filter(i=>i>=0);if(same.length)return same.map(i=>[i]);
+function capOpts(c,table){if(SCOPA_CFG.assoPigliaTutto&&c.v===1)return [table.map((_,i)=>i)];const same=table.map((t,i)=>t.v===c.v?i:-1).filter(i=>i>=0);if(same.length)return same.map(i=>[i]);
  const o=[],n=table.length;for(let m=1;m<(1<<n);m++){let s=0;const ids=[];for(let i=0;i<n;i++)if(m&(1<<i)){s+=table[i].v;ids.push(i)}if(s===c.v&&ids.length>1)o.push(ids)}return o}
-function capVal(c,ids,table){const cs=ids.map(i=>table[i]).concat([c]);return cs.length+cs.filter(x=>x.s===0).length*1.5+cs.filter(x=>x.s===0&&x.v===7).length*6+cs.filter(x=>x.v===7).length*1.5+(ids.length===table.length?10:0)}
+function capVal(c,ids,table){const cs=ids.map(i=>table[i]).concat([c]),asso=SCOPA_CFG.assoPigliaTutto&&c.v===1;return cs.length+cs.filter(x=>x.s===0).length*1.5+cs.filter(x=>x.s===0&&x.v===7).length*6+cs.filter(x=>x.v===7).length*1.5+cs.filter(x=>x.s===0&&x.v<=3).length*1.5+cs.filter(x=>x.s===0&&x.v===10).length*2+(!asso&&ids.length===table.length?10:0)-(asso&&!ids.length?8:0)}
 function bestCap(c,table){const o=capOpts(c,table);if(!o.length)return null;return o.sort((a,b)=>capVal(c,b,table)-capVal(c,a,table))[0]}
 function cpuPick(hand,table){let best=0,bv=-1e9;hand.forEach((c,i)=>{const cap=bestCap(c,table);let v;
   if(cap)v=10+capVal(c,cap,table);else{const sum=table.reduce((a,t)=>a+t.v,0)+c.v;v=-(c.s===0?2:0)-(c.v===7?3:0)-(sum<=10?3:0)-c.v*.1}
   if(v>bv){bv=v;best=i}});return best}
-function scoreHand(P){const r={carte:P.cards.length,denari:P.cards.filter(c=>c.s===0).length,sette:P.cards.some(c=>c.s===0&&c.v===7),prim:0,scope:P.scope};
+// Napoli: serie di denari consecutivi partendo dall'asso, vale solo da asso-2-3 in su
+const napoli=cards=>{let n=0;while(n<10&&cards.some(c=>c.s===0&&c.v===n+1))n++;return n>=3?n:0};
+function scoreHand(P){const r={carte:P.cards.length,denari:P.cards.filter(c=>c.s===0).length,sette:P.cards.some(c=>c.s===0&&c.v===7),rebello:P.cards.some(c=>c.s===0&&c.v===10),napoli:napoli(P.cards),prim:0,scope:P.scope};
  let ok=true,tot=0;for(let s=0;s<4;s++){const m=Math.max(0,...P.cards.filter(c=>c.s===s).map(c=>PRIM[c.v]));if(!m)ok=false;tot+=m}r.prim=ok?tot:0;return r}
-function scDraw(S,msg){$('#sco').textContent=`${S.opp}: ${S.op.hand.length} in mano, ${S.op.cards.length} prese${S.op.scope?`, ${S.op.scope} scope`:''}`;
- $('#sct').innerHTML=S.table.map(c=>card(c)).join('')||'<em>Tavolo vuoto</em>';$('#sct').classList.toggle('many',S.table.length>6);
+function scDraw(S,msg,v={}){$('#sco').textContent=`${S.opp}: ${S.op.hand.length} in mano, ${S.op.cards.length} prese${S.op.scope?`, ${S.op.scope} scope`:''}`;
+ const K=SCOPA_CFG,T=$('#sct'),hl=v.hl||[],go=v.via?' go':'';
+ T.style.setProperty('--sc-hl',K.colorePrese);T.style.setProperty('--sc-gioc',K.coloreGiocata);T.className=v.hlOn?'hl-'+K.effetto:'';
+ T.innerHTML=S.table.map((c,i)=>`<span class="cd${hl.includes(i)?(v.hlOn?' hl':'')+go:''}">${cardSVG(c)}</span>`).join('')+(v.played?`<span class="cd${v.hlOn?' hl gioc':v.nuova?' nuova':''}${go}"${v.nuova&&v.who==='op'?` data-l="${S.opp}"`:''}>${cardSVG(v.played)}</span>`:'')||'<em>Tavolo vuoto</em>';
+ T.classList.toggle('many',S.table.length+(v.played?1:0)>6);
+ if(v.via){T.querySelectorAll('.cd.go').forEach(e=>e.style.transitionDuration=K.raccolta+'ms');void T.offsetWidth;T.querySelectorAll('.cd.go').forEach(e=>e.classList.add('via-'+v.via))}
  if(msg&&msg!==S.log[S.log.length-1]){S.log.push(msg);if(S.log.length>2)S.log.shift()}$('#scm').innerHTML=S.log.map((l,j)=>`<div${j<S.log.length-1?' style="opacity:.65"':''}>${l}</div>`).join('');if(!menu||menu.el!==$('#sch'))$('#sch').innerHTML=S.me.hand.map(c=>`<button disabled style="opacity:.75">${card(c,true)}</button>`).join('');$('#scp').textContent=`Tu: ${S.me.cards.length} prese${S.me.scope?`, ${S.me.scope} scope`:''}. Mazzo: ${S.deck.length}`}
-async function play(S,who,i){const P=S[who],c=P.hand.splice(i,1)[0],cap=bestCap(c,S.table),nm=who==='me'?'Tu':S.opp;
- if(cap){const took=cap.map(j=>S.table[j]);S.table=S.table.filter((_,j)=>!cap.includes(j));P.cards.push(c,...took);S.last=who;
-  const endAll=!S.deck.length&&!S.me.hand.length&&!S.op.hand.length;let msg=`${nm} ${who==='me'?'prendi':'prende'} ${took.map(cname).join(', ')} con ${cname(c)}`;
-  if(!S.table.length&&!endAll){P.scope++;msg+='. SCOPA!'}scDraw(S,msg)}
- else{S.table.push(c);scDraw(S,`${nm} ${who==='me'?'butti':'butta'} giù ${cname(c)}`)}
- await sleep(who==='me'?(cap?1300:800):1100)}
+async function play(S,who,i){const K=SCOPA_CFG,P=S[who],c=P.hand.splice(i,1)[0],cap=bestCap(c,S.table),me=who==='me',nm=me?'Tu':S.opp;
+ // 1) la carta giocata compare sul tavolo
+ scDraw(S,`${nm} ${me?'giochi':'gioca'} ${cname(c)}`,{played:c,nuova:true,who});await sleep(me?K.cartaMia:K.cartaAvversario);
+ if(!cap){S.table.push(c);scDraw(S,`${nm} ${me?'butti':'butta'} giù ${cname(c)}`);await sleep(K.dopoButtata);return}
+ const asso=K.assoPigliaTutto&&c.v===1,took=cap.map(j=>S.table[j]);
+ let msg=asso?(took.length?`${nm} ${me?'pigli':'piglia'} tutto con l'asso: ${took.map(cname).join(', ')}`:`Asso sul tavolo vuoto: va nel mazzetto ${me?'tuo':'di '+S.opp}`)
+  :`${nm} ${me?'prendi':'prende'} ${took.map(cname).join(', ')} con ${cname(c)}`;
+ // 2) presa illuminata
+ if(took.length){scDraw(S,msg,{played:c,hl:cap,hlOn:true});await sleep(K.presaVisibile)}
+ // 3) le carte vanno nel mazzetto di chi ha preso
+ scDraw(S,msg,{played:c,hl:cap,hlOn:took.length>0,via:who});await sleep(K.raccolta);
+ S.table=S.table.filter((_,j)=>!cap.includes(j));P.cards.push(c,...took);S.last=who;
+ const endAll=!S.deck.length&&!S.me.hand.length&&!S.op.hand.length;
+ if(!S.table.length&&!endAll&&!asso){P.scope++;msg+='. SCOPA!'}scDraw(S,msg);await sleep(250)}
 async function smazzata(opp,first){
  const deck=[];for(let s=0;s<4;s++)for(let v=1;v<=10;v++)deck.push({v,s});for(let i=deck.length-1;i>0;i--){const j=rnd(0,i);[deck[i],deck[j]]=[deck[j],deck[i]]}
  const S={log:[],opp,deck,table:deck.splice(0,4),me:{hand:[],cards:[],scope:0},op:{hand:[],cards:[],scope:0},last:null};
  const order=first==='me'?['me','op']:['op','me'];
- $('#sc').hidden=false;
+ $('#sc').classList.remove('fine');$('#sc').hidden=false;
  while(S.deck.length||S.me.hand.length||S.op.hand.length){
   if(!S.me.hand.length&&!S.op.hand.length){S.me.hand=S.deck.splice(0,3);S.op.hand=S.deck.splice(0,3)}
   for(const w of order){if(!S[w].hand.length)continue;
    if(w==='me'){scDraw(S,'Tocca a te: tocca una carta.');const i=await choose(S.me.hand.map(c=>({html:card(c,true)})),{el:$('#sch'),cols:3,nosel:true});await play(S,'me',i)}
    else await play(S,'op',cpuPick(S.op.hand,S.table))}}
  if(S.table.length&&S.last){S[S.last].cards.push(...S.table);S.table=[];scDraw(S,`Le carte rimaste vanno a ${S.last==='me'?'te':opp}.`);await sleep(900)}
- const a=scoreHand(S.me),b=scoreHand(S.op);let pa=a.scope,pb=b.scope;const L=[];
- if(a.carte>b.carte){pa++;L.push('carte a te')}else if(b.carte>a.carte){pb++;L.push(`carte a ${opp}`)}
- if(a.denari>b.denari){pa++;L.push('denari a te')}else if(b.denari>a.denari){pb++;L.push(`denari a ${opp}`)}
- if(a.sette){pa++;L.push('settebello a te')}else if(b.sette){pb++;L.push(`settebello a ${opp}`)}
- if(a.prim>b.prim){pa++;L.push('primiera a te')}else if(b.prim>a.prim){pb++;L.push(`primiera a ${opp}`)}
- if(a.scope)L.push(`${a.scope} scope tue`);if(b.scope)L.push(`${b.scope} scope di ${opp}`);
+ const a=scoreHand(S.me),b=scoreHand(S.op),L=[],R=[];
+ const one=(nome,x,y,det)=>{const pa=x>y?1:0,pb=y>x?1:0;R.push([nome,pa,pb,det]);if(pa)L.push(`${nome.toLowerCase()} a te`);if(pb)L.push(`${nome.toLowerCase()} a ${opp}`)};
+ one('Carte',a.carte,b.carte,[a.carte,b.carte]);one('Denari',a.denari,b.denari,[a.denari,b.denari]);
+ one('Settebello',+a.sette,+b.sette);one('Primiera',a.prim,b.prim,[a.prim||'-',b.prim||'-']);one('Re bello',+a.rebello,+b.rebello);
+ R.push(['Napoli',a.napoli,b.napoli]);if(a.napoli)L.push(`napoli da ${a.napoli} a te`);if(b.napoli)L.push(`napoli da ${b.napoli} a ${opp}`);
+ R.push(['Scope',a.scope,b.scope]);if(a.scope)L.push(`${a.scope} scope tue`);if(b.scope)L.push(`${b.scope} scope di ${opp}`);
+ const pa=R.reduce((t,r)=>t+r[1],0),pb=R.reduce((t,r)=>t+r[2],0);
+ // schermata finale della mano: il conteggio voce per voce
+ $('#sct').className='';$('#sct').innerHTML=`<table class="conto"><tr><th>Conteggio</th><th>Tu</th><th>${opp}</th></tr>`+
+  R.map(([n,x,y,d])=>`<tr><td>${n}</td><td>${x}${d?`<small>(${d[0]})</small>`:''}</td><td>${y}${d?`<small>(${d[1]})</small>`:''}</td></tr>`).join('')+
+  `<tr class="tot"><td>Totale</td><td>${pa}</td><td>${pb}</td></tr></table>`;
+ $('#sch').innerHTML='';$('#sc').classList.add('fine');
+ await say(`Fine mano: tu ${pa}, ${opp} ${pb}.${pa>pb?' Bravo!':pa<pb?' Ciò, va meglio la prossima.':''}`);
  return {pa,pb,L}}
 async function torneoScopa(tw){
  if(st.schei<5)return talk(['Iscrizione al torneo: 5 schei. Non li hai.']);
@@ -2031,7 +2081,6 @@ async function torneoScopa(tw){
  await say(`TORNEO DI SCOPA a ${tw.s}. Iscrizione pagata. Semifinale contro ${opps[0]}, poi la finale.`);tb.hidden=true;
  for(let r=0;r<2;r++){const opp=opps[r];let res,first='me';
   do{tb.hidden=true;res=await smazzata(opp,first);first=first==='me'?'op':'me';
-   await say(`Fine mano: tu ${res.pa}, ${opp} ${res.pb}. ${res.L.join(', ')}.`);
    if(res.pa===res.pb)await say('Pareggio! Si rigioca.')}while(res.pa===res.pb);
   if(res.pa<res.pb){$('#sc').hidden=true;await talk([`Hai perso ${r?'la finale':'la semifinale'}. ${opp} ride e ordina un'ombra.`]);return}
   if(r===0){$('#sc').hidden=true;st.schei=Math.round((st.schei+5)*100)/100;save();await say(`Semifinale vinta! Ti ridanno i 5 schei dell'iscrizione. In finale c'è ${opps[1]}.`)}}
@@ -2058,7 +2107,7 @@ async function briscolaMano(opp,first){
   if(!menu||menu.el!==$('#sch'))$('#sch').innerHTML=S.me.hand.map(c=>`<button disabled style="opacity:.75">${card(c,true)}</button>`).join('');
   $('#scp').textContent=`Tu: ${S.me.pts} punti. Mazzo: ${S.deck.length}`};
  const mine=async()=>{const i=await choose(S.me.hand.map(c=>({html:card(c,true)})),{el:$('#sch'),cols:3,nosel:true});return S.me.hand.splice(i,1)[0]};
- $('#sc').hidden=false;let lead=first;
+ $('#sc').classList.remove('fine');$('#sc').hidden=false;let lead=first;
  while(S.me.hand.length||S.op.hand.length){let a,b;
   if(lead==='me'){show('Tocca a te: tocca una carta.');a=await mine();show(`Butti ${cname(a)}.`,[a]);await sleep(800);b=S.op.hand.splice(bCpu(S.op.hand,a,S.br.s),1)[0]}
   else{a=S.op.hand.splice(bCpu(S.op.hand,null,S.br.s),1)[0];show(`${opp} butta ${cname(a)}. Tocca a te.`,[a]);b=await mine()}
