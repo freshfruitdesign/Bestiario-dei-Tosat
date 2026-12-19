@@ -328,6 +328,8 @@ const RARE={deserto:['struzzo'],vulcano:['komodo'],palude:['coccodrillo','ippopo
 // ultra rari: 0,3% degli incontri. leggendari: solo in un posto, li vedi sulla mappa
 const ULTRA={monte:['lupo','aquila'],fiume:['luccio','delfino','squalo','tricheco'],colli:'gufor',pianura:'alpaca'},ULTRAIDS=['aquila','delfino','squalo','tricheco','lupo','luccio','gufor','alpaca'],LEGIDS=['pavone','alce','balena'];
 const tierOf=id=>LEGIDS.includes(id)?'leg':ULTRAIDS.includes(id)?'ultra':RAREIDS.includes(id)?'raro':'comune';
+// schei per una vittoria: selvatiche fisse per rarità, sfide tra amici 30 (Ale 2026-12-19)
+const winPay=id=>({leg:50,ultra:20,raro:8}[tierOf(id)]||(['piccione','camaleonte'].includes(id)?8:2));
 const POOLS={mais:['pantegana','pantegana','cammello'],grotta:['pantegana','pantegana','salamandra','salamandra','gufo','vipera','tasso','biscia'],deserto:['pantegana','dromedario','dromedario','scorpione','lucertola','vipera'],vulcano:['salamandra','salamandra','corvo','vipera','pantegana','gattonero'],palude:['bisata','castoro','cavalluccio','cozza','granchio','granchioblu','ostrica','rana','rana','biscia','zanzara','nutria','airone','pantegana'],bosco:['calabrone','pipistrello','scoiattolo','scoiattolo','gufo','picchio','capriolo','volpe','cinghiale','pantegana','segugio'],pianura:['vespa','rondine','quaglia','pantegana','pantegana','cane','gatto','gallo','gallina','oca','maiale','asino','fagiano','riccio','pecora','bassotto','pastore','chihuahua','gattonero','gattorosso','gattodietro','siamese','persiano','ciambella'],vigne:['vespa','quaglia','pantegana','pantegana','lepre','lepre','fagiano','volpe','gallo'],monte:['pantegana','camoscio','camoscio','capriolo','cinghiale','volpe','asino','pecora','segugio','pastore'],montello:['pipistrello','pantegana','capriolo','tasso','tasso','cinghiale','volpe','riccio'],fiume:['trota','trota','bisata','castoro','granchio','cozza','cigno','gabbiano','pantegana','pantegana','nutria','nutria','airone','airone','oca'],colli:['calabrone','pecora','pecora','capriolo','fagiano','volpe','gufo','lepre','cinghiale']};
 // ===== I PAESI: nome, nome corto, x, y, cartello, bar =====
 // taglia: G grande, M medio, P piccolo, F frazione. Le frazioni senza un bar famoso hanno la casa per riposare.
@@ -1090,7 +1092,7 @@ async function battle(foes,trainer,inc){bWild=!trainer;
    await say('Non riesci a scappare...');await foeTurn();
   }
   if(mv){if(S(P,'spd')>=S(E,'spd')){await act(P,E,mv);if(E.hp>0)await foeTurn()}else{await foeTurn();if(P.hp>0)await act(P,E,mv)}}
-  if(E.hp<=0){sfx('ko');await say(`${B(E).n} è KO!`);xpT=xpTeam(seen,P);await gainXp(xpT,E);gain+=inc?0:trainer?15+E.lvl*4:4+E.lvl*2;ei++;
+  if(E.hp<=0){sfx('ko');await say(`${B(E).n} è KO!`);xpT=xpTeam(seen,P);await gainXp(xpT,E);gain=inc?0:trainer?30:winPay(E.id);ei++;
    if(trainer&&ei<foes.length){E=foes[ei];seen.clear();seen.add(P);drawMon($('#ecv'),E.id);show();await say(`${trainer.n} manda in campo ${B(E).n}!`);continue}
    result='win';break}
   if(P.hp<=0){sfx('ko');await say(`${B(P).n} è KO!`);if(!st.party.some(m=>m.hp>0)){result='lose';break}
