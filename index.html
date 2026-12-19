@@ -1,4 +1,17 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+.bx{position:absolute;inset:0;z-index:7;background:#fffaf0;color:#1d1a24;overflow-y:auto;padding:3cqw}
+.bx h2{font-size:6cqw;margin:0 0 2cqw;display:flex;justify-content:space-between;align-items:baseline}.bx h2 small{font-size:4cqw;font-weight:400}
+.bxg{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6cqw}
+.bxg div{border:.6cqw solid #d6cfb8;border-radius:1.5cqw;display:flex;flex-direction:column;align-items:center;padding:1cqw 0 .6cqw;background:#f6f1df}
+.bxg div.on{border-color:#1d1a24;background:#ffe9a8}
+.bxg canvas{width:15cqw;height:15cqw;image-rendering:pixelated}
+.bxg span{font-size:2.9cqw;line-height:1.1;max-width:20cqw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bxg .q canvas{opacity:.5}
+.bxd{text-align:center}.bxd canvas{width:34cqw;height:34cqw;image-rendering:pixelated;background:#f6f1df;border:.8cqw solid #1d1a24;border-radius:2cqw;margin:0 0 1cqw}
+.bxd b{font-size:6cqw;display:block}.bxd .t{font-size:3.8cqw;opacity:.75;margin:0 0 1cqw}.bxd p{font-size:4.4cqw;line-height:1.3;margin:0 1cqw 2cqw;text-align:left}
+.bxh{font-size:3.4cqw;opacity:.7;text-align:center;margin-top:2cqw}
+.info .dot{display:inline-block;width:2.6cqw;height:2.6cqw;border-radius:50%;background:#dc2626;border:.5cqw solid #1d1a24;margin-left:1.4cqw;vertical-align:.2cqw;box-shadow:inset 0 -.9cqw 0 #f6f1df}
+</style></head><body>
 <title>Bestiario dei Tosat</title>
 <meta name="claude:search" content="Bestiario dei Tosat: gioco di ruolo tascabile in stile anni 90 da giocare sul telefono, ambientato nella pedemontana veneta tra Bassano, Valdobbiadene, Montebelluna e Castelfranco. Scegli quale amico sei e il tuo paese, catturi animali veri e rari, alleni la squadra al bar, giochi a scopa, bevi ombre, compri casa e coltivi il campo, peschi e cacci, giri in bici, trattore, Panda e barchin. Ha la forma di una console portatile arancione con croce direzionale e tasti A, B, SELECT e START, come i classici giochi di mostri per Game Boy.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -158,6 +171,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
       <div class="ca" id="ca" hidden><canvas id="cac" width="160" height="144"></canvas><div id="cai"></div><div id="cah"></div></div>
       <div class="vs" id="vs" hidden><i></i><canvas id="vsl" width="16" height="16"></canvas><canvas id="vsr" width="16" height="16"></canvas><b>VS</b><span id="vsa"></span><span id="vsb"></span></div>
       <div class="md" id="md" hidden></div>
+      <div class="bx" id="bx" hidden></div>
       <div class="sl" id="sl" hidden><div class="slm"><div class="slt">SLOT MACHINE</div><div class="slr"><div></div><div></div><div></div></div><div class="sli" id="sli"></div></div></div>
       <div class="fl" id="fl"></div>
       <form class="lg" id="lg" hidden autocomplete="on"><h2>BESTIARIO</h2><p>Entra con la mail e la password che ti ha dato Ale.</p>
@@ -530,6 +544,109 @@ const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const OPP={up:'down',down:'up',left:'right',right:'left'};
 const THING={k:'Un cactus. Nel deserto di Maser, ovviamente.','%':'Roccia vulcanica. Scotta ancora.','*':'Lava. Meglio stare alla larga.',b:'Un faggio enorme. Il bosco è fitto.',A:'Un castagno. A ottobre qui si fanno le caldarroste.',I:'Un cipresso. Dritto come un fuso.',E:'Un salice piangente sulla riva.',1:'Una robinia. Bei fiori, spine cattive.','^':'Un pendio ripido. Si sale solo dalla strada.',C:'Un campo di mais. Il contadino ti guarda male.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.',L:'Il tuo letto. Ancora caldo.',l:'Il tuo letto. Ancora caldo.',t:'Sul tavolo: caffè freddo e un biglietto con scritto "SVEGLIA!".',p:'Una pianta. La innaffia la mamma, ovviamente.',G:'Una casa. Dalla finestra si sente russare.',H:'Muri di casa. Niente di interessante.',J:'Il BAR SPORT. Si entra dalla porta.',f:'Un cortile con il recinto.',R:'Il Monte Grappa. Troppo ripido: si sale solo dal sentiero di Borso.','Ğ':'La GROTTA DEL GRAPPA. Dentro è buio pesto.','ɣ':'Roccia bagnata. Gocciola.','ʘ':'Una stalagmite. Ci ha messo mille anni a crescere così.','Ø':'L\'OSSARIO DEL GRAPPA. Qui riposano i soldati della Grande Guerra. Ci si toglie il cappello.','Ò':'Il sacello in cima all\'ossario. Silenzio.','Ƀ':'La BAITA del capo. Odore di polenta e fumo.',j:'Una rampa di sassi. In MOUNTAIN BIKE ci salti sopra.',V:'Villa Emo, del Palladio. Bella da far male.',K:'Le mura del castello di Castelfranco.',Z:'La Rocca di Asolo. Da lassù si vede mezza pianura.',U:'Il Tempio del Canova. Ci si sente piccoli piccoli.',Y:'Un filare di prosecco. Guai a chi tocca l\'uva.'};
 const B=m=>MONS[m.id];
+// ===== il BESTIARIO =====
+const DEXO=['cane','bassotto','pastore','chihuahua','segugio','ciambella','gatto','gattonero','gattorosso','siamese','persiano','gattodietro','gallo','gallina','oca','maiale','asino','pecora','pantegana','piccione','nutria','cinghiale','volpe','fagiano','riccio','lepre','capriolo','tasso','airone','scoiattolo','gufo','picchio','corvo','camoscio','rana','zanzara','biscia','vipera','salamandra','lucertola','scorpione','dromedario','camaleonte','scimpanze','canguro','koala','giraffa','tigre','tartaruga','struzzo','komodo','coccodrillo','orso','gevaro','lupo','luccio','gufor','alpaca','pavone','alce'];
+const DEXL=()=>[...DEXO.filter(id=>MONS[id]),...Object.keys(MONS).filter(id=>!DEXO.includes(id))];
+const DEXN={bassotto:'BASSOTTO',pastore:'PASTORE TEDESCO',chihuahua:'CHIHUAHUA',segugio:'SEGUGIO',ciambella:'CANE CIAMBELLA',gattonero:'GATTO NERO',gattorosso:'GATTO CICCIONE',siamese:'SIAMESE',persiano:'PERSIANO',gattodietro:'GATTO DI SCHIENA',komodo:'DRAGO DI KOMODO'};
+const dexName=id=>DEXN[id]||(MONS[id]?MONS[id].n:id.toUpperCase());
+const DEXD={
+ cane:'Il cane del cortile. Abbaia a tutti, anche al postino che conosce da vent\'anni. Fedele fino alla prossima salsiccia.',
+ bassotto:'Basso, lungo e convinto di essere un lupo. Scava buche nell\'orto del vicino solo per principio.',
+ pastore:'Fa la guardia al cancello come in caserma. Se gli dai un ordine lo esegue, se gli dai una fetta di sopressa diventa tuo.',
+ chihuahua:'Trema sempre, non si sa se dal freddo o dalla rabbia. Sta in una borsetta ma ha il carattere di un toro.',
+ segugio:'Ha perso il cacciatore nel 2009 e da allora segue qualsiasi odore. Di solito porta al bar.',
+ ciambella:'Bastardino che si morde la coda finché gira la testa a lui e a chi lo guarda. Mai preso la coda, mai arreso.',
+ gatto:'Il gatto del muretto. Ti ignora finché non apri il frigo. Poi diventa il tuo migliore amico per trenta secondi.',
+ gattonero:'Ti attraversa la strada apposta. I vecchi del bar giurano che porta sfiga, lui giura di no.',
+ gattorosso:'Seduto in mezzo alla strada, non si sposta neanche per il trattore. Mangia lasagne di nascosto.',
+ siamese:'Occhi azzurri e una voce che non smette mai. Si lamenta di tutto, come la zia a pranzo di Natale.',
+ persiano:'Pelo dappertutto, anche nel caffè. Ti guarda come se gli dovessi dei schei.',
+ gattodietro:'Ti mostra sempre le spalle con la coda dritta. Si vede tutto, e non gli importa niente.',
+ gallo:'Canta alle cinque di mattina, anche la domenica. Comanda il pollaio e pensa di comandare anche il paese.',
+ gallina:'Scappa dal cortile ogni volta che trova il cancello aperto. Fa le uova più buone della provincia.',
+ oca:'Più cattiva di un cane da guardia. Ti insegue starnazzando e punta dritta ai polpacci.',
+ maiale:'Mangia tutto e ha sempre fame. Quando passa vicino al macello fa finta di non vedere.',
+ asino:'Testardo come pochi. Se non vuole andare, non va. Tra lui e certi amici non si vede la differenza.',
+ pecora:'Bela in mezzo al prato e segue le altre ovunque vadano. Lana buona per i maglioni della nonna.',
+ pantegana:'Esce dai fossi di tutta la provincia. Ce ne sono dappertutto: se non ne hai presa una, non hai mai giocato.',
+ piccione:'Col cilindro e il bastone, sembra un signore. Livello altissimo, forza zero. Lascia regalini sulle Panda.',
+ nutria:'Dentoni arancioni e sguardo vuoto. Scava gli argini dei fossi e il consorzio di bonifica la odia.',
+ cinghiale:'Sbuca dal bosco e rovescia i campi di mais. I cacciatori lo cercano, lui cerca le patate.',
+ volpe:'Furba e veloce, ha sempre un occhio sul pollaio. Le galline lo sanno e non dormono tranquille.',
+ fagiano:'Si alza dal campo all\'ultimo momento e ti fa prendere un colpo. I cacciatori lo cercano a settembre.',
+ riccio:'Attraversa la strada di notte, piano piano. Se lo tocchi diventa una palla di spine.',
+ lepre:'Schizza fuori dai filari a tutta velocità. Fa zig zag e ti lascia lì come un mona.',
+ capriolo:'Ti guarda tra gli alberi e sparisce. Abbaia come un cane, e la prima volta non ci credi.',
+ tasso:'Vive in una tana enorme ed esce sempre di cattivo umore. Non disturbarlo prima del caffè.',
+ airone:'Sta immobile nel fosso per ore, poi colpisce col becco. Più pazienza di un pescatore del Piave.',
+ scoiattolo:'Nasconde le noci dappertutto e poi si dimentica dove. Come te con le chiavi della macchina.',
+ gufo:'Ti fissa senza sbattere le palpebre e gira la testa quasi tutta. Di notte fa uh uh sui coppi.',
+ picchio:'Toc toc toc sul tronco dalla mattina alla sera. Il mal di testa ce l\'hai tu, non lui.',
+ corvo:'Gracchia dal ramo secco e ruba tutto quello che luccica. Più furbo di metà del bar.',
+ camoscio:'Salta tra le rocce del Grappa come se niente fosse. Fischia quando arriva qualcuno.',
+ rana:'Salta fuori dalla palude e gracida tutta la notte. D\'estate fa il concerto sotto la finestra.',
+ zanzara:'Grossa come un passero e ronza all\'orecchio proprio quando prendi sonno. La bestia più odiata del Veneto.',
+ biscia:'Scivola nell\'acqua dei fossi. Non è velenosa, ma la nonna urla lo stesso.',
+ vipera:'Si nasconde tra i sassi del Grappa. Occhio alle caviglie quando vai per funghi.',
+ salamandra:'Nera e gialla, esce dopo la pioggia e dalla cenere calda. Dicono che il fuoco non le faccia niente.',
+ lucertola:'Si scalda al sole sul muretto. Se la prendi per la coda, ti lascia la coda.',
+ scorpione:'Esce da sotto i sassi del deserto di Maser. Piccolo, ma la coda alzata fa paura.',
+ dromedario:'Attraversa il deserto di Maser con calma. Una gobba sola, sputo preciso.',
+ camaleonte:'Era lì da prima, solo che non lo vedevi. Gli occhi girano ognuno per conto suo.',
+ scimpanze:'Dicono sia scappato da un circo a Jesolo. Lancia banane e ruba gli occhiali.',
+ canguro:'Scappato da uno zoo safari, salta tra i campi di mais. Fa pugilato meglio di tuo cugino.',
+ koala:'Dorme sulle robinie del Montello. Nessuno sa come ci sia arrivato, lui men che meno.',
+ giraffa:'Mangia le foglie dei gelsi in mezzo ai campi. Dall\'alto vede chi esce dal bar.',
+ tigre:'Una tigre sul Grappa! Nessuno sa da dove arrivi, ma nessuno glielo chiede.',
+ tartaruga:'Risale il fiume con una calma infinita. Vive più di tutti, anche del bisnonno.',
+ struzzo:'Corre nel deserto di Maser più veloce di una Panda. Quando ha paura mette la testa sotto la sabbia.',
+ komodo:'Un drago vero sul vulcano di Rosà. Morso marcio e lingua biforcuta, si scalda sulla lava.',
+ coccodrillo:'Qualcuno l\'aveva comprato piccolo e l\'ha buttato in palude. Adesso piccolo non è più.',
+ orso:'Sceso dal Trentino per vedere il bosco. Ama il miele e odia chi lo sveglia.',
+ gevaro:'Il re dei campi. Orecchie lunghissime e gambe fulminanti: in pochi l\'hanno visto da vicino.',
+ lupo:'È tornato sul Grappa, e ha fame. Quando ulula, il rifugio chiude le finestre.',
+ luccio:'Il luccio gigante del fiume. I pescatori del paese ne parlano da anni, e ogni anno è più grande.',
+ gufor:'Gufo reale dagli occhi arancioni. Vola senza fare rumore e ti passa da parte a parte.',
+ alpaca:'In mezzo alla campagna trevigiana, tranquillo come niente. Lana soffice e sputo preciso.',
+ pavone:'Apre la coda nel giardino di Villa Emo. Uno spettacolo che si vede una volta sola al mese.',
+ alce:'L\'alce del Grappa. Immenso, coi palchi grandi come un albero. Ne esiste uno solo a stagione.'};
+function dexSync(){if(!st)return;const d=st.dex=st.dex||{seen:{},got:{}};d.seen=d.seen||{};d.got=d.got||{};
+ for(const m of [...(st.party||[]),...(st.box||[])])if(m&&MONS[m.id])d.got[m.id]=1;
+ for(const k in (st.rare||{}))if(MONS[k])d.got[k]=1;
+ for(const k in d.got)d.seen[k]=1;return d}
+const dexSee=id=>{if(!st||!MONS[id])return;const d=dexSync();if(!d.seen[id]){d.seen[id]=1;save()}};
+const dexGet=id=>{if(!st||!MONS[id])return;const d=dexSync();d.got[id]=d.seen[id]=1};
+const dexHas=id=>!!(st&&st.dex&&st.dex.got&&st.dex.got[id]);
+let bWild=false;
+const DXC={};
+function dexImg(id,kind){const k=id+kind;if(DXC[k])return DXC[k];const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');
+ if(kind==='q'){g.fillStyle='#b8af96';g.font='bold 22px monospace';g.textAlign='center';g.textBaseline='middle';g.fillText('?',16,17)}
+ else{g.drawImage(monImg(id),0,0);if(kind==='s'){g.globalCompositeOperation='source-in';g.fillStyle='#2b2733';g.fillRect(0,0,32,32)}}
+ return DXC[k]=c}
+const dexNum=i=>String(i+1).padStart(3,'0');
+async function dexBook(){busy=true;const L=DEXL(),el=$('#bx'),d=dexSync();let sel=0,det=-1,res;
+ const kind=id=>d.got[id]?'c':d.seen[id]?'s':'q';
+ const put=(cv,id)=>{cv.width=cv.height=32;cv.getContext('2d').drawImage(dexImg(id,kind(id)),0,0)};
+ const grid=()=>{const ns=L.filter(id=>d.seen[id]).length,ng=L.filter(id=>d.got[id]).length;
+  el.innerHTML=`<h2>BESTIARIO <small>viste ${ns} · prese ${ng}/${L.length}</small></h2><div class="bxg">${L.map((id,i)=>`<div data-x="${i}" class="${kind(id)==='q'?'q':''}${i===sel?' on':''}"><canvas></canvas><span>${dexNum(i)} ${kind(id)==='q'?'?':dexName(id)}</span></div>`).join('')}</div><p class="bxh">Croce per scegliere, A per aprire, B per uscire</p>`;
+  el.querySelectorAll('.bxg canvas').forEach((cv,i)=>put(cv,L[i]));const on=el.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'})};
+ const mark=()=>{el.querySelectorAll('.bxg div').forEach((x,i)=>x.classList.toggle('on',i===sel));const on=el.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'})};
+ const detail=i=>{det=i;const id=L[i],k=kind(id),b=MONS[id],tier={leg:'LEGGENDARIA',ultra:'ULTRA RARA',raro:'RARA'}[tierOf(id)];
+  el.innerHTML=`<div class="bxd"><h2>N. ${dexNum(i)} <small>${k==='c'?'PRESA':k==='s'?'VISTA':'MAI VISTA'}</small></h2><canvas></canvas><b>${k==='q'?'???':dexName(id)}</b>`+
+   (k==='c'?`<div class="t">Tipo ${TYPES[b.t]||b.t}${tier?` · ${tier}`:''}</div><p>${DEXD[id]||b.w}</p>`:k==='s'?`<div class="t">Vista ma non ancora presa</div><p>Prendila con una fetta di sopressa e qui saprai tutto di lei.</p>`:`<div class="t">Non l'hai ancora incontrata</div>`)+
+   `<p class="bxh">◀ ▶ per sfogliare, A o B per tornare</p></div>`;put(el.querySelector('.bxd canvas'),id);el.scrollTop=0};
+ const back=()=>{det=-1;grid()};
+ const step=n=>{let i=det;do{i=(i+n+L.length)%L.length}while(i!==det&&kind(L[i])==='q');sel=i;detail(i)};
+ grid();el.hidden=false;el.scrollTop=0;
+ await new Promise(r=>{res=r;
+  el.onclick=e=>{if(det>=0){sfx('back');back();return}const c=e.target.closest('[data-x]');if(!c)return;sel=+c.dataset.x;if(kind(L[sel])==='q'){mark();sfx('blip');return}sfx('ok');detail(sel)};
+  mini=k=>{if(det>=0){if(k==='left'){sfx('blip');step(-1)}else if(k==='right'){sfx('blip');step(1)}else if(k==='a'||k==='b'){sfx('back');back()}return}
+   const mv={left:-1,right:1,up:-4,down:4}[k];
+   if(mv){const n=sel+mv;if(n>=0&&n<L.length){sel=n;sfx('blip');mark()}return}
+   if(k==='a'){if(kind(L[sel])==='q'){sfx('back');return}sfx('ok');detail(sel)}
+   else if(k==='b'||k==='start'){sfx('back');mini=null;r()}}});
+ el.onclick=null;el.hidden=true;held.clear()}
+
 const maxhp=m=>B(m).hp+m.lvl*(B(m).scarso?.4:5);
 const S=(m,k)=>Math.round(B(m)[k]+m.lvl*(B(m).scarso?.1:1.6));
 const mk=(id,lvl)=>{const m={id,lvl,xp:0,hp:0};m.hp=maxhp(m);return m};
@@ -544,7 +661,7 @@ const box=()=>(st.box=st.box||[]);
 const boxCap=()=>st.houses.length*BOX_PER_HOUSE;
 const boxFree=()=>st.houses.length>0&&box().length<boxCap();
 let ctiQ=[];
-const save=()=>{if(!st.who)return;try{localStorage.setItem(KEY+st.who,JSON.stringify(st))}catch(e){}};
+const save=()=>{if(!st.who)return;dexSync();try{localStorage.setItem(KEY+st.who,JSON.stringify(st))}catch(e){}};
 addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 const loadSave=id=>{try{const s=JSON.parse(localStorage.getItem(KEY+id));return s&&s.map&&s.home!=null?s:null}catch(e){return null}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -777,7 +894,7 @@ const healAll=()=>{st.party.forEach(m=>m.hp=maxhp(m));sfx('heal')};
 const mods=new Map();
 let RND=Math.random;
 const md=m=>{if(!mods.has(m))mods.set(m,{atk:1,zz:0});return mods.get(m)};
-function show(){if(!P||!E)return;$('#en').textContent=B(E).n;$('#el').textContent='Lv'+E.lvl;bar($('#eh'),E);
+function show(){if(!P||!E)return;dexSee(E.id);$('#en').textContent=B(E).n;if(bWild&&dexHas(E.id))$('#en').insertAdjacentHTML('beforeend','<i class="dot" title="già presa"></i>');$('#el').textContent='Lv'+E.lvl;bar($('#eh'),E);
  $('#pn').textContent=B(P).n;$('#pl').textContent='Lv'+P.lvl;bar($('#ph'),P);$('#phn').textContent=`${P.hp}/${maxhp(P)}`}
 function hit(m){sfx('hit');const el=m===E?$('#ecv'):$('#pcv');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
 async function act(u,t,mv){
@@ -810,7 +927,7 @@ async function pickMon(cur,forced){panel('Chi mandi?',forced?'':'B: indietro');
   if(m===cur){await say('È già in campo!');tb.hidden=true;continue}
   pt.hidden=true;return m}}
 async function flash(){const f=$('#fl');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');await sleep(800)}
-async function battle(foes,trainer,inc){
+async function battle(foes,trainer,inc){bWild=!trainer;
  busy=true;sfx('enc');mode='battle';mods.clear();await flash();
  let ei=0,result,gain=0,lastAct=0,xpT=[];E=foes[0];P=st.party.find(m=>m.hp>0);const seen=new Set([P]);if(trainer){st.fight={n:trainer.n};save()}
  drawMon($('#ecv'),E.id);drawMon($('#pcv'),P.id);$('#bt').hidden=false;show();
@@ -835,7 +952,7 @@ async function battle(foes,trainer,inc){
     if(st.party.length<6){st.party.push(E);await say(`Preso! ${B(E).n} entra nella squadra di ${me().n}! (+1 schei)`)}
     else if(boxFree()){E.hp=maxhp(E);box().push(E);ctiQ.push(E.id);await say(`Preso! (+1 schei) La squadra è piena: chiami il camioncino del CTI, che porta ${B(E).n} al tuo allevamento.`)}
     else await noRoom(E);
-    st.caught=(st.caught||0)+1;st.schei=Math.round((st.schei+1)*100)/100;if(E.id==='scimpanze')st.chimp=true;if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;if(E.id==='alce')st.alceK=seasonKey();if(E.id==='pavone'){st.pavK=seasonKey();st.pav=null}
+    dexGet(E.id);st.caught=(st.caught||0)+1;st.schei=Math.round((st.schei+1)*100)/100;if(E.id==='scimpanze')st.chimp=true;if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;if(E.id==='alce')st.alceK=seasonKey();if(E.id==='pavone'){st.pavK=seasonKey();st.pav=null}
      await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
     result='caught';break}
    if(ch>=0){sfx('fail');await say(`${B(E).n} si mangia la sopressa e non si fa prendere!`)}await foeTurn();
@@ -1013,6 +1130,7 @@ async function partyMenu(){busy=true;let sel=0;
  while(true){panel(`MENU di ${me().n}`,`${eur(st.schei)} SCHEI  SOPRESSA ${st.sop}`);
   const L=[mitem('SQUADRA',`${st.party.length} bestie su 6`,st.party[0]&&st.party[0].id),
    mitem('ALLEVAMENTO',st.houses.length?`${box().length} bestie, posto per ${boxCap()}`:'serve una casa',box()[0]&&box()[0].id),
+   mitem('BESTIARIO',`${DEXL().filter(id=>dexSync().got[id]).length} prese su ${DEXL().length}`),
    mitem('MAPPA',`esplorata al ${Math.round(fogArr?fogArr.filter(v=>v==='1').length/fogArr.length*100:0)}%`),
    mitem('MEDAGLIE',`${Object.keys(st.medals||{}).length} medaglie`),
    mitem('STAGIONE E PUNTI',`${score()} punti`),
@@ -1022,11 +1140,12 @@ async function partyMenu(){busy=true;let sel=0;
   if(i<0)break;sel=i;
   if(i===0){await squadMenu();continue}
   if(i===1){await boxView();continue}
-  if(i===2){pt.hidden=true;return showMap()}
-  if(i===3){pt.hidden=true;await medalBook();busy=true;continue}
-  if(i===4){pt.hidden=true;await seasonScreen();busy=true;continue}
-  if(i===5){await bagMenu();continue}
-  if(i===6){pt.hidden=true;save();return selectFriend()}}
+  if(i===2){pt.hidden=true;await dexBook();busy=true;continue}
+  if(i===3){pt.hidden=true;return showMap()}
+  if(i===4){pt.hidden=true;await medalBook();busy=true;continue}
+  if(i===5){pt.hidden=true;await seasonScreen();busy=true;continue}
+  if(i===6){await bagMenu();continue}
+  if(i===7){pt.hidden=true;save();return selectFriend()}}
  pt.hidden=true;held.clear();busy=false}
 function scheda(m){const b=B(m),tier={leg:'LEGGENDARIA',ultra:'ULTRA RARA',raro:'RARA'}[tierOf(m.id)];
  return [`${b.n}, livello ${m.lvl}. Tipo ${TYPES[b.t]}${tier?`, bestia ${tier}`:''}.`,`Salute ${m.hp}/${maxhp(m)}. Esperienza ${m.xp||0}/${m.lvl*10}.`,`Attacco ${S(m,'atk')}, difesa ${S(m,'def')}, velocità ${S(m,'spd')}.`,`Mosse: ${b.moves.map(x=>x.n).join(', ')}.`]}
@@ -2158,7 +2277,7 @@ async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Le 
  if(r.in_squadra){st.party.push(E);await say(`Preso! ${B(E).n} entra nella squadra di ${me().n}! (+1 schei)`)}
   else if(boxFree()){E.hp=maxhp(E);box().push(E);ctiQ.push(E.id);await say(`Preso! (+1 schei) La squadra è piena: chiami il camioncino del CTI, che porta ${B(E).n} al tuo allevamento.`)}
   else await noRoom(E);
- st.caught=(st.caught||0)+1;if(E.id==='scimpanze')st.chimp=true;
+ dexGet(E.id);st.caught=(st.caught||0)+1;if(E.id==='scimpanze')st.chimp=true;
  if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
  save();return 'caught'}
 // ===== altri tosat in mappa (Supabase Realtime, canale privato 'mappa') =====
