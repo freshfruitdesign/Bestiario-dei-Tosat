@@ -1171,7 +1171,22 @@ const rows=()=>MAPS[st.map];
 // mais tagliato col trattore: lo vedono tutti (CUTX = tagli degli altri) e ricresce dopo 10 minuti
 const MAIS_MS=600000,CUTX={};
 const tileAt=(x,y)=>{const t=(rows()[y]||'')[x]||'#';if(st.map==='world'){const k=x+','+y,c=st.cut&&st.cut[k],now=Date.now();if(c){if(c.t==='c'){if(now-(c.at||0)<MAIS_MS)return 's'}else if(now-c.at<600000)return 'g'}if(t==='C'&&CUTX[k]&&now-CUTX[k]<MAIS_MS)return 's'}return t};
-const held=new Set();let moving=null;
+const held=new Set();let moving=null,hDir=null,turnW=0;
+// bestia che ti segue: st.party[i].seg=true. FOL = dove sta adesso (non si salva: si rimette dietro al giocatore)
+let FOL=null;
+const folMon=()=>!st.ride&&st.party.find(m=>m.seg&&m.hp>0);
+function folStep(){if(!folMon()){FOL=null;return}
+ if(!FOL||FOL.map!==st.map||Math.abs(FOL.x-st.x)+Math.abs(FOL.y-st.y)>1)FOL={x:st.x,y:st.y,map:st.map,dir:'left'};
+ FOL.fx=FOL.x;FOL.fy=FOL.y;FOL.x=st.x;FOL.y=st.y;if(FOL.x!==FOL.fx)FOL.dir=FOL.x>FOL.fx?'right':'left'}
+const folHere=()=>{const m=folMon();return m&&FOL&&FOL.map===st.map&&!(FOL.x===st.x&&FOL.y===st.y)?m:null};
+function drawFol(time,cx,cy,front){const m=folMon();if(!m||!FOL||FOL.map!==st.map)return;
+ const f=moving?moving.t:1,x=(FOL.fx??FOL.x)+(FOL.x-(FOL.fx??FOL.x))*f,y=(FOL.fy??FOL.y)+(FOL.y-(FOL.fy??FOL.y))*f;
+ const py=moving?moving.fy+(moving.ty-moving.fy)*moving.t:st.y;if((y>py)!==front)return;
+ const px=moving?moving.fx+(moving.tx-moving.fx)*moving.t:st.x;if(Math.abs(x-px)<.3&&Math.abs(y-py)<.3)return;
+ const sx=Math.round(x*16-cx),sy=Math.round(y*16-cy)+(moving?Math.round(Math.sin(moving.t*Math.PI)*-1):(Math.floor(time/500)%2));
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+3,Math.round(y*16-cy)+14,10,2);
+ if(FOL.dir==='right'){ctx.save();ctx.translate(sx+16,sy);ctx.scale(-1,1);ctx.drawImage(monImg(m.id),0,0,16,16);ctx.restore()}else ctx.drawImage(monImg(m.id),sx,sy,16,16)}
+const FOLFRASI=[n=>`${n} ti guarda tutta contenta.`,n=>`${n} annusa l'aria: sa de OMBRA.`,n=>`${n} vorrebbe una fetta di SOPRESSA.`,n=>`${n} ti segue fedele, ciò.`,n=>`${n} fa finta di niente, ma è contenta di stare con te.`,n=>`${n} sbadiglia. È stata una giornata lunga.`];
 const homeT=()=>TOWNS[st.home??0];
 let SL=null,SLH=null;
 function slots(){if(SLH===st.home&&SL)return SL;const H=homeT(),W=MAPS.world;
@@ -1208,12 +1223,16 @@ function showLoc(z){const el=$('#loc');el.textContent=z;el.hidden=false;clearTim
 function update(dt){
  if(mode!=='map'||busy||menu||waitRes||!st.who)return;
  sober();
- if(!moving){let d=[...held].pop();if(!d)return;const dk=drunk();if(dk>0&&Math.random()<Math.min(.55,dk*.15))d=any(Object.keys(DV));st.dir=d;const [dx,dy]=DV[d],nx=st.x+dx,ny=st.y+dy,t=tileAt(nx,ny);
+ if(!moving){let d=[...held].pop();if(!d){hDir=null;turnW=0;return}
+  // tocco corto in una direzione nuova: ti giri e basta. Se tieni premuto, dopo un attimo cammini
+  if(!hDir&&d!==st.dir){hDir=d;st.dir=d;turnW=.14;return}
+  hDir=d;if(turnW>0){turnW-=dt;return}
+  const dk=drunk();if(dk>0&&Math.random()<Math.min(.55,dk*.15))d=any(Object.keys(DV));st.dir=d;const [dx,dy]=DV[d],nx=st.x+dx,ny=st.y+dy,t=tileAt(nx,ny);
   if(ENC.includes(t)&&!st.party.length&&!ENC.includes(tileAt(st.x,st.y))){talk(['NONNO: "Ferma lì! Senza una bestia nei campi non ci vai."',`"Vieni nel mio cortile, qui a ${homeT().s}."`]);return}
   const free=!npcs().some(n=>n.x===nx&&n.y===ny);
   if(free&&t==='j'&&!canGo(t)){showLoc('Qui si passa solo saltando in MOUNTAIN BIKE');return}
-  if(free&&canGo(t)){moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};if(t==='j'&&tileAt(st.x,st.y)!=='j')sfx('jump')}
-  else if(free&&st.ride==='barchin'&&WALK.includes(t)){st.ride=null;moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};showLoc('Scendi dal BARCHIN')}}
+  if(free&&canGo(t)){folStep();moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};if(t==='j'&&tileAt(st.x,st.y)!=='j')sfx('jump')}
+  else if(free&&st.ride==='barchin'&&WALK.includes(t)){st.ride=null;FOL=null;moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};showLoc('Scendi dal BARCHIN')}}
  else{moving.t+=dt*SPEED[st.ride||'piedi'];if(moving.t>=1){st.x=moving.tx;st.y=moving.ty;moving=null;arrive()}}
 }
 async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.ride==='trattore'&&raw==='C')maisCut(st.x,st.y);save();const t=tileAt(st.x,st.y);
@@ -1276,6 +1295,7 @@ async function rival(i){const f=rivals()[i],s=slots()[i];
  if(c===0){const l=Math.max(s.l,st.party[0].lvl)+1;await vsIntro(f);await battle(f.team.map((id,j)=>mk(id,l-1+j)),{n:f.n,intro:`${f.n} vuole la rivincita!`})}}
 async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(x,y);
  const n=npcs().find(n=>n.x===x&&n.y===y);
+ {const fm=folHere();if(fm&&!n&&FOL.x===x&&FOL.y===y){const nm=B(fm).n;return talk([any(FOLFRASI)(nm)])}}
  {const o=othAt(x,y);if(o&&!n)return tosatMenu(o)}
  const pl=plotAt(x,y);if(pl)return farm(pl);
  if(st.map==='world'&&t==='G'){const tw=townAt(x,y);return house(tw)}
@@ -1342,9 +1362,12 @@ async function squadMenu(){
  while(true){panel(`SQUADRA ${st.party.length}/6`,'A: scegli  B: indietro');
   const i=await choose(st.party.map(row),{el:$('#ptl'),back:true});if(i<0)return;
   const m=st.party[i];
-  const c=await choose(i?['Scheda','Mettila per prima','Niente']:['Scheda','Niente'],{prompt:`${B(m).n} Lv${m.lvl}. Cosa fai?`});tb.hidden=true;
-  if(c===0)await sayAll(scheda(m));
-  else if(c===1&&i){st.party.splice(i,1);st.party.unshift(m);save();await sayAll([`${B(m).n} ora è la prima della squadra: scende in campo per prima.`])}}}
+  const ops=['Scheda',...(i?['Mettila per prima']:[]),m.seg?'Non seguirmi più':'Fatti seguire','Niente'];
+  const c=ops[await choose(ops,{prompt:`${B(m).n} Lv${m.lvl}. Cosa fai?`})];tb.hidden=true;
+  if(c==='Scheda')await sayAll(scheda(m));
+  else if(c==='Mettila per prima'){st.party.splice(i,1);st.party.unshift(m);save();await sayAll([`${B(m).n} ora è la prima della squadra: scende in campo per prima.`])}
+  else if(c==='Fatti seguire'){st.party.forEach(o=>delete o.seg);(st.box||[]).forEach(o=>o&&delete o.seg);m.seg=true;FOL=null;save();await sayAll([`${B(m).n} adesso ti viene dietro dappertutto.`,...(m.hp>0?[]:['Però è KO: ti seguirà quando si sarà ripresa.']),'Quando vai in bici, in trattore o in barchin ti aspetta nella cesta.'])}
+  else if(c==='Non seguirmi più'){delete m.seg;FOL=null;save();await sayAll([`${B(m).n} torna nello zaino.`])}}}
 async function boxView(){
  if(!st.houses.length){await sayAll(['Non hai ancora un ALLEVAMENTO.',...(box().length?[`Intanto ${box().length===1?'una bestia aspetta':`${box().length} bestie aspettano`} nel cortile del nonno.`]:[]),'Compra una CASA (300 schei): le bestie che prendi quando la squadra è piena le porta lì il camioncino del CTI.']);return}
  if(!box().length){await sayAll([`L'allevamento è vuoto. C'è posto per ${boxCap()} bestie.`,'Quando la squadra è piena, le bestie nuove ci arrivano da sole.']);return}
@@ -1427,10 +1450,12 @@ function draw(time){
  if(st.who)drawOthers(time,cx,cy);
  if(!st.who)return;
  const fr=moving?(Math.floor(moving.t*2)+st.x+st.y)%2:0,sx=Math.round(px-cx),sy=Math.round(py-cy);
+ drawFol(time,cx,cy,false);
  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+3,sy+14,10,2);
  if(st.ride==='bici'){const jy=moving&&(tileAt(moving.tx,moving.ty)==='j'||tileAt(moving.fx,moving.fy)==='j')?-Math.round(Math.sin(moving.t*Math.PI)*8):0;ctx.drawImage(vehicle('bici',st.dir,0),sx,sy+1+jy);ctx.drawImage(person(me(),st.dir,0),sx,sy-4+jy)}
  else if(st.ride){const vd=st.dir==='right'?'right':'left';ctx.drawImage(vehicle(st.ride,vd,fr),sx,sy+(st.ride==='barchin'?Math.floor(time/500)%2:0))}
  else{ctx.drawImage(person(me(),st.dir,fr),sx,sy);if(st.belt){ctx.fillStyle='#facc15';ctx.fillRect(sx+4,sy+11,8,1);if(st.dir!=='up'){ctx.fillStyle='#dc2626';ctx.fillRect(sx+7,sy+11,2,1)}}}
+ drawFol(time,cx,cy,true);
  if(st.map==='grotta'){const g=ctx.createRadialGradient(sx+8,sy+8,18,sx+8,sy+8,78);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.88)');ctx.fillStyle=g;ctx.fillRect(0,0,160,144)}
  const onW=!st.ride&&tileAt(st.x,st.y)==='w'&&(!moving||moving.t>.5)||moving&&moving.t>.5&&tileAt(moving.tx,moving.ty)==='w';
  if(onW)ctx.drawImage(T.w,0,10,16,6,sx,sy+10,16,6);
