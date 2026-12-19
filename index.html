@@ -1873,13 +1873,20 @@ function waterWild(lead){const u=Math.random();
  if(u<.006)return mk(any(ULTRA.fiume),Math.max(18,lead+4));
  if(u<.036)return mk(any(RARE.fiume),Math.max(12,lead+2));
  return mk(any(WATER),Math.max(2,rnd(lead-3,lead)))}
+// con la canna abboccano solo pesci e bestie d'acqua (stessa lista della zona 'pesca' sul server)
+const FISHW=['trota','trota','trota','bisata','bisata','granchio','granchioblu','cozza'],FISHR=['piranha','rombo','pagliaccio','polpo','calamaro','seppia'],FISHU=['luccio','luccio','squalo'];
+function fishWild(lead){const u=Math.random();
+ if(u<.002)return mk('balena',Math.max(25,lead+6));
+ if(u<.006)return mk(any(FISHU),Math.max(18,lead+4));
+ if(u<.036)return mk(any(FISHR),Math.max(12,lead+2));
+ return mk(any(FISHW),Math.max(2,rnd(lead-3,lead)))}
 async function pesca(){const [x,y]=facing();
  if(st.ride!=='barchin'&&tileAt(x,y)!=='~')return talk(['Per pescare girati verso l\'acqua.']);
  busy=true;await say('Lanci la lenza...');await sleep(900);await say('...');
  const r=Math.random(),riv=whichRiver(x,y);
  if(r<.3)return talk(['Niente. Abboccano solo le zanzare.']);
- if(r<.4&&st.party.some(m=>m.hp>0)&&ONLINE()){tb.hidden=true;return wildOnline('fiume')}
- if(r<.4&&st.party.some(m=>m.hp>0)){tb.hidden=true;const lead=Math.max(...st.party.map(m=>m.lvl));return battle([waterWild(lead)])}
+ if(r<.7&&st.party.some(m=>m.hp>0)&&ONLINE()){await say('Ha abboccato qualcosa di vivo! Tira!');tb.hidden=true;return wildOnline('pesca')}
+ if(r<.7&&st.party.some(m=>m.hp>0)){await say('Ha abboccato qualcosa di vivo! Tira!');tb.hidden=true;const lead=Math.max(...st.party.map(m=>m.lvl));return battle([fishWild(lead)])}
  const f=any(FISH[riv]);st.fish[f[0]]=(st.fish[f[0]]||0)+1;save();
  return talk([`Hai pescato: ${f[0]}!`,f[2]||(f[1]>=18?'Bel pezzo! Al bar te lo pagano bene.':'Lo vendi a qualsiasi BAR SPORT.')])}
 const GAME={fiume:[['GERMANO REALE',15],['GERMANO REALE',15],['ALZAVOLA',18]],pianura:[['FAGIANO',20],['FAGIANO',20],['STARNA',18]],vigne:[['FAGIANO',20],['STARNA',18]],monte:[['BECCACCIA',30],['FAGIANO',20]],montello:[['BECCACCIA',30],['FAGIANO',20]]};
