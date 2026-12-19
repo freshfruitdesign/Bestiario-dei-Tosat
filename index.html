@@ -1383,6 +1383,13 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMov
 const eur=v=>(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:Number.isInteger(Math.round(v*100)/100)?0:2,maximumFractionDigits:2});
 const CROPS={mais:{n:'MAIS',cost:5,min:2,sell:15},radicchio:{n:'RADICCHIO',cost:12,min:6,sell:40},uva:{n:'UVA DA PROSECCO',cost:30,min:20,sell:110}};
 const HOUSE_PRICE=300;
+// squadra del campione del bar: da 3 a 6 bestie, a volte con una rara (l'ultima, la più forte).
+// Resta uguale per tutto il mese in quel bar, così chi riprova trova la stessa squadra.
+function barTeam(tw,z,lv){let h=0;for(const c of seasonKey()+':'+tw.i)h=(h*31+c.charCodeAt(0))>>>0;h=(h^h>>>16)>>>0;h=Math.imul(h,0x45d9f3b)>>>0;h=(h^h>>>16)>>>0;let s=h%2147483646+1;const r=()=>(s=s*16807%2147483647)/2147483647;for(let k=0;k<5;k++)r();
+ const n=3+Math.floor(r()*4),pool=POOLS[z]||POOLS.pianura,rl=RARE[z]||RARE.pianura,T=[];
+ for(let j=0;j<n;j++)T.push(mk(pool[Math.floor(r()*pool.length)],lv-1+Math.round(j*2/Math.max(1,n-1))));
+ if(r()<.5)T[n-1]=mk(rl[Math.floor(r()*rl.length)],lv+1);
+ return T}
 const BOSSN=['EL MORO','EL BISONTE','LA SIORA PINA','EL TOSO','EL PARON','EL VECIO','LA ROSINA','EL TORO'];
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const drunk=()=>Math.max(0,Math.floor(st.alc||0)-(st.toll||2));
@@ -1466,7 +1473,7 @@ async function barMenu(){busy=true;sober();const tw=townAt(st.x,st.y)||homeT(),w
   let r;
   if(how===0){if(!st.party.some(m=>m.hp>0))return talk(['L\'OSTE: "Le tue bestie sono a pezzi. Falle riposare prima."']);
    const lv=5+Math.round(Math.hypot(tw.x-homeT().x,tw.y-homeT().y)/18)+Object.keys(st.bars).length;
-   r=await battle([0,1,2].map(j=>mk(any(POOLS[z]),lv-1+j)),{n:name,intro:`${name}, campione del bar di ${tw.s}: "Qui comando io."`})}
+   r=await battle(barTeam(tw,z,lv),{n:name,intro:`${name}, campione del bar di ${tw.s}: "Qui comando io."`})}
   else r=await bevuta(name,tw);
   if(r==='win'){st.bars[tw.i]=1;const first=!(st.medals||{})[tw.i];st.medals=st.medals||{};st.medals[tw.i]=st.medals[tw.i]||seasonKey();save();await say(`Hai conquistato ${barTitle(tw)}!`);tb.hidden=true;await medalPopup(tw);await talk([first?`Nuova medaglia: ${medalName(tw)}. La trovi con START, alla voce Medaglie.`:`La ${medalName(tw)} ce l'avevi già. Adesso brilla un po' di più.`,`Bar conquistati: ${Object.keys(st.bars).length}. Alla sagra contano parecchio.`])}
   return}
