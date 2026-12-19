@@ -1443,13 +1443,13 @@ function gossip(){const r=rivals(),sl=slots(),i=rnd(0,3);return any([
  'Nella palude vicino al Muson hanno visto un COCCODRILLO.',
  'Nel bosco tra Rossano e Godego c\'è un ORSO. Sceso dal Trentino.',
  'Alla palestra di Fonte c\'è un portiere che non lo batte nessuno. Dicono.'])}
-async function fosso(tw){let best=null;const W=MAPS.world;
+let fossoT=0;async function fosso(tw){fossoT=Date.now();let best=null;const W=MAPS.world;
  for(let y=tw.y-18;y<=tw.y+18;y++)for(let x=tw.x-18;x<=tw.x+18;x++){const d=Math.abs(x-tw.x)+Math.abs(y-tw.y);if(W[y]&&'=e'.includes(W[y][x])&&d>=10&&!townAt(x,y)&&(!best||Math.random()<.08))best={x,y}}
  const lost=Math.floor(st.schei*.1*100)/100;st.schei-=lost;st.alc=0;if(best)Object.assign(st,{map:'world',x:best.x,y:best.y,dir:'down'});reveal(st.x,st.y,7);curZone='';save();
  busy=true;await flash();await talk(['...','Ti svegli in un fosso fuori paese. La testa martella.',lost?`Ti mancano ${eur(lost)} schei. Chissà dove sono finiti.`:'Almeno il portafoglio c\'è ancora.'])}
 async function barMenu(){busy=true;sober();const tw=townAt(st.x,st.y)||homeT(),won=st.bars[tw.i],hasCrop=Object.values(st.crops).some(v=>v)||Object.values(st.fish||{}).some(v=>v)||Object.values(st.game||{}).some(v=>v);
  const PRO=tw.s==='Valdobbiadene',DR={'Un\'ombra (2)':[2,1,''],...(PRO?{'Un prosecco (2,50)':[2.5,1,'Un prosecco di Valdobbiadene, con le bollicine che pizzicano il naso.']}:{'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.']}),'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']};
- const items=['Riposo bestie',...Object.keys(DR),'Sopressa x3 (10)','Allenamento',barGame(tw)==='briscola'?'Torneo di briscola (5)':'Torneo di scopa (5)',...(tw.bar==='BOCCIOFILA'?['Torneo di bocce']:[]),won?'Il bar è tuo':'Sfida il campione',...(hasCrop?['Vendi la roba']:[]),'Esci'];
+ const items=['Riposo bestie',...Object.keys(DR),'Sopressa x3 (10)','Allenamento',barGame(tw)==='briscola'?'Torneo di briscola (5)':'Torneo di scopa (5)',...(tw.bar==='BOCCIOFILA'?['Torneo di bocce']:[]),won?'Rivincita a bevute':'Sfida il campione',...(hasCrop?['Vendi la roba']:[]),'Esci'];
  const c=await choose(items,{cols:2,prompt:`${barTitle(tw)}. SCHEI: ${eur(st.schei)}`});const it=items[c];tb.hidden=true;
  if(DR[it]){const [cost,n,txt]=DR[it],om=!txt;
   if(st.schei<cost)return talk(['L\'OSTE: "Senza schei niente da bere."']);
@@ -1468,7 +1468,14 @@ async function barMenu(){busy=true;sober();const tw=townAt(st.x,st.y)||homeT(),w
  if(it==='Allenamento'){if(!st.party.some(m=>m.hp>0))return talk(['L\'OSTE: "Senza bestie in forma non si allena nessuno."']);
   const l=Math.max(2,st.party[0].lvl);
   await battle([mk(any(POOLS.pianura),l),mk(any(POOLS.pianura),l)],{n:'L\'OSTE',intro:'L\'OSTE: "Vediamo se le tue bestie valgono qualcosa."'});return}
- if(it==='Il bar è tuo'||it==='Sfida il campione'){if(won)return talk([`${barTitle(tw)}: è già tuo. Qui ti offrono da bere con rispetto.`]);
+ if(it==='Rivincita a bevute'){const name=BOSSN[tw.i%BOSSN.length];
+  const c=await choose(['Sì, a bevute','Lascia stare'],{prompt:`${barTitle(tw)} è già tuo. ${name}: "Rivincita? Solo per l'onore, il bar resta tuo."`});tb.hidden=true;
+  if(c!==0){held.clear();busy=false;return}
+  const t0=Date.now(),r=await bevuta(name,tw);
+  if(r==='win')await talk([`${name} si rialza a fatica: "Va ben, va ben... sei ancora tu il capo qui."`,'Il bar resta tuo, e stasera tutti parlano di te.']);
+  else if(fossoT<t0)await talk([`${name} se la ride: "Il bar è tuo, ma a bere comando ancora io!"`,'Tranquillo: il bar e la medaglia restano tuoi.']);
+  return}
+ if(it==='Sfida il campione'){
   const name=BOSSN[tw.i%BOSSN.length],z=POOLOF[zone(tw.x,tw.y+8)]||'pianura';
   busy=true;const how=await choose(['Con le bestie','A bevute','Lascia stare'],{prompt:`${name}, campione del bar di ${tw.s}: "Come vuoi perdere?"`});tb.hidden=true;
   if(how===2){held.clear();busy=false;return}
