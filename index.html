@@ -13,7 +13,7 @@
 .info .dot{display:inline-block;width:2.6cqw;height:2.6cqw;border-radius:50%;background:#dc2626;border:.5cqw solid #1d1a24;margin-left:1.4cqw;vertical-align:.2cqw;box-shadow:inset 0 -.9cqw 0 #f6f1df}
 </style></head><body>
 <title>Bestiario dei Tosat</title>
-<meta name="claude:search" content="Bestiario dei Tosat: gioco di ruolo tascabile in stile anni 90 da giocare sul telefono, ambientato nella pedemontana veneta tra Bassano, Valdobbiadene, Montebelluna e Castelfranco. Scegli quale amico sei e il tuo paese, catturi animali veri e rari, alleni la squadra al bar, giochi a scopa, bevi ombre, compri casa e coltivi il campo, peschi e cacci, giri in bici, trattore, Panda e barchin. Ha la forma di una console portatile arancione con croce direzionale e tasti A, B, SELECT e START, come i classici giochi di mostri per Game Boy.">
+<meta name="claude:search" content="Bestiario dei Tosat: gioco di ruolo tascabile in stile anni 90 da giocare sul telefono, ambientato nella pedemontana veneta tra Bassano, Valdobbiadene, Montebelluna e Castelfranco. Scegli quale amico sei e il tuo paese, catturi animali veri e rari, alleni la squadra al bar, giochi a scopa, entri nei bar e bevi ombre al bancone, compri casa, la arredi coi mobili e coltivi il campo, peschi e cacci, giri in bici, trattore, Panda e barchin. Ha la forma di una console portatile arancione con croce direzionale e tasti A, B, SELECT e START, come i classici giochi di mostri per Game Boy.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
@@ -525,6 +525,8 @@ function genWorld(){
  const sp=TN('Spineda');shopOnRoad(sp.x,sp.y-6,4,3,'max','DA MAX');
  for(const n of SALOON_TOWNS){const t=TN(n);for(const [mx,my] of [[t.x0+t.w+3,t.y],[t.x0-4,t.y],[t.x,t.y0+t.h+4],[t.x,t.y0-5],[t.x+12,t.y+10]]){const k=POIS.length;shopOnRoad(mx,my,6,3,'saloon','SALOON','Ş',{town:n});if(POIS.length>k)break}}
  const fn=TN('Fonte'),sz=TN('S. Zenone');shopOnRoad(Math.round((fn.x+sz.x)/2),Math.round((fn.y+sz.y)/2),5,3,'ali','ALÌ');
+ // i negozi di mobili, a Possagno e a San Vito
+ for(const n of ['Possagno','S. Vito']){const t=TN(n),k=POIS.length;for(const [mx,my] of [[t.x0+t.w+3,t.y],[t.x0-4,t.y],[t.x,t.y0+t.h+4],[t.x,t.y0-5],[t.x+10,t.y+8],[t.x-10,t.y+8]]){shopOnRoad(mx,my,5,3,'mobili','MOBILI','H',{town:n});if(POIS.length>k)break}}
  // la palestra di Fonte (calcetto): edificio a parte, col tetto verde e l'insegna
  {const k=POIS.length;for(const [mx,my] of [[fn.x0-4,fn.y],[fn.x0+fn.w+3,fn.y],[fn.x,fn.y0+fn.h+4],[fn.x,fn.y0-5]]){shopOnRoad(mx,my,5,3,'palestra','PALESTRA');if(POIS.length>k)break}}
  const fz=TN('Fanzolo');build(EMO.x0+2,EMO.y0,EMO.w-4,3,'V',4,'villa','VILLA EMO');
@@ -591,14 +593,39 @@ function genWorld(){
  return G}
 const GROTTA_MAP=['ɣɣɣɣɣɣɣɣɣɣɯɣɣɣɣ','ɣɣɣɣɣɣɣɣɣɤɤɤɣɣɣ','ɣɣɤɤɤɤʘɣɤɤɤʘɣɣɣ','ɣɤɤʘɤɤɤɤɤɤɤɤɤɣɣ','ɣɤɣɣɣɣɣɣɣɣɣɣɤɣɣ','ɣɤɤɤɣ~~~~ɣɤɤɤɣɣ','ɣɣɣɤɤ~~~~ɤɤɣɣɣɣ','ɣɣɣɣɤɤ~~ɤɤɣɣɣɣɣ','ɣɤɤɤɣɤɤɤɤʘɣɣɣɣɣ','ɣɤʘɤɤɤɣɣɤɤɤɤɤɣɣ','ɣɤɣɣɣɣɣɣɣɣɣʘɤɣɣ','ɣɤɤɤɤɤɤɤɤɤɤɤɤɣɣ','ɣɤʘɣɤɣɣɣɣɣɣɣɣɣɣ','ɣɣɤɤɤɤɤɤɤɤɤɣɣɣɣ','ɣɣɤʘɤɣɣɣʘɤɤɣɣɣɣ','ɣɣɤɤɤɤɣɣɤɤɤɣɣɣɣ','ɣɣɣɣɣɤɤɤɤɣɣɣɣɣɣ','ɣɣɣɣɣɣɣɤɣɣɣɣɣɣɣ','ɣɣɣɣɣɣɣɱɣɣɣɣɣɣɣ'];
 const MAPS={grotta:GROTTA_MAP,saloon:['ŴŴŴŴŴŴŴŴŴŴŴŴ','ŴƒƒƒƒƒŴ¥¥¥¥Ŵ','ŴßßßßßŴƒƒƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴŴŴŴŴmŴŴŴŴŴŴ'.slice(0,12)],world:genWorld(),home:['XXOXXXXOXX','XL___vv_pX','Xl_______X','X___tt___X','X___tt_M_X','X________X','XXXXmXXXXX']};
-const WALK='.w=FPDh_mQWgsdu:!oeyNƒĞøŝɤɱɯ',WALKX='',ENC='wWu:!oy';
+// interni: il bar del paese e le case comprate
+const barTw=()=>TOWNS[st.barT]||homeT();
+function barRows(){const g=barGame(barTw())==='briscola'?'β':'σ';return ['ȸȸɗɗɗɗȸȸȸɘȸȸ','ȸȹȹȹȹȹȸȸȹȹȹȸ','ȸɓɓɓɓɓȸȸʂʂʂȸ','ȸȹȹȹȹȹȹȹȹȹȹȸ',`ȸȹȹȹȹȹȹ${g}${g}ȹȹȸ`,`ȸȹȹȹȹȹȹ${g}${g}ȹȹȸ`,'ȸȹȹȹȹȹȹȹȹȹȹȸ','ȸȸȸȸȸmȸȸȸȸȸȸ']}
+// mobili: dove vanno in casa (x,y,tile) e quanto costano
+const MOBILI=[
+ {id:'cucina',n:'CUCINA',pr:90,c:[[6,1,'ƈ'],[7,1,'Ƈ'],[8,1,'Ƒ']],d:'Lavello, fornelli e frigo. La moka è compresa.'},
+ {id:'tv',n:'TELEVISORE',pr:80,c:[[4,1,'Ʋ'],[5,1,'ʋ']],d:'Col tubo catodico, pesa un quintale.'},
+ {id:'lettoauto',n:'LETTO A FORMA DI MACCHINA',pr:120,c:[[1,1,'Ł'],[1,2,'ł']],d:'Rosso fiammante, coi fari. Prende il posto del letto vecchio.'},
+ {id:'divano',n:'DIVANO',pr:60,c:[[4,3,'Ď'],[5,3,'ď']],d:'Blu, morbido, per il pisolino della domenica.'},
+ {id:'tavolo',n:'TAVOLO CON LE SEDIE',pr:40,c:[[1,4,'t'],[2,4,'t']],d:'Per le cene coi tosat.'},
+ {id:'pianta',n:'PIANTA',pr:10,c:[[1,5,'p']],d:'Un ficus. Da innaffiare, ogni tanto.'},
+ {id:'palma',n:'PALMA DA SALOTTO',pr:15,c:[[8,3,'ƥ']],d:'Alta fino al soffitto. Fa molto Jesolo.'},
+ {id:'cactus',n:'CACTUS',pr:8,c:[[2,1,'ƙ']],d:'Non lo devi innaffiare. Quasi mai.'},
+ {id:'quadro',n:'QUADRO DEL GRAPPA',pr:15,c:[[5,0,'Ŗ']],d:'Il Grappa al tramonto, coi colori a olio.'},
+ {id:'nonna',n:'RITRATTO DELLA NONNA',pr:20,c:[[3,0,'Ř']],d:'Ti guarda da qualsiasi punto della stanza.'},
+ {id:'sopquadro',n:'NATURA MORTA CON SOPRESSA',pr:25,c:[[8,0,'ř']],d:'Sopressa, pane e un\'ombra. Arte vera.'},
+ {id:'tappeto',n:'TAPPETO',pr:20,c:[[4,4,'ŕ'],[5,4,'ŕ']],d:'Rosso e giallo. Fa subito casa.'},
+ {id:'credenza',n:'CREDENZA DELLA NONNA',pr:35,c:[[8,2,'Ć']],d:'Coi piatti buoni che non si usano mai.'},
+ {id:'stufa',n:'STUFA A LEGNA',pr:70,c:[[8,5,'Ś']],d:'Scalda tutta la casa. E ci cuoci le castagne.'},
+ {id:'statua',n:'STATUA DI GESSO',pr:90,c:[[7,5,'Ģ']],d:'Copia di una statua del Canova. Solo a Possagno.',solo:'Possagno'}];
+const CASA_TXT={'Ʋ':'In TV c\'è la Domenica Sportiva. Si discute di un fuorigioco del 1998.','ʋ':'In TV c\'è la Domenica Sportiva. Si discute di un fuorigioco del 1998.',t:'Il tavolo con le sedie. Manca solo la polenta.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.','Ď':'Ti butti sul divano. Cinque minuti e ti alzi. Forse.','ď':'Ti butti sul divano. Cinque minuti e ti alzi. Forse.','Ƒ':'Nel frigo: due ombre, mezza sopressa e un vasetto di senape del 2019.','ƈ':'Il lavello. Ci sono ancora i piatti di ieri sera.','Ƈ':'Sul fornello la moka borbotta. Profumo di caffè.','ƥ':'La palma da salotto. Manca solo il mare.','ƙ':'Il cactus. Punge, ma ti vuole bene.','Ř':'Il ritratto della nonna. Ti chiede se hai mangiato.','ř':'Natura morta con sopressa. Ti viene fame.','Ć':'Nella credenza ci sono i piatti buoni. Guai a toccarli.','Ś':'La stufa scoppietta. Si sta da papa.','Ŗ':'Un quadro col Grappa al tramonto. Commovente.',p:'Un ficus. Sembra contento.','Ģ':'La statua di gesso ti guarda severa. Fa tanto signori.',X:'Il muro di casa. Ci starebbe bene un quadro.'};
+const arredi=i=>((st.arredi||{})[i])||[];
+function casaRows(){const R=['XXOXXXXOXX','XL_______X','Xl_______X','X________X','X________X','X________X','XXXXmXXXXX'].map(r=>[...r]);
+ for(const id of arredi(st.casaT)){const m=MOBILI.find(o=>o.id===id);if(m)for(const [x,y,ch] of m.c)R[y][x]=ch}return R.map(r=>r.join(''))}
+const WALK='.w=FPDh_mQWgsdu:!oeyNƒĞøŝɤɱɯȹŕ',WALKX='',ENC='wWu:!oy';
+Object.defineProperty(MAPS,'bar',{get:barRows});Object.defineProperty(MAPS,'casa',{get:casaRows});
 const FC=4,FW=Math.ceil(WW/FC),FH=Math.ceil(WH/FC);let fogArr=null;
 function fogInit(){if(!st.fog||st.fog.length!==FW*FH)st.fog='0'.repeat(FW*FH);fogArr=st.fog.split('');const H=TOWNS[st.home??0];reveal(H.x,H.y,9);if(st.map==='world')reveal(st.x,st.y,7)}
 function reveal(x,y,r){if(!fogArr)return;let ch=false;for(let cy=Math.max(0,Math.floor((y-r)/FC));cy<=Math.min(FH-1,Math.floor((y+r)/FC));cy++)for(let cx=Math.max(0,Math.floor((x-r)/FC));cx<=Math.min(FW-1,Math.floor((x+r)/FC));cx++){const k=cy*FW+cx;if(fogArr[k]!=='1'){fogArr[k]='1';ch=true}}if(ch)st.fog=fogArr.join('')}
 const seenAt=(x,y)=>fogArr&&fogArr[Math.floor(y/FC)*FW+Math.floor(x/FC)]==='1';
 const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const OPP={up:'down',down:'up',left:'right',right:'left'};
-const THING={k:'Un cactus. Nel deserto di Maser, ovviamente.','%':'Roccia vulcanica. Scotta ancora.','*':'Lava. Meglio stare alla larga.',b:'Un faggio enorme. Il bosco è fitto.',A:'Un castagno. A ottobre qui si fanno le caldarroste.',I:'Un cipresso. Dritto come un fuso.',E:'Un salice piangente sulla riva.',1:'Una robinia. Bei fiori, spine cattive.','^':'Un pendio ripido. Si sale solo dalla strada.',C:'Un campo di mais. Il contadino ti guarda male.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.',L:'Il tuo letto. Ancora caldo.',l:'Il tuo letto. Ancora caldo.',t:'Sul tavolo: caffè freddo e un biglietto con scritto "SVEGLIA!".',p:'Una pianta. La innaffia la mamma, ovviamente.',G:'Una casa. Dalla finestra si sente russare.',H:'Muri di casa. Niente di interessante.',J:'Il BAR SPORT. Si entra dalla porta.',f:'Un cortile con il recinto.',R:'Il Monte Grappa. Troppo ripido: si sale solo dal sentiero di Borso.','Ğ':'La GROTTA DEL GRAPPA. Dentro è buio pesto.','ɣ':'Roccia bagnata. Gocciola.','ʘ':'Una stalagmite. Ci ha messo mille anni a crescere così.','Ø':'L\'OSSARIO DEL GRAPPA. Qui riposano i soldati della Grande Guerra. Ci si toglie il cappello.','Ò':'Il sacello in cima all\'ossario. Silenzio.','Ƀ':'La BAITA del capo. Odore di polenta e fumo.',j:'Una rampa di sassi. In MOUNTAIN BIKE ci salti sopra.',V:'Villa Emo, del Palladio. Bella da far male.',K:'Le mura del castello di Castelfranco.',Z:'La Rocca di Asolo. Da lassù si vede mezza pianura.',U:'Il Tempio del Canova. Ci si sente piccoli piccoli.',Y:'Un filare di prosecco. Guai a chi tocca l\'uva.'};
+const THING={'ȸ':'Il muro del bar. C\'è appesa la sciarpa della squadra del paese.','ɗ':'Lo scaffale delle bottiglie: grappa, amaro, e un Fernet impolverato del 1987.','ɘ':'Sopresse e salami appesi a stagionare. Un profumo da svenire.',k:'Un cactus. Nel deserto di Maser, ovviamente.','%':'Roccia vulcanica. Scotta ancora.','*':'Lava. Meglio stare alla larga.',b:'Un faggio enorme. Il bosco è fitto.',A:'Un castagno. A ottobre qui si fanno le caldarroste.',I:'Un cipresso. Dritto come un fuso.',E:'Un salice piangente sulla riva.',1:'Una robinia. Bei fiori, spine cattive.','^':'Un pendio ripido. Si sale solo dalla strada.',C:'Un campo di mais. Il contadino ti guarda male.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.',L:'Il tuo letto. Ancora caldo.',l:'Il tuo letto. Ancora caldo.',t:'Sul tavolo: caffè freddo e un biglietto con scritto "SVEGLIA!".',p:'Una pianta. La innaffia la mamma, ovviamente.',G:'Una casa. Dalla finestra si sente russare.',H:'Muri di casa. Niente di interessante.',J:'Il BAR SPORT. Si entra dalla porta.',f:'Un cortile con il recinto.',R:'Il Monte Grappa. Troppo ripido: si sale solo dal sentiero di Borso.','Ğ':'La GROTTA DEL GRAPPA. Dentro è buio pesto.','ɣ':'Roccia bagnata. Gocciola.','ʘ':'Una stalagmite. Ci ha messo mille anni a crescere così.','Ø':'L\'OSSARIO DEL GRAPPA. Qui riposano i soldati della Grande Guerra. Ci si toglie il cappello.','Ò':'Il sacello in cima all\'ossario. Silenzio.','Ƀ':'La BAITA del capo. Odore di polenta e fumo.',j:'Una rampa di sassi. In MOUNTAIN BIKE ci salti sopra.',V:'Villa Emo, del Palladio. Bella da far male.',K:'Le mura del castello di Castelfranco.',Z:'La Rocca di Asolo. Da lassù si vede mezza pianura.',U:'Il Tempio del Canova. Ci si sente piccoli piccoli.',Y:'Un filare di prosecco. Guai a chi tocca l\'uva.'};
 const B=m=>MONS[m.id];
 // ===== il BESTIARIO =====
 const DEXO=['cane','bassotto','pastore','chihuahua','segugio','ciambella','gatto','gattonero','gattorosso','siamese','persiano','gattodietro','gallo','gallina','oca','maiale','asino','pecora','pantegana','piccione','nutria','cinghiale','volpe','fagiano','riccio','lepre','capriolo','tasso','airone','scoiattolo','gufo','picchio','corvo','camoscio','rana','zanzara','biscia','vipera','salamandra','lucertola','scorpione','dromedario','camaleonte','scimpanze','canguro','koala','giraffa','tigre','tartaruga','struzzo','komodo','coccodrillo','orso','gevaro','lupo','luccio','gufor','alpaca','pavone','alce'];
@@ -741,7 +768,7 @@ async function dexBook(){busy=true;const L=DEXL(),el=$('#bx'),d=dexSync();let se
 const maxhp=m=>B(m).hp+m.lvl*(B(m).scarso?.4:5);
 const S=(m,k)=>Math.round(B(m)[k]+m.lvl*(B(m).scarso?.1:1.6));
 const mk=(id,lvl)=>{const m={id,lvl,xp:0,hp:0};m.hp=maxhp(m);return m};
-const fresh=who=>({who,home:null,map:'home',party:[],sop:0,x:2,y:2,dir:'down',beaten:{},champ:false,mom:false,starter:null,schei:50,houses:[],plots:{},crops:{},alc:0,alcT:0,toll:2,tollxp:0,bars:{},caught:0,chimp:false,season:null,fog:'',rare:{},cut:{},fish:{},game:{},ride:null,tools:[],tb:{},pav:null,alceK:null,gestK:null,pavK:null,box:[]});
+const fresh=who=>({who,home:null,map:'home',party:[],sop:0,x:2,y:2,dir:'down',beaten:{},champ:false,mom:false,starter:null,schei:50,houses:[],plots:{},crops:{},alc:0,alcT:0,toll:2,tollxp:0,bars:{},caught:0,chimp:false,season:null,fog:'',rare:{},cut:{},fish:{},game:{},ride:null,tools:[],tb:{},pav:null,alceK:null,gestK:null,pavK:null,box:[],arredi:{}});
 const st=fresh(null);
 let ME=null;
 const me=()=>(ME&&ME.id===st.who?ME:null)||FRIENDS.find(f=>f.id===st.who)||FRIENDS[0];
@@ -908,6 +935,32 @@ tile('ß',p=>{p(0,0,16,16,'#7c4a21');p(0,4,16,10,'#92400e');p(0,4,16,2,'#b45309'
 tile('¥',p=>{p(0,0,16,16,'#7c4a21');p(2,0,12,15,'#b91c1c');p(3,1,10,3,'#facc15');p(3,5,10,5,'#f5f5f4');p(4,6,2,3,'#dc2626');p(7,6,2,3,'#7c3aed');p(10,6,2,3,'#16a34a');p(13,4,2,1,'#facc15');p(14,2,1,3,'#9ca3af');p(4,11,8,2,'#7f1d1d')});
 tile('σ',p=>{p(0,0,16,16,'#7c4a21');p(1,1,14,14,'#166534');p(2,2,12,12,'#15803d');p(4,4,3,5,'#fff');p(9,7,3,5,'#fff');p(5,5,1,1,'#dc2626')});
 tile('β',p=>{p(0,0,16,16,'#7c4a21');p(1,1,14,14,'#7f1d1d');p(2,2,12,12,'#991b1b');p(4,5,3,5,'#fff');p(9,4,3,5,'#fff');p(10,6,1,1,'#2563eb')});
+// interni del bar e mobili di casa
+const barFloor=p=>{for(let y=0;y<16;y+=4)for(let x=0;x<16;x+=4)p(x,y,4,4,((x+y)/4)%2?'#e7e5e4':'#57534e')};
+tile('ȹ',barFloor);
+tile('ȸ',p=>{p(0,0,16,16,'#fde68a');p(0,9,16,7,'#92400e');p(0,9,16,1,'#78350f');for(const x of [3,8,13])p(x,10,1,6,'#78350f');p(5,2,6,5,'#16a34a');p(6,3,4,3,'#f5f5f4');p(7,4,2,1,'#dc2626')});
+tile('ɗ',p=>{p(0,0,16,16,'#78350f');p(0,6,16,1,'#451a03');p(0,14,16,2,'#451a03');[[1,'#15803d'],[4,'#7f1d1d'],[7,'#facc15'],[10,'#1e3a8a'],[13,'#e5e7eb']].forEach(([x,c],i)=>{p(x,1+(i%2),2,5-(i%2),c);p(x,8+((i+1)%2),2,6-((i+1)%2),[ '#b91c1c','#fef3c7','#166534','#a16207','#9a3412'][i])})});
+tile('ɘ',p=>{p(0,0,16,16,'#fde68a');p(0,9,16,7,'#92400e');p(1,1,14,1,'#451a03');for(const x of [2,7,12]){p(x+1,2,1,2,'#451a03');p(x,4,3,7,'#9f1239');p(x,4,3,1,'#fef3c7');p(x+1,6,1,1,'#fda4af')}});
+tile('ɓ',p=>{p(0,0,16,16,'#57534e');p(0,3,16,13,'#7c2d12');p(0,3,16,3,'#e7e5e4');p(0,6,16,1,'#a8a29e');for(const x of [4,11])p(x,7,1,9,'#5c1d0a');p(0,15,16,1,'#451a03');p(6,0,2,3,'#a8a29e');p(5,0,4,1,'#d6d3d1')});
+tile('ʂ',p=>{p(0,0,16,16,'#57534e');p(0,3,16,13,'#e7e5e4');p(1,4,14,6,'#bae6fd');p(2,6,5,3,'#9f1239');p(3,7,1,1,'#fda4af');p(8,7,6,2,'#fbcfe8');p(9,7,1,1,'#fff');p(0,11,16,5,'#a8a29e');p(0,15,16,1,'#57534e')});
+tile('ŕ',p=>{floor(p);p(0,2,16,12,'#b91c1c');p(1,3,14,10,'#dc2626');p(3,5,10,6,'#fbbf24');p(5,7,6,2,'#b91c1c')});
+tile('Ŗ',p=>{p(0,0,16,16,'#e9d5b0');p(0,12,16,4,'#8a5a2b');p(0,12,16,1,'#6b4220');p(3,2,10,8,'#a16207');p(4,3,8,6,'#7dd3fc');p(4,6,8,3,'#4ade80');p(9,4,2,2,'#fde047')});
+tile('Ď',p=>{floor(p);p(1,4,15,11,'#1e3a8a');p(1,4,15,4,'#2563eb');p(1,4,3,11,'#1d4ed8');p(4,9,12,3,'#3b82f6')});
+tile('ď',p=>{floor(p);p(0,4,15,11,'#1e3a8a');p(0,4,15,4,'#2563eb');p(12,4,3,11,'#1d4ed8');p(0,9,12,3,'#3b82f6')});
+tile('Ƒ',p=>{floor(p);p(2,0,12,16,'#cbd5e1');p(3,1,10,14,'#f8fafc');p(3,6,10,1,'#94a3b8');p(11,2,1,3,'#64748b');p(11,8,1,4,'#64748b')});
+tile('Ł',p=>{floor(p);p(1,1,14,15,'#111827');p(2,2,12,14,'#dc2626');p(3,2,3,2,'#fde047');p(10,2,3,2,'#fde047');p(3,6,10,6,'#f8fafc');p(3,6,10,2,'#e2e8f0');p(0,4,1,4,'#111827');p(15,4,1,4,'#111827')});
+tile('ł',p=>{floor(p);p(1,0,14,15,'#111827');p(2,0,12,14,'#dc2626');p(3,0,10,6,'#3b82f6');p(3,6,10,1,'#1d4ed8');p(3,11,3,2,'#991b1b');p(10,11,3,2,'#991b1b');p(0,8,1,4,'#111827');p(15,8,1,4,'#111827')});
+tile('Ʋ',p=>{floor(p);p(2,11,14,5,'#6b4220');p(2,11,14,1,'#8a5a2b');p(1,0,15,11,'#1f2937');p(3,2,13,8,'#7dd3fc');p(4,3,4,1,'#fff');p(3,7,13,3,'#4ade80')});
+tile('ʋ',p=>{floor(p);p(0,11,14,5,'#6b4220');p(0,11,14,1,'#8a5a2b');p(0,0,15,11,'#1f2937');p(0,2,12,8,'#7dd3fc');p(0,7,12,3,'#4ade80');p(5,5,3,3,'#f8fafc');p(12,3,2,1,'#ef4444');p(12,5,2,1,'#9ca3af')});
+tile('ƈ',p=>{floor(p);p(0,3,16,13,'#f1f5f9');p(0,3,16,2,'#94a3b8');p(3,5,10,4,'#cbd5e1');p(7,1,2,4,'#64748b');p(0,10,16,1,'#cbd5e1');p(7,12,2,1,'#64748b')});
+tile('Ƈ',p=>{floor(p);p(0,3,16,13,'#f1f5f9');p(0,3,16,2,'#334155');p(2,4,4,1,'#111827');p(10,4,4,1,'#111827');p(9,0,5,4,'#78716c');p(11,0,1,1,'#e7e5e4');p(2,8,12,6,'#1f2937');p(3,9,10,4,'#475569')});
+tile('ƥ',p=>{floor(p);p(5,11,6,5,'#a16207');p(7,4,2,8,'#78350f');p(1,1,6,2,'#16a34a');p(9,1,6,2,'#16a34a');p(3,0,4,2,'#22c55e');p(9,3,5,2,'#15803d');p(2,3,5,2,'#15803d')});
+tile('ƙ',p=>{floor(p);p(5,12,6,4,'#c2410c');p(6,3,4,9,'#15803d');p(3,5,2,4,'#15803d');p(11,4,2,4,'#15803d');p(7,4,1,1,'#bbf7d0');p(7,2,2,1,'#f472b6')});
+tile('Ř',p=>{p(0,0,16,16,'#e9d5b0');p(0,12,16,4,'#8a5a2b');p(0,12,16,1,'#6b4220');p(3,1,10,10,'#a16207');p(4,2,8,8,'#d6d3d1');p(6,3,4,5,'#f0c08f');p(6,3,4,2,'#9ca3af');p(5,8,6,2,'#1f2937')});
+tile('ř',p=>{p(0,0,16,16,'#e9d5b0');p(0,12,16,4,'#8a5a2b');p(0,12,16,1,'#6b4220');p(2,2,12,8,'#a16207');p(3,3,10,6,'#fef3c7');p(4,5,5,3,'#9f1239');p(5,6,1,1,'#fda4af');p(10,4,2,4,'#7f1d1d');p(9,7,4,1,'#d97706')});
+tile('Ć',p=>{floor(p);p(1,3,14,13,'#78350f');p(2,4,12,5,'#a16207');p(2,10,12,5,'#a16207');p(4,1,3,3,'#f8fafc');p(10,2,2,2,'#2563eb')});
+tile('Ś',p=>{floor(p);p(3,4,10,12,'#292524');p(4,6,8,5,'#44403c');p(5,7,6,3,'#f97316');p(6,8,4,1,'#fde047');p(10,0,2,5,'#57534e')});
+tile('Ģ',p=>{floor(p);p(5,12,6,4,'#a8a29e');p(6,3,4,9,'#f5f5f4');p(7,1,2,2,'#f5f5f4');p(5,5,1,4,'#e7e5e4');p(10,5,1,4,'#e7e5e4');p(7,4,1,1,'#a8a29e')});
 tile('Ş',p=>{p(0,0,16,16,'#a16207');for(const y of [3,7,11])p(0,y,16,1,'#713f12');p(0,0,1,16,'#713f12');p(15,0,1,16,'#713f12');p(4,4,3,3,'#fde68a');p(10,4,3,3,'#fde68a')});
 tile('roofS',p=>{p(0,0,16,16,'#78350f');p(0,0,16,3,'#451a03');p(0,13,16,3,'#a16207');p(2,5,12,6,'#fde68a');p(3,6,10,4,'#78350f')});
 tile('m',p=>{floor(p);p(2,3,12,10,'#b91c1c');p(3,4,10,8,'#dc2626')});
@@ -1128,7 +1181,7 @@ function slots(){if(SLH===st.home&&SL)return SL;const H=homeT(),W=MAPS.world;
    if(W[y]&&'=e'.includes(W[y][x])&&dd>=9&&dd<=18&&!townAt(x,y)&&(!best||dd<best.dd))best={x,y,dd}}
   return {x:best?best.x:t.x,y:best?best.y:t.y+7,l:[4,6,8,10][i],town:t}});
  SLH=st.home;return SL}
-const npcs=()=>{if(st.map==='grotta')return [];if(st.map==='home')return [{x:7,y:4,look:LOOK.mom,kind:'mom'}];if(st.map==='saloon')return SALNPC;const H=homeT(),r=rivals();
+const npcs=()=>{if(st.map==='grotta')return [];if(st.map==='home')return [{x:7,y:4,look:LOOK.mom,kind:'mom'}];if(st.map==='saloon')return SALNPC;if(st.map==='bar')return BARNPC;if(st.map==='casa')return [];const H=homeT(),r=rivals();
  const L=[{x:H.nonno.x,y:H.nonno.y,look:LOOK.nonno,kind:'nonno'},...slots().map((s,i)=>({x:s.x,y:s.y,look:r[i],kind:'rival',i}))];
  for(const b of BALORDI)if(Math.abs(b.x-st.x)<12&&Math.abs(b.y-st.y)<11)L.push(b);
  for(const o of trainers())if(Math.abs(o.x-st.x)<12&&Math.abs(o.y-st.y)<11)L.push(o);
@@ -1171,11 +1224,13 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const ra
   if(st.x===H.hd.x&&st.y===H.hd.y){Object.assign(st,{map:'home',x:4,y:5,dir:'up',ride:null});curZone='';save();return}
   st.y+=1;st.dir='down';return talk(['La porta è chiusa. Non è casa tua.'])}
  if(t==='m'&&st.map==='saloon')return exitSaloon();
+ if(t==='m'&&st.map==='bar')return exitBar();
+ if(t==='m'&&st.map==='casa')return exitCasa();
  if(t==='Ğ'&&st.map==='world')return enterGrotta();
  if((t==='ɱ'||t==='ɯ')&&st.map==='grotta')return exitGrotta(t==='ɯ');
  if(t==='m'){const H=homeT();Object.assign(st,{map:'world',x:H.hd.x,y:H.hd.y+1,dir:'down'});save();curZone=H.n;showLoc(H.n);return}
  if('DNh'.includes(t))sfx('door');
- if(t==='D')return barMenu();
+ if(t==='D')return enterBar(townAt(st.x,st.y)||homeT());
  if(t==='N'){const p=poiAt(st.x,st.y)||(townAt(st.x,st.y)&&{kind:townAt(st.x,st.y).size==='G'?'macello':'casa',tw:townAt(st.x,st.y)});if(p)return poiAction(p)}
  if(st.map==='world')pavStep();
  if(st.map==='world'&&st.ride!=='barchin'&&st.party.some(m=>m.hp>0)){const o=trainers().find(o=>!st.tb[o.id]&&((o.x===st.x&&Math.abs(o.y-st.y)<=3)||(o.y===st.y&&Math.abs(o.x-st.x)<=3)));if(o)return trainerFight(o,false)}
@@ -1224,9 +1279,11 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  {const o=othAt(x,y);if(o&&!n)return tosatMenu(o)}
  const pl=plotAt(x,y);if(pl)return farm(pl);
  if(st.map==='world'&&t==='G'){const tw=townAt(x,y);return house(tw)}
+ if(st.map==='bar'&&!n){if(t==='ɓ')return barMenu('oste');if(t==='ʂ')return barMenu('banco');if(t==='σ'||t==='β')return barMenu('tavolo')}
+ if(st.map==='casa'){const tw=TOWNS[st.casaT];if('LlŁł'.includes(t))return homeMenu(tw,'letto');if(t==='O')return homeMenu(tw,'alleva');if(CASA_TXT[t])return talk([CASA_TXT[t]])}
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
  if(st.hand&&!n&&st.map==='world'&&tool(st.hand)&&!'NDhq'.includes(t))return useTool(tool(st.hand));
- if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
+ if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='oste')return barMenu('oste');if(n.kind==='salumiere')return barMenu('banco');if(n.kind==='campione')return barMenu('campione');if(n.kind==='cliente')return talk([`UN CLIENTE: "${gossip()}"`]);if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
  if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[])])}
  if(t==='~')return talk([{brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'}[whichRiver(x,y)]]);
  if(t==='f'&&townAt(x,y)===homeT())return talk(['Il cortile del NONNO.']);
@@ -1246,7 +1303,7 @@ async function selectFriend(){busy=true;panel('CHI SEI?','');
  busy=false}
 async function showMap(){busy=true;const el=$('#mp'),c=$('#mpc'),g=c.getContext('2d'),W=MAPS.world;
  const COL={d:'#f2d48a',u:'#d8bc72',k:'#3f8f3a','%':'#4a3f3f','*':'#dc2626',':':'#6b6464','!':'#5f8f6a',o:'#4a8a3a',b:'#1e4d2b',A:'#22603a',I:'#1f5a2a',E:'#7fbf5a',1:'#3f8f3a',W:'#9fcf70','^':'#5c8a3a',C:'#c9cf7a','.':'#8bd45c',w:'#5fae45',T:'#2f7d3b',F:'#8bd45c',R:'#8a8f98','~':'#3c8ff0','=':'#ecd79e',Q:'#8a5a2b',Y:'#3f8f3a',K:'#b5452f',H:'#d8433a',J:'#3f6fb5',h:'#d8433a',D:'#3f6fb5',G:'#d8433a',S:'#ecd79e',f:'#d9c08a',Z:'#a8a29e',U:'#f5f5f4','Ş':'#a16207',j:'#a7adb6',q:'#facc15',e:'#cfe0a0',y:'#c8b48a',N:'#7c3aed',V:'#fafaf9'};
- const px=st.map==='world'?st.x:st.map==='grotta'?GROTTA.bot.x:homeT().hd.x,py=st.map==='world'?st.y:st.map==='grotta'?GROTTA.bot.y-8:homeT().hd.y;
+ const io=st.map==='bar'?{x:st.barX,y:st.barY}:st.map==='casa'?{x:st.casaX,y:st.casaY}:null,px=st.map==='world'?st.x:io&&io.x!=null?io.x:st.map==='grotta'?GROTTA.bot.x:homeT().hd.x,py=st.map==='world'?st.y:io&&io.y!=null?io.y:st.map==='grotta'?GROTTA.bot.y-8:homeT().hd.y;
  const render=full=>{const VW=full?WW:80,VH=full?WH:72,ox=full?0:Math.max(0,Math.min(WW-VW,px-VW/2)),oy=full?0:Math.max(0,Math.min(WH-VH,py-VH/2));
   c.width=VW*2;c.height=VH*2;for(let y=0;y<VH;y++)for(let x=0;x<VW;x++){const X=ox+x,Y=oy+y;g.fillStyle=seenAt(X,Y)?COL[W[Y][X]]||'#8bd45c':((X>>2)+(Y>>2))%2?'#2a2320':'#241e1b';g.fillRect(x*2,y*2,2,2)}
   const m=full?5:3;g.fillStyle='#fff';g.fillRect((px-ox)*2-m-1,(py-oy)*2-m-1,m*2+2,m*2+2);g.fillStyle='#ef4444';g.fillRect((px-ox)*2-m,(py-oy)*2-m,m*2,m*2);
@@ -1308,10 +1365,12 @@ async function noRoom(E){
 async function pushSquad(){if(!ONLINE())return true;try{await rpc('sistema_squadra',{p_animali:st.party.map(x=>x.sid)});return true}
  catch(e){await syncAll().catch(()=>{});await sayAll([`Il server non risponde (${e.message}). Riprova tra poco.`]);return false}}
 // la casa: riposo e allevamento
-async function homeMenu(tw){busy=true;
- while(true){const c=await choose(['Riposa','Allevamento','Esci'],{prompt:`Casa tua a ${tw.s}. Allevamento: ${box().length}/${boxCap()} bestie.`});tb.hidden=true;
-  if(c===0){healAll();box().forEach(m=>m.hp=maxhp(m));st.alc=0;save();await sayAll(['Ti fai un pisolino. Le bestie si riposano e ti passa la sbornia.']);busy=true;continue}
-  if(c!==1)break;
+async function homeMenu(tw,what){busy=true;
+ if(what==='letto'){const c=await choose(['Dormi','Lascia stare'],{prompt:`Il tuo letto, a ${tw.s}. Un pisolino?`});tb.hidden=true;
+  if(c===0){healAll();box().forEach(m=>m.hp=maxhp(m));st.alc=0;save();sfx('heal');await sayAll(['Ti fai un pisolino. Le bestie si riposano e ti passa la sbornia.'])}
+  tb.hidden=true;held.clear();busy=false;return}
+ await sayAll([`Dalla finestra vedi il cortile. Allevamento: ${box().length}/${boxCap()} bestie.`]);busy=true;
+ for(let una=1;una;una=0){
   while(true){const d=await choose(['Prendi una bestia','Lascia una bestia','Basta'],{prompt:`ALLEVAMENTO ${box().length}/${boxCap()}. Squadra ${st.party.length}/6.`});tb.hidden=true;
    if(d===0){if(!box().length){await sayAll(['L\'allevamento è vuoto.']);continue}
     panel(`ALLEVAMENTO ${box().length}/${boxCap()}`,'chi prendi?');const i=await choose(box().map(row),{el:$('#ptl'),back:true});if(i<0){pt.hidden=true;continue}
@@ -1330,7 +1389,7 @@ const cv=$('#cv'),ctx=cv.getContext('2d');
 function draw(time){
  const R=rows(),MW=R[0].length*16,MH=R.length*16;
  const f=moving?moving.t:0,px=((moving?moving.fx+(moving.tx-moving.fx)*f:st.x))*16,py=((moving?moving.fy+(moving.ty-moving.fy)*f:st.y))*16;
- const cx=Math.round(MW<=160?-(160-MW)/2:Math.max(0,Math.min(MW-160,px-72))),cy=Math.round(MH<=144?-(144-MH)/2:Math.max(0,Math.min(MH-144,py-64)));
+ const cx=Math.round(MW<=160?-(160-MW)/2:Math.max(0,Math.min(MW-160,px-72))),cy=Math.round(MH<=144?-(144-MH)/2:Math.max(0,Math.min(MH-144,py-64)));CAM=[cx,cy];
  ctx.fillStyle='#000';ctx.fillRect(0,0,160,144);
  const world=st.map==='world',wf=Math.floor(time/600)%2;
  for(let ty=Math.floor(cy/16);ty<=Math.floor(cy/16)+9;ty++)for(let tx=Math.floor(cx/16);tx<=Math.floor(cx/16)+10;tx++){
@@ -1354,6 +1413,8 @@ function draw(time){
    ctx.fillStyle='#f8fafc';ctx.fillRect(bx+6,by+1,68,14);ctx.fillStyle='#15803d';ctx.fillRect(bx+6,by+1,68,1);ctx.fillRect(bx+6,by+14,68,1);
    [...'PALESTRA'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(bx+9+i*8+x*2,by+3+y*2,2,2)})));
    const fx=bx+52,fy=by+36;ctx.fillStyle='#14110f';ctx.fillRect(fx+1,fy,6,8);ctx.fillRect(fx,fy+1,8,6);ctx.fillStyle='#fff';ctx.fillRect(fx+1,fy+1,6,6);ctx.fillStyle='#14110f';ctx.fillRect(fx+3,fy+3,2,2)}
+  if(st.map==='world')for(const q of POIS){if(q.kind!=='mobili')continue;const bx=(q.x-2)*16+15-cx,by=(q.y-2)*16+3-cy;if(bx<-60||bx>190||by<-20||by>160)continue;
+   ctx.fillStyle='#ecfccb';ctx.fillRect(bx-3,by-2,52,14);ctx.fillStyle='#3f6212';[...'MOBILI'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(bx+i*8+x*2,by+y*2,2,2)})))}
   if(st.map==='world')for(const q of POIS){if(q.kind!=='saloon')continue;const bx=(q.x-2)*16+5-cx,by=(q.y-2)*16+3-cy;if(bx<-60||bx>190||by<-20||by>160)continue;
    ctx.fillStyle='#fde68a';ctx.fillRect(bx-3,by-2,52,14);ctx.fillStyle='#78350f';[...'SALOON'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(bx+i*8+x*2,by+y*2,2,2)})))}
   if(st.who)drawFields(cx,cy);
@@ -1378,7 +1439,7 @@ function draw(time){
 }
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMove(dt);rtPoll();
- SND.music(!$('#sc').hidden?'bar':mode==='battle'?(E&&['ultra','leg'].includes(tierOf(E.id))?'legend':'battle'):!st.who?'citta':(()=>{if(st.map==='saloon')return 'bar';if(st.map==='grotta')return 'percorso';const tw=st.map==='home'?homeT():townAt(st.x,st.y);return tw?{G:'citta',M:'paese',P:'paese',F:'frazione'}[tw.size]:'percorso'})());const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map')draw(t);requestAnimationFrame(loop)}
+ SND.music(!$('#sc').hidden?'bar':mode==='battle'?(E&&['ultra','leg'].includes(tierOf(E.id))?'legend':'battle'):!st.who?'citta':(()=>{if(st.map==='saloon'||st.map==='bar')return 'bar';if(st.map==='grotta')return 'percorso';const tw=st.map==='home'?homeT():st.map==='casa'?TOWNS[st.casaT]:townAt(st.x,st.y);return tw?{G:'citta',M:'paese',P:'paese',F:'frazione'}[tw.size]:'percorso'})());const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map'){draw(t);if(POUR)drawPour(t)}requestAnimationFrame(loop)}
 
 
 // ===== vita di paese: schei, case, campi, bar, stagione =====
@@ -1447,13 +1508,16 @@ let fossoT=0;async function fosso(tw){fossoT=Date.now();let best=null;const W=MA
  for(let y=tw.y-18;y<=tw.y+18;y++)for(let x=tw.x-18;x<=tw.x+18;x++){const d=Math.abs(x-tw.x)+Math.abs(y-tw.y);if(W[y]&&'=e'.includes(W[y][x])&&d>=10&&!townAt(x,y)&&(!best||Math.random()<.08))best={x,y}}
  const lost=Math.floor(st.schei*.1*100)/100;st.schei-=lost;st.alc=0;if(best)Object.assign(st,{map:'world',x:best.x,y:best.y,dir:'down'});reveal(st.x,st.y,7);curZone='';save();
  busy=true;await flash();await talk(['...','Ti svegli in un fosso fuori paese. La testa martella.',lost?`Ti mancano ${eur(lost)} schei. Chissà dove sono finiti.`:'Almeno il portafoglio c\'è ancora.'])}
-async function barMenu(){busy=true;sober();const tw=townAt(st.x,st.y)||homeT(),won=st.bars[tw.i],hasCrop=Object.values(st.crops).some(v=>v)||Object.values(st.fish||{}).some(v=>v)||Object.values(st.game||{}).some(v=>v);
+async function barMenu(kind='oste'){busy=true;sober();const tw=st.map==='bar'?barTw():(townAt(st.x,st.y)||homeT()),won=st.bars[tw.i],hasCrop=Object.values(st.crops).some(v=>v)||Object.values(st.fish||{}).some(v=>v)||Object.values(st.game||{}).some(v=>v);
  const PRO=tw.s==='Valdobbiadene',DR={'Un\'ombra (2)':[2,1,''],...(PRO?{'Un prosecco (2,50)':[2.5,1,'Un prosecco di Valdobbiadene, con le bollicine che pizzicano il naso.']}:{'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.']}),'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']};
- const items=['Riposo bestie',...Object.keys(DR),'Sopressa x3 (10)','Allenamento',barGame(tw)==='briscola'?'Torneo di briscola (5)':'Torneo di scopa (5)',...(tw.bar==='BOCCIOFILA'?['Torneo di bocce']:[]),won?'Rivincita a bevute':'Sfida il campione',...(hasCrop?['Vendi la roba']:[]),'Esci'];
- const c=await choose(items,{cols:2,prompt:`${barTitle(tw)}. SCHEI: ${eur(st.schei)}`});const it=items[c];tb.hidden=true;
+ const TOR=barGame(tw)==='briscola'?'Torneo di briscola (5)':'Torneo di scopa (5)';
+ const items={oste:[...Object.keys(DR),'Riposo bestie','Allenamento',...(tw.bar==='BOCCIOFILA'?['Torneo di bocce']:[]),'Niente'],banco:['Sopressa x3 (10)',...(hasCrop?['Vendi la roba']:[]),'Niente'],tavolo:[TOR,'Niente'],campione:[won?'Rivincita a bevute':'Sfida il campione']}[kind];
+ const prompt={oste:`L'OSTE: "Cosa ti do?" SCHEI: ${eur(st.schei)}`,banco:`IL BANCO DEI SALUMI: "Sopressa fatta in casa, ciò." SCHEI: ${eur(st.schei)}`,tavolo:`IL TAVOLO DELLE CARTE. ${TOR.replace(' (5)','')}: 5 schei per entrare.`}[kind];
+ const c=kind==='campione'?0:await choose(items,{cols:2,prompt});const it=items[c];tb.hidden=true;
+ if(!it||it==='Niente'){held.clear();busy=false;return}
  if(DR[it]){const [cost,n,txt]=DR[it],om=!txt;
   if(st.schei<cost)return talk(['L\'OSTE: "Senza schei niente da bere."']);
-  st.schei=Math.round((st.schei-cost)*100)/100;st.alc=(st.alc||0)+n;if(!st.alcT)st.alcT=Date.now();st.tollxp=(st.tollxp||0)+n;
+  st.schei=Math.round((st.schei-cost)*100)/100;sfx('coin');if(st.map==='bar')await pour(it);st.alc=(st.alc||0)+n;if(!st.alcT)st.alcT=Date.now();st.tollxp=(st.tollxp||0)+n;
   const dk=drunk(),L=[...(txt?[txt]:[]),dk===0?(om?'Un\'ombra di rosso. Si sta bene.':'Si sta bene.'):dk===1?'Il bancone comincia a muoversi un pochino.':dk===2?'Il bar gira. Chiacchieri con uno sgabello.':'Canti "La Montanara" a squarciagola. L\'oste ti guarda storto.','Al bancone senti dire: "'+gossip()+'"'];
   if(st.tollxp>=st.toll*2&&st.toll<15){st.toll++;st.tollxp=0;L.push(`La tua resistenza all'ombra sale a ${st.toll}!`+(st.toll===10?' Sei il RE DEL BAR.':''))}
   if(st.alc>st.toll*2+2){await talk([...L,'Hai decisamente esagerato...']);return fosso(tw)}
@@ -1504,12 +1568,12 @@ async function bevuta(name,tw){busy=true;sober();const Lc=3+Math.round(Math.hypo
   if(his>Lc+1||(his>=Lc&&Math.random()<.5)){save();await talk([`${name} scivola giù dallo sgabello!`,'Tutto il bar applaude. Hai vinto la bevuta!']);return 'win'}
  }}
 async function house(tw){
- if(st.houses.includes(tw.i))return homeMenu(tw);
+ if(st.houses.includes(tw.i))return enterCasa(tw);
  busy=true;const c=await choose(['Sì, la compro','No'],{prompt:`CASA IN VENDITA a ${tw.s}, con un pezzo di campo davanti. ${HOUSE_PRICE} schei. Tu ne hai ${eur(st.schei)}.`});tb.hidden=true;
  if(c!==0){held.clear();busy=false;return}
  if(st.schei<HOUSE_PRICE)return talk(['Non hai abbastanza schei. Vinci qualche sfida o vendi il raccolto.']);
  st.schei-=HOUSE_PRICE;st.houses.push(tw.i);st.plots[tw.i]=tw.plots.map(()=>null);save();
- return talk([`Hai comprato casa a ${tw.s}!`,'Il campo è qui sotto. Mettiti davanti a un pezzo di terra e premi A per seminare.','Puoi anche dormire qui per riposare e far passare la sbornia.',`E adesso hai un ALLEVAMENTO: c'è posto per ${BOX_PER_HOUSE} bestie per ogni casa. Quando la squadra è piena, il camioncino del CTI ti porta qui le bestie nuove.`])}
+ return talk([`Hai comprato casa a ${tw.s}!`,'Il campo è qui sotto. Mettiti davanti a un pezzo di terra e premi A per seminare.','Premi A sulla porta per entrare. Dentro per adesso c\'è solo il letto: i mobili li vendono a POSSAGNO e a SAN VITO.','Nel letto dormi, riposi le bestie e ti passa la sbornia. Dalla finestra controlli l\'allevamento.',`E adesso hai un ALLEVAMENTO: c'è posto per ${BOX_PER_HOUSE} bestie per ogni casa. Quando la squadra è piena, il camioncino del CTI ti porta qui le bestie nuove.`])}
 async function farm({t,k}){const P=st.plots[t.i],p=P[k],s=stage(p);
  if(s===2){st.crops[p.c]=(st.crops[p.c]||0)+1;P[k]=null;save();return talk([`Raccogli ${CROPS[p.c].n}!`,'Lo vendi a qualsiasi BAR SPORT.'])}
  if(p){const left=Math.max(1,Math.ceil((p.at+CROPS[p.c].min*60000-Date.now())/60000));return talk([`Il raccolto di ${CROPS[p.c].n} sta crescendo. Pronto tra circa ${left} min.`])}
@@ -1546,6 +1610,7 @@ async function poiAction(p){
  if(p.kind==='max')return shop('DA MAX a Spineda',SHOP_ALI,'MAX');
  if(p.kind==='saloon')return enterSaloon(p);
  if(p.kind==='ali')return shopAli();
+ if(p.kind==='mobili')return shopMobili(p);
  if(p.kind==='palestra')return calcetto(TN('Fonte'));
  if(p.kind==='alfa')return shopTools('ALFA SERVIZI',SHOP_ALFA,'IL COMMESSO');
  if(p.kind==='conc')return shopTools('CONCESSIONARIO di Vallà',SHOP_CONC,'IL CONCESSIONARIO')}
@@ -1690,6 +1755,44 @@ const beltSVG=()=>`<svg viewBox="0 0 120 56"><path d="M0 18h120v20H0z" fill="#1d
 async function beltPopup(){busy=true;const el=$('#md');el.innerHTML=`<div class="mdbelt">${beltSVG()}</div><p><b>LA CINTURA DEL CAMPIONE DEL GRAPPA</b><br>Te la allacci in vita. Da adesso la porti sempre.</p>`;el.hidden=false;sfx('win');
  await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});el.hidden=true}
 
+// ===== dentro al bar e dentro casa =====
+const BARNPC=[{x:3,y:1,look:{id:'bost',hat:'#e7e5e4',shirt:'#f5f5f4',pants:'#1f2937',skin:'#e8b48a'},kind:'oste'},{x:9,y:1,look:{id:'bsal',hat:'#f8fafc',shirt:'#fecaca',pants:'#f8fafc',skin:'#f0c08f'},kind:'salumiere'},{x:9,y:5,look:{id:'bcam',hat:'#facc15',shirt:'#7c3aed',pants:'#1e3a8a',skin:'#d89a6a'},kind:'campione'},{x:2,y:5,look:{id:'bcli',hat:'#78350f',shirt:'#0e7490',pants:'#44403c',skin:'#f0c08f'},kind:'cliente'}];
+function enterBar(tw){Object.assign(st,{map:'bar',barT:tw.i,barX:st.x,barY:st.y,x:5,y:6,dir:'up',ride:null,hand:null});save();curZone='';showLoc(barTitle(tw));sfx('door')}
+function exitBar(){const tw=barTw();let x=st.barX,y=st.barY;if(x==null){const yy=tw.tpl.findIndex(r=>r.includes('D'));x=tw.x0+(yy<0?0:tw.tpl[yy].indexOf('D'));y=tw.y0+yy}
+ Object.assign(st,{map:'world',x,y:y+1,dir:'down'});save();curZone='';sfx('door')}
+function enterCasa(tw){busy=false;Object.assign(st,{map:'casa',casaT:tw.i,casaX:tw.gd.x,casaY:tw.gd.y,x:4,y:5,dir:'up',ride:null,hand:null});save();curZone='';showLoc(`CASA TUA a ${tw.s}`);sfx('door')}
+function exitCasa(){const tw=TOWNS[st.casaT]||homeT(),g=tw.gd||{x:st.casaX,y:st.casaY};Object.assign(st,{map:'world',x:g.x,y:g.y+1,dir:'down'});save();curZone='';sfx('door')}
+// il bicchiere: l'oste lo riempie, lo fa scivolare sul bancone, e tu lo butti giù
+let POUR=null,CAM=[0,0];
+const GLASS={ombra:['#7f1d1d','tajut'],birra:['#f59e0b','boccale'],prosecco:['#fde68a','flute'],spritz:['#f97316','calice'],americano:['#9f1239','tumbler'],whisky:['#b45309','tumbler'],grappa:['#f1f5f9','tajut'],latte:['#ffffff','boccale']};
+const glassOf=it=>{const k=it.toLowerCase();for(const g in GLASS)if(k.includes(g))return g;return 'ombra'};
+function pour(it){return new Promise(done=>{POUR={g:glassOf(it),t0:performance.now(),done};sfx('blip');setTimeout(()=>sfx('ok'),950);setTimeout(()=>sfx('heal'),1650)})}
+function drawGlass(x,yb,g,f,s){const [liq,kind]=GLASS[g],W={tajut:[5,6],boccale:[6,8],flute:[3,8],calice:[7,6],tumbler:[6,6]}[kind],gw=W[0],gh=W[1],stem=kind==='flute'||kind==='calice'?4:0,y=yb-(gh+1+stem)*s;
+ const P=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x+a*s),Math.round(y+b*s),Math.ceil(w*s),Math.ceil(h*s))};
+ if(stem){P(Math.floor(gw/2),gh+1,1,3,'#e2e8f0');P(Math.floor(gw/2)-1,gh+3,3,1,'#e2e8f0')}
+ P(-1,0,gw+2,gh+1,K);P(0,0,gw,gh,'#dbeafe');const lh=Math.round(gh*f);if(lh>0)P(0,gh-lh,gw,lh,liq);
+ if(kind==='boccale'){P(gw+1,2,2,4,K);P(gw+1,3,1,2,'#dbeafe');if(g==='birra'&&lh>1)P(0,gh-lh,gw,Math.min(2,lh),'#fff')}
+ if(g==='prosecco'&&lh>2){P(1,gh-2,1,1,'#fff');P(1,gh-5,1,1,'#fff')}if(g==='spritz'&&lh>2){P(gw-2,gh-lh-1,3,3,'#fb923c');P(gw-1,gh-lh,1,1,'#fde68a')}if(g==='americano'&&lh>2)P(1,gh-lh,2,1,'#fb923c');
+ P(0,0,1,gh,'rgba(255,255,255,.55)')}
+function drawPour(time){const t=time-POUR.t0,[cx,cy]=CAM,g=POUR.g,ox=3*16+2,yb=2*16+6,tx=Math.max(1,Math.min(5,st.x))*16+2;
+ if(t<900){const f=t/900;drawGlass(ox-cx,yb-cy,g,f,2);ctx.fillStyle='#e7e5e4';ctx.fillRect(ox+6-cx,yb-30-cy,2,14);
+  ctx.fillStyle=K;ctx.fillRect(ox+3-cx,yb-46-cy,8,16);ctx.fillStyle='#166534';ctx.fillRect(ox+4-cx,yb-45-cy,6,14);ctx.fillStyle='#fef3c7';ctx.fillRect(ox+5-cx,yb-40-cy,4,4);ctx.fillStyle='#166534';ctx.fillRect(ox+6-cx,yb-50-cy,2,5)}
+ else if(t<1500){const f=Math.min(1,(t-900)/500),x=ox+(tx-ox)*f;drawGlass(Math.round(x)-cx,yb-cy,g,1,2)}
+ else if(t<2700){const f=1-(t-1500)/1100,bx=st.x*16-2-cx,by=st.y*16+2-cy;drawGlass(bx,by,g,Math.max(0,f),3);
+  if(Math.floor(t/250)%2){const tx2=bx+28,ty2=by-30;ctx.fillStyle='#fff';ctx.fillRect(tx2-2,ty2-2,28,14);ctx.fillStyle=K;[...'GLU'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(tx2+i*8+x*2,ty2+y*2,2,2)})))}}
+ else{const d=POUR.done;POUR=null;d()}}
+// il negozio di mobili
+async function shopMobili(p){busy=true;st.arredi=st.arredi||{};const list=MOBILI.filter(m=>!m.solo||m.solo===p.town),who=p.town==='Possagno'?'IL MOBILIERE':'LA MOBILIERA';
+ while(true){panel(`MOBILI a ${p.town==='S. Vito'?'San Vito':p.town}`,`${eur(st.schei)} SCHEI`);
+  const ti=st.houses,items=list.map(m=>{const all=ti.length&&ti.every(i=>arredi(i).includes(m.id));const ch=m.c[0][2];return {off:all,html:`<img src="${T[ch].toDataURL()}" style="width:32px;height:32px;image-rendering:pixelated"><span><b>${m.n}</b><small>${all?'Ce l\'hai già in tutte le case.':m.pr+' schei.'} ${m.d}</small></span>`}});
+  const i=await choose(items,{el:$('#ptl'),back:true});pt.hidden=true;if(i<0)break;const m=list[i];
+  if(!ti.length){await sayAll([`${who}: "Bello, eh? Ma prima ti serve una casa dove metterlo."`,'Le CASE IN VENDITA sono nei paesi: 300 schei, campo compreso.']);busy=true;continue}
+  let h=ti[0];if(ti.length>1){const opts=ti.map(k=>`${TOWNS[k].s}${arredi(k).includes(m.id)?' (c\'è già)':''}`);const c=await choose([...opts,'Lascia stare'],{cols:2,prompt:`${who}: "In quale casa te lo porto?"`});tb.hidden=true;if(c<0||c>=ti.length){busy=true;continue}h=ti[c]}
+  if(arredi(h).includes(m.id)){await sayAll([`${who}: "A ${TOWNS[h].s} ce l'hai già. Due non ci stanno."`]);busy=true;continue}
+  if(st.schei<m.pr){await sayAll([`${who}: "${m.pr} schei. Qui non si fa credito, neanche ai tosat."`]);busy=true;continue}
+  st.schei=Math.round((st.schei-m.pr)*100)/100;sfx('coin');st.arredi[h]=[...arredi(h),m.id];save();
+  await sayAll([`${who}: "Affare fatto! Il furgone te lo porta a casa a ${TOWNS[h].s}."`,`${m.n}: lo trovi già al suo posto.`]);busy=true}
+ tb.hidden=true;held.clear();busy=false}
 // ===== i saloon: slot machine, tavoli di scopa e briscola, bancone =====
 const salOf=()=>POIS.find(p=>p.kind==='saloon'&&p.x===st.salX&&p.y===st.salY);
 function enterGrotta(){const top=st.x===GROTTA.top.x&&st.y===GROTTA.top.y,q=top?GROTTA.inTop:GROTTA.inBot;
@@ -1705,7 +1808,7 @@ async function saloonBar(){busy=true;sober();const p=salOf(),tw=TOWNS.find(t=>t.
  const items=[...Object.keys(DR),'Niente'];const c=await choose(items,{cols:2,prompt:`IL BARISTA: "Cosa ti servo, forestiero?" SCHEI: ${eur(st.schei)}`});tb.hidden=true;const it=items[c];
  if(!DR[it]){held.clear();busy=false;return}const [cost,n,txt]=DR[it];
  if(st.schei<cost)return talk(['IL BARISTA: "Qui non si fa credito, forestiero."']);
- st.schei=Math.round((st.schei-cost)*100)/100;sfx('coin');st.alc=(st.alc||0)+n;if(!st.alcT)st.alcT=Date.now();st.tollxp=(st.tollxp||0)+n;
+ st.schei=Math.round((st.schei-cost)*100)/100;sfx('coin');await pour(it);st.alc=(st.alc||0)+n;if(!st.alcT)st.alcT=Date.now();st.tollxp=(st.tollxp||0)+n;
  const dk=drunk(),L=[txt||'Un\'ombra di rosso, anche qui.',dk===0?'Si sta bene.':dk===1?'Le porte a battente cominciano a dondolare da sole.':dk===2?'Fischietti un motivo western. Male.':'Sfidi a duello il cavallo di legno all\'ingresso.','Al bancone senti dire: "'+gossip()+'"'];
  if(st.alc>st.toll*2+2){await talk([...L,'Hai decisamente esagerato...']);return fosso(tw)}
  save();return talk(L)}
