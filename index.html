@@ -1026,7 +1026,7 @@ async function fosso(tw){let best=null;const W=MAPS.world;
  const lost=Math.floor(st.schei*.1*100)/100;st.schei-=lost;st.alc=0;if(best)Object.assign(st,{map:'world',x:best.x,y:best.y,dir:'down'});reveal(st.x,st.y,7);curZone='';save();
  busy=true;await flash();await talk(['...','Ti svegli in un fosso fuori paese. La testa martella.',lost?`Ti mancano ${eur(lost)} schei. Chissà dove sono finiti.`:'Almeno il portafoglio c\'è ancora.'])}
 async function barMenu(){busy=true;sober();const tw=townAt(st.x,st.y)||homeT(),won=st.bars[tw.i],hasCrop=Object.values(st.crops).some(v=>v)||Object.values(st.fish||{}).some(v=>v)||Object.values(st.game||{}).some(v=>v);
- const DR={'Un\'ombra (2)':[2,1,''],'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.'],'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']};
+ const PRO=tw.s==='Valdobbiadene',DR={'Un\'ombra (2)':[2,1,''],...(PRO?{'Un prosecco (2,50)':[2.5,1,'Un prosecco di Valdobbiadene, con le bollicine che pizzicano il naso.']}:{'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.']}),'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']};
  const items=['Riposo bestie',...Object.keys(DR),'Sopressa x3 (10)','Allenamento',barGame(tw)==='briscola'?'Torneo di briscola (5)':'Torneo di scopa (5)',...(tw.bar==='BOCCIOFILA'?['Torneo di bocce']:[]),won?'Il bar è tuo':'Sfida il campione',...(hasCrop?['Vendi la roba']:[]),'Esci'];
  const c=await choose(items,{cols:2,prompt:`${barTitle(tw)}. SCHEI: ${eur(st.schei)}`});const it=items[c];tb.hidden=true;
  if(DR[it]){const [cost,n,txt]=DR[it],om=!txt;
@@ -1064,10 +1064,10 @@ async function barMenu(){busy=true;sober();const tw=townAt(st.x,st.y)||homeT(),w
 async function bevuta(name,tw){busy=true;sober();const Lc=3+Math.round(Math.hypot(tw.x-homeT().x,tw.y-homeT().y)/25)+Object.keys(st.bars).length;let his=0;
  await say(`${name} batte il bicchiere sul bancone: "Chi cade per primo paga tutto."`);
  while(true){
-  const c=await choose(['Un\'ombra','Una birra','Uno spritz','Un americano','Mi arrendo'],{prompt:`Tu: ${st.alc} ${st.alc===1?'bicchiere':'bicchieri'}, reggi fino a ${st.toll*2+2}. ${name}: ${his}.`});
+  const PRO=tw.s==='Valdobbiadene',c=await choose(['Un\'ombra',PRO?'Un prosecco':'Una birra','Uno spritz','Un americano','Mi arrendo'],{prompt:`Tu: ${st.alc} ${st.alc===1?'bicchiere':'bicchieri'}, reggi fino a ${st.toll*2+2}. ${name}: ${his}.`});
   if(c===4){const conto=Math.max(2,his*2);st.schei=Math.max(0,st.schei-conto);save();await talk([`Ti arrendi. ${name} ride e ti fa pagare il conto: ${conto} schei.`]);return 'lose'}
   const n=[1,1,2,4][c];st.alc+=n;his+=n;if(!st.alcT)st.alcT=Date.now();st.tollxp=(st.tollxp||0)+n;
-  await say(['Giù l\'ombra.','Giù la birra, una sorsata sola.','Giù lo spritz, tutto d\'un fiato.','Giù l\'americano. Brucia fino ai piedi.'][c]);
+  await say(['Giù l\'ombra.',PRO?'Giù il prosecco, bollicine fino al cervello.':'Giù la birra, una sorsata sola.','Giù lo spritz, tutto d\'un fiato.','Giù l\'americano. Brucia fino ai piedi.'][c]);
   await say(`${name} beve anche lui.`+(his>=Lc?' Comincia a fissare il soffitto...':his>=Lc-1?' Ha gli occhi lucidi.':' Neanche un plissé.'));
   if(st.tollxp>=st.toll*2&&st.toll<15){st.toll++;st.tollxp=0;await say(`La tua resistenza all'ombra sale a ${st.toll}!`)}
   if(st.alc>st.toll*2+2){await talk(['Il bar gira, il pavimento si avvicina...',`${name} alza il bicchiere: "Paga lui!"`]);await fosso(tw);return 'lose'}
