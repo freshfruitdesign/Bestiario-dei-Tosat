@@ -204,9 +204,11 @@ const MONS={
  airone:{n:'AIRONE',t:'BO',hp:28,atk:12,def:7,spd:9,w:'Un AIRONE si alza dal fiume.',moves:[M('Colpo di becco','BO',12),M('Pesca rapida','CO',9,'drain'),M('Ali spiegate','BO',0,'atkdown'),M('Immobile nel fosso','BO',0,'heal')]},
  canguro:{n:'CANGURO',t:'BO',hp:38,atk:14,def:10,spd:13,w:'Un CANGURO?! Dicono che sia scappato da uno zoo safari.',moves:[M('Calcio doppio','BO',14),M('Salto','CO',12),M('Pugilato','CA',13,null,.85),M('Coda d\'appoggio','BO',0,'heal')]},
  koala:{n:'KOALA',t:'BO',hp:40,atk:11,def:13,spd:3,w:'Un KOALA dorme su una robinia. Nessuno sa come ci sia arrivato.',moves:[M('Abbraccio stretto','BO',11,'drain'),M('Pisolino sull\'albero','BO',0,'heal'),M('Faccia tenera','CA',0,'atkdown'),M('Graffio','CA',12)]},
- giraffa:{n:'GIRAFFA',t:'BO',hp:48,atk:14,def:11,spd:8,w:'Una GIRAFFA mangia le foglie dei gelsi. In mezzo ai campi.',moves:[M('Collata','BO',15,null,.85),M('Calcio lungo','CO',13),M('Guarda dall\'alto','BO',0,'atkdown'),M('Mangia le foglie','BO',0,'heal')]},
+ giraffa:{n:'GIRAFFA',t:'BO',hp:48,atk:14,def:11,spd:8,w:'Una GIRAFFA spunta con la testa sopra il mais!',moves:[M('Collata','BO',15,null,.85),M('Calcio lungo','CO',13),M('Guarda dall\'alto','BO',0,'atkdown'),M('Mangia le foglie','BO',0,'heal')]},
  tigre:{n:'TIGRE',t:'BO',hp:44,atk:17,def:11,spd:13,w:'Una TIGRE! Ma cosa ci fa sul Grappa?!',moves:[M('Zampata','BO',15),M('Ruggito','BO',0,'atkdown'),M('Balzo felino','BO',18,null,.8),M('Morso','CA',13)]},
  tartaruga:{n:'TARTARUGA',t:'CO',hp:50,atk:10,def:17,spd:1,w:'Una TARTARUGA risale il fiume. Con calma.',moves:[M('Si chiude nel guscio','CO',0,'heal'),M('Testata lenta','CO',11),M('Morso a scatto','BO',13,null,.85),M('Pazienza infinita','CO',0,'atkdown')]},
+ cammello:{n:'CAMMELLO',t:'BO',hp:40,atk:12,def:11,spd:6,w:'Un CAMMELLO a due gobbe esce dal mais masticando una pannocchia.',moves:[M('Sputo','BO',10),M('Calcio','CO',12),M('Due gobbe di scorta','BO',0,'heal'),M('Muso lungo','BO',0,'atkdown')]},
+ elefante:{n:'ELEFANTE',t:'BO',hp:60,atk:17,def:14,spd:5,w:'Il mais trema... è un ELEFANTE! Altro che cinghiale.',moves:[M('Proboscidata','BO',15,null,.9),M('Barrito','CO',0,'sleep'),M('Orecchie a ventaglio','BO',0,'atkdown'),M('Memoria d\'elefante','BO',0,'heal')]},
  dromedario:{n:'DROMEDARIO',t:'BO',hp:38,atk:11,def:10,spd:6,w:'Un DROMEDARIO attraversa il deserto di Maser.',moves:[M('Sputo','BO',10),M('Calcio','CO',12),M('Gobba di riserva','BO',0,'heal'),M('Sguardo altezzoso','BO',0,'atkdown')]},
  scorpione:{n:'SCORPIONE',t:'BO',hp:26,atk:13,def:9,spd:9,w:'Uno SCORPIONE esce da sotto un sasso!',moves:[M('Pungiglione','BO',13,null,.85),M('Chela','CA',10),M('Veleno','BO',0,'sleep'),M('Coda alzata','BO',0,'atkdown')]},
  lucertola:{n:'LUCERTOLA',t:'CA',hp:24,atk:9,def:7,spd:13,w:'Una LUCERTOLA si scalda al sole.',moves:[M('Scatto','CA',9),M('Morsetto','BO',8),M('Perde la coda','CA',0,'heal'),M('Immobile','CA',0,'atkdown')]},
@@ -256,11 +258,11 @@ const FRIENDS=[
  {id:'gigi',n:'GIGI',hat:'#9ca3af',shirt:'#7d1d3f',pants:'#111',skin:'#d89a6a',team:['volpe','asino','cinghiale'],hi:'"Ho preso il cinghiale a mani nude. Più o meno."',lose:'"Il cinghiale stava digerendo."'}
 ];
 const LOOK={alpino:{id:'al',hat:'#166534',shirt:'#4d7c0f',pants:'#3f3f46',skin:'#e8b48a'},gestore:{id:'ge',hat:'#991b1b',shirt:'#f5f5f4',pants:'#57534e',skin:'#f0c08f'},mom:{id:'mo',hat:'#a16207',shirt:'#16a34a',pants:'#7c2d12',skin:'#f2c79a'},nonno:{id:'no',hat:'#e5e7eb',shirt:'#92400e',pants:'#374151',skin:'#e8b48a'}};
-const RARE={deserto:['struzzo'],vulcano:['komodo'],palude:['coccodrillo'],bosco:['orso'],pianura:['giraffa','canguro'],vigne:['canguro','giraffa'],monte:['tigre'],montello:['scimpanze','koala'],fiume:['tartaruga'],colli:['gevaro']},RAREIDS=['struzzo','komodo','coccodrillo','orso','scimpanze','canguro','koala','giraffa','tigre','tartaruga','gevaro'];
+const RARE={deserto:['struzzo'],vulcano:['komodo'],palude:['coccodrillo'],bosco:['orso'],pianura:['canguro'],vigne:['canguro'],mais:['giraffa','elefante'],monte:['tigre'],montello:['scimpanze','koala'],fiume:['tartaruga'],colli:['gevaro']},RAREIDS=['struzzo','komodo','coccodrillo','orso','scimpanze','canguro','koala','giraffa','tigre','tartaruga','gevaro','elefante'];
 // ultra rari: 0,3% degli incontri. leggendari: solo in un posto, li vedi sulla mappa
 const ULTRA={monte:'lupo',fiume:'luccio',colli:'gufor',pianura:'alpaca'},ULTRAIDS=['lupo','luccio','gufor','alpaca'],LEGIDS=['pavone','alce'];
 const tierOf=id=>LEGIDS.includes(id)?'leg':ULTRAIDS.includes(id)?'ultra':RAREIDS.includes(id)?'raro':'comune';
-const POOLS={grotta:['pantegana','pantegana','salamandra','salamandra','gufo','vipera','tasso','biscia'],deserto:['pantegana','dromedario','dromedario','scorpione','lucertola','vipera'],vulcano:['salamandra','salamandra','corvo','vipera','pantegana','gattonero'],palude:['rana','rana','biscia','zanzara','nutria','airone','pantegana'],bosco:['scoiattolo','scoiattolo','gufo','picchio','capriolo','volpe','cinghiale','pantegana','segugio'],pianura:['pantegana','pantegana','cane','gatto','gallo','gallina','oca','maiale','asino','fagiano','riccio','pecora','bassotto','pastore','chihuahua','gattonero','gattorosso','gattodietro','siamese','persiano','ciambella'],vigne:['pantegana','pantegana','lepre','lepre','fagiano','volpe','gallo'],monte:['pantegana','camoscio','camoscio','capriolo','cinghiale','volpe','asino','pecora','segugio','pastore'],montello:['pantegana','capriolo','tasso','tasso','cinghiale','volpe','riccio'],fiume:['pantegana','pantegana','nutria','nutria','airone','airone','oca'],colli:['pecora','pecora','capriolo','fagiano','volpe','gufo','lepre','cinghiale']};
+const POOLS={mais:['pantegana','pantegana','cammello'],grotta:['pantegana','pantegana','salamandra','salamandra','gufo','vipera','tasso','biscia'],deserto:['pantegana','dromedario','dromedario','scorpione','lucertola','vipera'],vulcano:['salamandra','salamandra','corvo','vipera','pantegana','gattonero'],palude:['rana','rana','biscia','zanzara','nutria','airone','pantegana'],bosco:['scoiattolo','scoiattolo','gufo','picchio','capriolo','volpe','cinghiale','pantegana','segugio'],pianura:['pantegana','pantegana','cane','gatto','gallo','gallina','oca','maiale','asino','fagiano','riccio','pecora','bassotto','pastore','chihuahua','gattonero','gattorosso','gattodietro','siamese','persiano','ciambella'],vigne:['pantegana','pantegana','lepre','lepre','fagiano','volpe','gallo'],monte:['pantegana','camoscio','camoscio','capriolo','cinghiale','volpe','asino','pecora','segugio','pastore'],montello:['pantegana','capriolo','tasso','tasso','cinghiale','volpe','riccio'],fiume:['pantegana','pantegana','nutria','nutria','airone','airone','oca'],colli:['pecora','pecora','capriolo','fagiano','volpe','gufo','lepre','cinghiale']};
 // ===== I PAESI: nome, nome corto, x, y, cartello, bar =====
 // taglia: G grande, M medio, P piccolo, F frazione. Le frazioni senza un bar famoso hanno la casa per riposare.
 const SC=v=>Math.round((v-6)*4/3+6);
@@ -591,6 +593,8 @@ function drawMon(cv,id){
   case 'giraffa':{const c='#e0a85a',d='#8a4b1f';p(10,22,2,10,c);p(13,22,2,10,c);p(20,22,2,10,c);p(23,22,2,10,c);e(17,20,9,5,c);p(25,18,4,2,c);p(8,6,4,15,c);e(7,4,4,3,c);p(2,4,3,3,c);p(2,4,1,1,K);p(6,0,1,2,d);p(9,0,1,2,d);for(const [x,y] of [[14,18],[19,21],[22,17],[9,10],[10,15],[16,22]])p(x,y,2,2,d);eye(6,3);break}
   case 'tigre':{const c='#f97316';p(27,12,2,10,c);p(27,14,2,1,K);p(27,18,2,1,K);e(18,21,10,6,c);for(const x of [13,17,21,25])p(x,16,1,7,K);p(11,25,3,6,c);p(23,25,3,6,c);e(8,17,6,6,c);p(5,10,3,3,c);p(10,10,3,3,c);p(3,19,5,3,'#fff');p(2,18,2,1,'#f9a8d4');p(9,13,1,3,K);p(6,13,1,2,K);p(7,16,2,2,'#84cc16');p(7,16,1,2,K);break}
   case 'tartaruga':{const s='#4d7c2a',l='#a3b56a';p(9,24,3,4,l);p(23,24,3,4,l);p(28,21,3,2,l);e(5,21,4,3,l);eye(3,20);e(17,20,11,7,s);p(7,23,21,2,'#365a1e');for(const [x,y] of [[12,16],[17,14],[22,16],[15,20],[20,20]])p(x,y,3,2,'#365a1e');break}
+  case 'cammello':{const c='#b08a55',d='#8a6a3c';p(27,15,1,6,d);p(11,20,2,11,d);p(14,20,2,11,c);p(21,20,2,11,d);p(24,20,2,11,c);e(18,18,9,5,c);e(15,12,3,4,d);e(22,12,3,4,d);p(7,10,4,9,c);e(6,9,4,3,c);p(1,9,4,3,c);p(1,10,1,1,K);p(14,9,2,2,'#e9d5a0');eye(5,8);break}
+  case 'elefante':{const c='#9aa3ad',d='#6b7480';p(8,22,4,9,c);p(13,23,4,8,d);p(21,23,4,8,d);p(25,22,4,9,c);p(28,15,2,6,d);e(19,17,11,8,c);e(8,13,6,6,c);e(12,12,4,6,d);p(3,15,3,12,c);p(2,25,2,3,c);p(5,19,2,1,'#f8fafc');p(4,18,1,2,'#f8fafc');eye(6,11);break}
   case 'dromedario':{const c='#c9a26b',d='#a07a45';p(27,15,1,6,d);p(11,20,2,11,d);p(14,20,2,11,c);p(21,20,2,11,d);p(24,20,2,11,c);e(18,17,9,5,c);e(19,11,4,4,c);p(7,10,4,9,c);e(6,9,4,3,c);p(1,9,4,3,c);p(1,10,1,1,K);eye(5,8);break}
   case 'scorpione':{const c='#4a3424';for(const x of [9,12,15,18])p(x,25,1,4,c);e(14,22,6,4,c);p(20,20,3,3,c);p(23,17,3,3,c);p(25,13,3,4,c);p(23,10,3,3,c);p(21,9,2,2,'#dc2626');p(4,18,4,3,c);p(4,24,4,3,c);p(2,17,3,2,c);p(2,26,3,2,c);p(9,20,1,1,'#fde68a');break}
   case 'lucertola':{const c='#65a30d';p(20,22,12,2,c);p(11,24,2,4,c);p(18,24,2,4,c);p(11,18,2,3,c);p(18,18,2,3,c);e(15,22,6,3,c);p(10,21,9,1,'#3f6212');e(6,21,4,3,c);eye(4,20);break}
@@ -872,7 +876,9 @@ async function forfeitCheck(){if(!st.fight)return;const f=st.fight;st.fight=null
  await talk([`Sei scappato a metà della sfida con ${f.n}. Vale come sconfitta!`,'Ti risvegli nel tuo letto. Le bestie le ha sistemate la mamma.',...(lost?[`Ti mancano ${eur(lost)} schei. Meglio non chiedere.`]:[])])}
 // ===== map =====
 const rows=()=>MAPS[st.map];
-const tileAt=(x,y)=>{const t=(rows()[y]||'')[x]||'#';if(st.map==='world'&&st.cut){const c=st.cut[x+','+y];if(c){if(c.t==='c')return 's';if(Date.now()-c.at<600000)return 'g'}}return t};
+// mais tagliato col trattore: lo vedono tutti (CUTX = tagli degli altri) e ricresce dopo 10 minuti
+const MAIS_MS=600000,CUTX={};
+const tileAt=(x,y)=>{const t=(rows()[y]||'')[x]||'#';if(st.map==='world'){const k=x+','+y,c=st.cut&&st.cut[k],now=Date.now();if(c){if(c.t==='c'){if(now-(c.at||0)<MAIS_MS)return 's'}else if(now-c.at<600000)return 'g'}if(t==='C'&&CUTX[k]&&now-CUTX[k]<MAIS_MS)return 's'}return t};
 const held=new Set();let moving=null;
 const homeT=()=>TOWNS[st.home??0];
 let SL=null,SLH=null;
@@ -918,7 +924,7 @@ function update(dt){
   else if(free&&st.ride==='barchin'&&WALK.includes(t)){st.ride=null;moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};showLoc('Scendi dal BARCHIN')}}
  else{moving.t+=dt*SPEED[st.ride||'piedi'];if(moving.t>=1){st.x=moving.tx;st.y=moving.ty;moving=null;arrive()}}
 }
-async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.ride==='trattore'&&raw==='C'&&!st.cut[st.x+','+st.y])st.cut[st.x+','+st.y]={t:'c'};save();const t=tileAt(st.x,st.y);
+async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.ride==='trattore'&&raw==='C')maisCut(st.x,st.y);save();const t=tileAt(st.x,st.y);
  if(st.ride&&'hDmN'.includes(t)){showLoc(`Lasci ${tool(st.ride).n} fuori`);st.ride=null}
  if(st.hand&&'hDmN'.includes(t)){showLoc(`Metti via ${tool(st.hand).n}`);st.hand=null}
  if(st.map==='world'){const z=zone(st.x,st.y);if(z!==curZone){curZone=z;showLoc(z)}}
@@ -938,6 +944,8 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const ra
  const lead=Math.max(...st.party.map(m=>m.lvl));
  if(st.rep>0&&(st.map==='world'||st.map==='grotta')){st.rep--;if(!st.rep)showLoc('L\'AUTAN non fa più effetto');return}
  if(st.ride==='barchin'&&t==='~'&&Math.random()<.05)return ONLINE()?wildOnline('fiume'):battle([Math.random()<.003?mk('luccio',Math.max(18,lead+4)):mk(any(POOLS.fiume),Math.max(2,rnd(lead-3,lead)))]);
+ // nel mais (col trattore o lungo un sentiero tagliato): 10% a ogni passo, bestie esotiche che stanno solo qui
+ if(st.map==='world'&&raw==='C'&&Math.random()<.1){if(ONLINE())return wildOnline('mais');const u=Math.random();return battle([u<.033?mk(any(RARE.mais),Math.max(12,lead+2)):mk(any(POOLS.mais),wildLv()+1)])}
  // erba alta: 10% a ogni passo. Erba bassa: 6%, ma solo a piedi
  const enc=st.map==='grotta'?(t==='ɤ'?.07:0):st.ride==='barchin'?0:ENC.includes(t)?.1:(t==='e'&&!st.ride)?.06:0;
  if(enc&&Math.random()<enc){if(ONLINE())return wildOnline(st.map==='grotta'?'monte':POOLOF[zone(st.x,st.y)]||'pianura');const z=st.map==='grotta'?'LA GROTTA DEL GRAPPA':zone(st.x,st.y),pk=POOLOF[z]||'pianura',pool=POOLS[pk];
@@ -2161,6 +2169,21 @@ async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Le 
  st.caught=(st.caught||0)+1;if(E.id==='scimpanze')st.chimp=true;
  if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
  save();return 'caught'}
+// ===== sentiero del trattore condiviso: i tagli vanno al server (per chi arriva dopo) e in diretta a chi è in mappa =====
+const maisQ=[];
+function maisCut(x,y){const k=x+','+y,c=st.cut[k];const fresh=!(c&&c.t==='c'&&Date.now()-(c.at||0)<MAIS_MS-60000);st.cut[k]={t:'c',at:Date.now()};
+ if(ONLINE()&&fresh){maisQ.push([x,y]);rtSend('mais',{u:ME.uid,c:[[x,y]]})}}
+function maisLoad(){if(!ONLINE())return;rpc('mais_tagliato_ora',{}).then(L=>{const n=Date.now();for(const q of L||[]){const k=q[0]+','+q[1];CUTX[k]=Math.max(CUTX[k]||0,n-q[2]*1000)}}).catch(()=>{})}
+setInterval(()=>{if(!maisQ.length||!ONLINE())return;const c=maisQ.splice(0,60);rpc('taglia_mais',{p_celle:c}).catch(()=>{})},3000);
+setInterval(()=>{if(ONLINE()&&st.map==='world'&&!document.hidden)maisLoad()},30000);
+// il mais ricresciuto: pulizia, e se ci sei rimasto dentro a piedi il contadino ti porta fuori
+setInterval(()=>{const n=Date.now();for(const k in CUTX)if(n-CUTX[k]>MAIS_MS)delete CUTX[k];
+ if(st.cut)for(const k in st.cut){const c=st.cut[k];if(c.t==='c'&&n-(c.at||0)>MAIS_MS)delete st.cut[k]}
+ if(!st.who||st.map!=='world'||mode!=='map'||busy||menu||moving||st.ride==='trattore')return;
+ if(MAPS.world[st.y][st.x]!=='C'||tileAt(st.x,st.y)!=='C')return;
+ const seen=new Set([st.x+','+st.y]),Q=[[st.x,st.y]];let out=null;
+ while(Q.length&&!out){const [x,y]=Q.shift();for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(seen.has(k)||nx<0||ny<0||ny>=MAPS.world.length||nx>=MAPS.world[0].length)continue;seen.add(k);const t=tileAt(nx,ny);if(MAPS.world[ny][nx]==='C'){Q.push([nx,ny]);continue}if(canGo(t)){out=[nx,ny];break}}}
+ if(!out)return;st.x=out[0];st.y=out[1];save();talk(['Il MAIS è ricresciuto tutto attorno a te!','Il CONTADINO ti trova e ti accompagna fuori: "Ancora qua dentro? Fora dal me campo!"'])},2000);
 // ===== altri tosat in mappa (Supabase Realtime, canale privato 'mappa') =====
 const FRASI=['Ciò, bella!','Te pago un\'ombra?','Ci vediamo al bar.','Ho appena preso una bestia rara!','Vien qua che te sfido!','Occhio alla pantegana.','Che bestie scarse che te ga!','Grazie, sei un tosat d\'oro.','Vado a casa, ciao.'];
 const OTH={};let RT=null,rtSent=null,rtLast=0,rtTimer=0;
@@ -2193,12 +2216,13 @@ let rtmT=0;const rtQ=[];
 function rtToast(t){rtQ.push(t);if(rtQ.length===1)rtNext()}
 function rtNext(){const el=$('#rtm');if(!rtQ.length){el.hidden=true;return}el.textContent=rtQ[0];el.hidden=false;clearTimeout(rtmT);rtmT=setTimeout(()=>{rtQ.shift();rtNext()},4500)}
 function rtOnMsg(m){const {event,payload:pl,topic}=m;if(topic!=='realtime:mappa'||!RT)return;
- if(event==='phx_reply'&&m.ref===RT.jref){if(pl.status==='ok'){RT.ok=true;RT.tries=0;RT.ws.send(JSON.stringify({topic,event:'presence',payload:{type:'presence',event:'track',payload:{n:ME.n}},ref:String(++RT.ref),join_ref:RT.jref}));rtPos(true)}return}
+ if(event==='phx_reply'&&m.ref===RT.jref){if(pl.status==='ok'){RT.ok=true;RT.tries=0;RT.ws.send(JSON.stringify({topic,event:'presence',payload:{type:'presence',event:'track',payload:{n:ME.n}},ref:String(++RT.ref),join_ref:RT.jref}));rtPos(true);maisLoad()}return}
  if(event==='presence_state'){for(const k in OTH)if(!pl[k])delete OTH[k];return}
  if(event==='presence_diff'){for(const k in pl.leaves||{})if(!(pl.joins||{})[k])delete OTH[k];if(Object.keys(pl.joins||{}).some(k=>k!==ME.uid))rtPos(true);return}
  if(event==='broadcast'){const b=pl.payload||{};
   if(pl.event==='pos')othSet(b);
   else if(pl.event==='msg'&&b.to===ME.uid&&FRASI[b.k]){const o=OTH[b.u];if(o){o.say=1;o.sayT=performance.now()}rtToast(`${(o&&o.n)||b.n||'UN TOSAT'}: "${FRASI[b.k]}"`);sfx('blip')}
+  else if(pl.event==='mais'&&Array.isArray(b.c)){const n=Date.now();for(const q of b.c)if(Array.isArray(q))CUTX[(q[0]|0)+','+(q[1]|0)]=n}
   else rtOnBc(pl.event,b)}}
 async function rtStart(){if(!ONLINE()||(RT&&RT.ws.readyState<2))return;
  try{if(Date.now()>sess.exp-60000)await authToken({refresh_token:sess.refresh_token},'refresh_token')}catch(e){}
