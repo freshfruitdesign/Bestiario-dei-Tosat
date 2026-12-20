@@ -1138,7 +1138,7 @@ async function act(u,t,mv){
  if(mv.p){const mul=BEATS[mv.t]===B(t).t?1.5:BEATS[B(t).t]===mv.t?.67:1,mar=RND()<maroniP(mv);
   const d=Math.max(1,Math.round(mv.p*(S(u,'atk')*mu.atk)/S(t,'def')*(1+u.lvl/8)*mul*(mar?1.5:1)*(.85+RND()*.15)));
   t.hp=Math.max(0,t.hp-d);hit(t);show();await sleep(750);
-  if(mar){hit(t);await sleep(300);await say(u===P?'Bel colpo! L\'hai colpito ai maroni!!!':`Brutto colpo! ${B(u).n} ha preso ${B(t).n} ai maroni!!!`)}
+  if(mar){hit(t);await sleep(300);await say(u===P?'Bel colpo! L\'hai colpito ai maroni!!!':`Bel colpo! ${B(u).n} ha preso ${B(t).n} ai maroni!!!`)}
   if(mul>1)await say('Colpo efficace!');else if(mul<1)await say('Non gli fa quasi niente...');
   if(mv.fx==='drain'){statFx(u,'cura');u.hp=Math.min(maxhp(u),u.hp+Math.ceil(d/2));show();await say(`${B(u).n} si rifocilla.`)}}
  if(mv.fx==='atkdown'){await statFx(t,'giu');md(t).atk=Math.max(.4,md(t).atk*.8);await say(`L'attacco di ${B(t).n} cala.`)}
