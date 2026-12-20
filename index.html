@@ -1051,6 +1051,7 @@ tile('y',p=>{p(0,0,16,16,'#b8a27a');for(const [x,y] of [[2,3],[10,2],[5,10],[12,
 tile('V',p=>{p(0,0,16,16,'#fafaf9');p(0,14,16,2,'#d6d3d1');for(const x of [1,6,11])p(x,2,3,12,'#e7e5e4');p(0,0,16,2,'#e7e5e4')});
 tile('roofV',p=>{p(0,0,16,16,'#b45309');for(const y of [3,7,11])p(0,y,16,1,'#92400e');p(0,15,16,1,'#78350f')});
 tile('j',p=>{p(0,0,16,16,'#b8a27a');p(0,10,16,6,'#8a8f98');p(2,6,12,5,'#a7adb6');p(4,3,8,4,'#c9ced6');p(3,11,3,2,'#6b7079');p(10,12,3,2,'#6b7079');p(6,2,4,1,'#e7dcc0')});
+tile('ç',p=>{p(0,0,16,16,'#c9b36a');p(1,7,14,9,'#8a5a2b');for(const x of [3,7,11])p(x,7,1,9,'#6b4423');p(0,4,16,4,'#7c2d12');p(2,2,12,2,'#991b1b');p(0,7,16,1,'#451a03');p(6,10,4,6,'#3f2a1d');p(9,13,1,1,'#facc15');p(2,10,3,3,'#1e293b');p(3,10,1,3,'#8a5a2b')});
 tile('q',p=>{p(0,0,16,16,'#8bd45c');p(2,5,12,10,'#8a5a2b');p(2,5,12,3,'#a36a35');p(2,9,12,1,'#4a2e14');p(7,8,2,3,'#facc15');p(3,6,2,1,'#c9a26b')});
 tile('N',p=>{p(0,0,16,16,'#f4e2bf');p(0,14,16,2,'#c9ae7d');p(3,2,10,14,'#4c1d95');p(4,3,8,13,'#7c3aed');p(5,4,6,4,'#f9c74f');p(10,10,1,1,'#facc15')});
 tile('C',p=>{p(0,0,16,16,'#b9c46a');for(const y of [1,5,9,13]){p(0,y,16,2,'#8a9a3e');for(const x of [1,5,9,13])p(x,y-1,2,1,'#d8d27a')}});
@@ -1225,7 +1226,23 @@ async function forfeitCheck(){if(!st.fight)return;const f=st.fight;st.fight=null
 const rows=()=>MAPS[st.map];
 // mais tagliato col trattore: lo vedono tutti (CUTX = tagli degli altri) e ricresce dopo 10 minuti
 const MAIS_MS=600000,CUTX={};
-const tileAt=(x,y)=>{const t=(rows()[y]||'')[x]||'#';if(st.map==='world'){const k=x+','+y,c=st.cut&&st.cut[k],now=Date.now();if(c){if(c.t==='c'){if(now-(c.at||0)<MAIS_MS)return 's'}else if(now-c.at<600000)return 'g'}if(t==='C'&&CUTX[k]&&now-CUTX[k]<MAIS_MS)return 's'}return t};
+let CASP=null;
+function caseraPos(){const W=MAPS.world;if(CASP&&W[CASP.y]&&W[CASP.y][CASP.x]==='C')return CASP;CASP=null;const t=TOWNS.find(t=>t.s==='Valdobbiadene');if(!t)return null;let best=null;
+ const isC=(x,y)=>W[y]&&W[y][x]==='C';
+ for(let y=t.y-12;y<=t.y+12;y++)for(let x=t.x+8;x<=t.x+45;x++){if(!isC(x,y))continue;let d=0;
+  for(d=1;d<=6;d++){let ok=true;for(let k=-d;k<=d&&ok;k++)if(!isC(x+k,y-d)||!isC(x+k,y+d)||!isC(x-d,y+k)||!isC(x+d,y+k))ok=false;if(!ok)break}
+  const sc=d*100-Math.abs(x-t.x)-Math.abs(y-t.y);if(!best||sc>best.sc)best={x,y,sc}}
+ return CASP=best&&best.sc>=200?best:null}
+// si vede quando hai tagliato il mais lì o in una casella accanto (anche il taglio di un altro, finché non ricresce)
+function caseraVista(){const c=caseraPos();if(!c)return false;const n=Date.now();
+ for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const k=(c.x+dx)+','+(c.y+dy),q=st.cut&&st.cut[k];const ms=typeof MAIS_MS!=='undefined'?MAIS_MS:1e15;if(q&&q.t==='c'&&n-(q.at||0)<ms)return true;if(typeof CUTX!=='undefined'&&CUTX[k]&&n-CUTX[k]<ms)return true}
+ return false}
+async function casera(){const sk=seasonKey();st.secret=st.secret||{};
+ if(st.secret.casera===sk)return talk(['La CASERA è vuota. C\'è solo un topo che ti guarda male.','Torna il mese prossimo.']);
+ const g=rnd(30,50);st.secret.casera=sk;st.schei=Math.round((st.schei+g)*100)/100;st.game=st.game||{};st.game['FORME DI MORLACCO']=(st.game['FORME DI MORLACCO']||0)+2;save();
+ return talk(['Una CASERA in mezzo al mais! Chissà da quanti anni nessuno ci entra.','Dentro: un tavolo zoppo, una sedia rotta, un calendario del 1994...',`E sotto la paglia: ${g} schei e 2 FORME DI MORLACCO stagionate.`,'Il formaggio lo vendi al banco di qualsiasi bar, alla voce "Vendi la roba".'])}
+const caseraTaglia=(x,y)=>{if(typeof maisCut==='function')maisCut(x,y);else{st.cut=st.cut||{};st.cut[x+','+y]={t:'c',at:Date.now()}}};
+const tileAt=(x,y)=>{if(st.map==='world'&&CASP&&x===CASP.x&&y===CASP.y&&caseraVista())return 'ç';const t=(rows()[y]||'')[x]||'#';if(st.map==='world'){const k=x+','+y,c=st.cut&&st.cut[k],now=Date.now();if(c){if(c.t==='c'){if(now-(c.at||0)<MAIS_MS)return 's'}else if(now-c.at<600000)return 'g'}if(t==='C'&&CUTX[k]&&now-CUTX[k]<MAIS_MS)return 's'}return t};
 const held=new Set();let moving=null,hDir=null,turnW=0;
 // bestia che ti segue: st.party[i].seg=true. FOL = dove sta adesso (non si salva: si rimette dietro al giocatore)
 let FOL=null;
@@ -1285,13 +1302,14 @@ function update(dt){
   hDir=d;if(turnW>0){turnW-=dt;return}
   const dk=drunk();if(dk>0&&Math.random()<Math.min(.55,dk*.15))d=any(Object.keys(DV));st.dir=d;const [dx,dy]=DV[d],nx=st.x+dx,ny=st.y+dy,t=tileAt(nx,ny);
   if(ENC.includes(t)&&!st.party.length&&!ENC.includes(tileAt(st.x,st.y))){talk(['NONNO: "Ferma lì! Senza una bestia nei campi non ci vai."',`"Vieni nel mio cortile, qui a ${homeT().s}."`]);return}
+  if(st.map==='world'){caseraPos();if(CASP&&nx===CASP.x&&ny===CASP.y&&t==='C'){if(st.ride==='trattore'){caseraTaglia(nx,ny);showLoc('C\'È UNA CASERA NEL MAIS!')}return}}
   const free=!npcs().some(n=>n.x===nx&&n.y===ny);
   if(free&&t==='j'&&!canGo(t)){showLoc('Qui si passa solo saltando in MOUNTAIN BIKE');return}
   if(free&&canGo(t)){folStep();moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};if(t==='j'&&tileAt(st.x,st.y)!=='j')sfx('jump')}
   else if(free&&st.ride==='barchin'&&WALK.includes(t)){st.ride=null;FOL=null;moving={fx:st.x,fy:st.y,tx:nx,ty:ny,t:0};showLoc('Scendi dal BARCHIN')}}
  else{moving.t+=dt*SPEED[st.ride||'piedi'];if(moving.t>=1){st.x=moving.tx;st.y=moving.ty;moving=null;arrive()}}
 }
-async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.ride==='trattore'&&raw==='C')maisCut(st.x,st.y);save();const t=tileAt(st.x,st.y);
+async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const raw=st.map==='world'?MAPS.world[st.y][st.x]:'';if(st.map==='world')caseraPos();if(st.ride==='trattore'&&raw==='C'){caseraTaglia(st.x,st.y);const cp=caseraPos();if(cp&&Math.abs(cp.x-st.x)+Math.abs(cp.y-st.y)<=1&&caseraVista()&&st.secret?.casera!==seasonKey())showLoc('C\'È UNA CASERA NEL MAIS!')}save();const t=tileAt(st.x,st.y);
  if(st.ride&&'hDmN'.includes(t)){showLoc(`Lasci ${tool(st.ride).n} fuori`);st.ride=null}
  if(st.hand&&'hDmN'.includes(t)){showLoc(`Metti via ${tool(st.hand).n}`);st.hand=null}
  if(st.map==='world'){const z=zone(st.x,st.y);if(z!==curZone){curZone=z;showLoc(z)}}
@@ -1363,7 +1381,7 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[]),...(tw.s==='Valdobbiadene'?[sagra()?'OGGI È DOMENICA: SAGRA DEL PROSECCO! Al bar si beve a metà prezzo, e nelle colline intorno le bestie battute pagano doppio.':'Ogni DOMENICA: SAGRA DEL PROSECCO.']:[]),...mobHint(tw)])}
  if(t==='~')return talk([{brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'}[whichRiver(x,y)]]);
  if(t==='f'&&townAt(x,y)===homeT())return talk(['Il cortile del NONNO.']);
- if(st.map==='world'&&t==='q')return cassa(x,y);
+ if(st.map==='world'&&t==='q')return cassa(x,y);if(st.map==='world'&&t==='ç')return casera();
  if(THING[t])return talk([THING[t]])}
 async function pickHome(){panel('DOVE ABITI?','');
  const list=[...TOWNS].sort((a,b)=>a.n.localeCompare(b.n));
@@ -1777,7 +1795,7 @@ const VALDO=()=>TOWNS.find(t=>t.s==='Valdobbiadene');
 const romeDay=()=>{try{return new Date().toLocaleDateString('en-US',{weekday:'short',timeZone:'Europe/Rome'})}catch(e){return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()]}};
 const sagra=()=>romeDay()==='Sun';
 const sagraQui=()=>sagra()&&st.map==='world'&&POOLOF[zone(st.x,st.y)]==='vigne';
-const ROBA_EXTRA={'BOTTIGLIE DI PROSECCO':15};
+const ROBA_EXTRA={'BOTTIGLIE DI PROSECCO':15,'FORME DI MORLACCO':20};
 const LOOK_CAV={hat:'#7f1d1d',shirt:'#fef3c7',pants:'#1f2937',skin:'#f0c08f'};
 // il cavaliere sta fermo a lato della strada, una decina di passi sotto Valdobbiadene: bisogna andare da lui
 let CAVP=null;
