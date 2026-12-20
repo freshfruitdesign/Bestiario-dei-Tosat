@@ -2497,12 +2497,16 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
  return {sfx,music,unlock,cycle,label,_T:T,_tick:()=>tick(),_now:()=>ct&&(ct.bridge?'ponte':ct.name)}})();
 const sfx=SND.sfx;
 // ===== input =====
+// menu: tenendo premuto su/giù la scelta continua a scorrere
+let menuRep=null;
+function menuRepeat(k){clearTimeout(menuRep);menuRep=null;if(k!=='up'&&k!=='down')return;const m0=menu;
+ const go=t=>{menuRep=setTimeout(()=>{menuRep=null;if(!menu||menu!==m0||!held.has(k)||[...held].pop()!==k)return;const s0=menu.sel;nav(k);if(menu.sel!==s0)sfx('blip');go(90)},t)};go(380)}
 function press(k){
  if(k==='sound'){SND.cycle();return}
  SND.unlock();
  if(mini){mini(k);return}
  if(DV[k])held.add(k);
- if(menu){if(DV[k]){nav(k);sfx('blip')}else if(k==='a'){if(menu.sel>=0&&menu.sel<menu.items.length){sfx('ok');pick(menu.sel)}}else if(k==='b'){const bi=menu.back?-1:menu.items.findIndex(it=>typeof it==='string'&&/^(esci|no|niente|basta|lascia stare)\b/i.test(it));if(menu.back||bi>=0){sfx('back');pick(bi)}}return}
+ if(menu){if(DV[k]){nav(k);sfx('blip');menuRepeat(k)}else if(k==='a'){if(menu.sel>=0&&menu.sel<menu.items.length){sfx('ok');pick(menu.sel)}}else if(k==='b'){const bi=menu.back?-1:menu.items.findIndex(it=>typeof it==='string'&&/^(esci|no|niente|basta|lascia stare)\b/i.test(it));if(menu.back||bi>=0){sfx('back');pick(bi)}}return}
  if(waitRes){if(k==='a'||k==='b'){sfx('blip');waitRes()}return}
  if(mode==='map'&&!busy&&!moving&&st.who){if(k==='a')interact();if(k==='start')partyMenu();if(k==='select')selectKey()}
 }
