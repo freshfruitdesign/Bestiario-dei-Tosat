@@ -77,8 +77,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .ei{left:3cqw;top:3cqw;width:52cqw}.pi{right:3cqw;top:36cqw;width:50cqw;border-left:0;border-right:1cqw solid var(--k);border-radius:0 0 2cqw 0;text-align:right}
 .info b{font-weight:700}.info small{font-size:3.8cqw;float:right}.pi small{float:none;margin-left:2cqw}
 .hp{display:block;height:2.4cqw;margin-top:1cqw;background:#3c3642;border:.5cqw solid var(--k);border-radius:2cqw;overflow:hidden}
-.hp i{display:block;height:100%;transition:width .45s}
+.hp i{display:block;height:100%;transition:width .7s steps(14)}
 .hit{animation:hit .5s steps(1)}
+#fx{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:3;pointer-events:none}
 @keyframes hit{0%,40%,80%{opacity:0}20%,60%,100%{opacity:1}}
 .pt{position:absolute;inset:0;z-index:4;background:var(--box);color:var(--k);padding:3cqw 3cqw 30cqw;overflow-y:auto}
 .pt h2{font-size:5.2cqw;margin:0 0 1cqw;display:flex;justify-content:space-between;gap:2cqw}
@@ -176,6 +177,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
         <div class="plat p1"></div><div class="plat p2"></div>
         <canvas id="ecv" width="32" height="32"></canvas>
         <canvas id="pcv" width="32" height="32"></canvas>
+        <canvas id="fx" width="160" height="144"></canvas>
         <div class="info ei"><b id="en"></b><small id="el"></small><i class="hp"><i id="eh"></i></i></div>
         <div class="info pi"><b id="pn"></b><small id="pl"></small><i class="hp"><i id="ph"></i></i><span id="phn"></span></div>
       </div>
@@ -1076,21 +1078,65 @@ const mods=new Map();
 let RND=Math.random;
 const md=m=>{if(!mods.has(m))mods.set(m,{atk:1,zz:0});return mods.get(m)};
 function show(){if(!P||!E)return;dexSee(E.id);$('#en').textContent=B(E).n;if(bWild&&dexHas(E.id))$('#en').insertAdjacentHTML('beforeend','<i class="dot" title="già presa"></i>');$('#el').textContent='Lv'+E.lvl;bar($('#eh'),E);
- $('#pn').textContent=B(P).n;$('#pl').textContent='Lv'+P.lvl;bar($('#ph'),P);$('#phn').textContent=`${P.hp}/${maxhp(P)}`}
-function hit(m){sfx('hit');const el=m===E?$('#ecv'):$('#pcv');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
+ $('#pn').textContent=B(P).n;$('#pl').textContent='Lv'+P.lvl;bar($('#ph'),P);phnSet()}
+// ===== animazioni di lotta: scatto, colpo che trema, effetti a pixel (niente RND qui: le lotte dal vivo restano uguali sui due telefoni)
+const RM=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+const monEl=m=>m===E?$('#ecv'):$('#pcv');
+function hit(m){sfx('hit');const el=monEl(m);el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+ if(!RM()&&el.animate)try{el.animate([{translate:'0 0'},{translate:'-1.6cqw 0'},{translate:'1.6cqw 0'},{translate:'-1cqw 0'},{translate:'1cqw 0'},{translate:'0 0'}],{duration:330,easing:'steps(6)'})}catch(e){}}
+function lunge(u){const el=monEl(u);if(RM()||!el.animate)return sleep(0);const k=u===E?-1:1;
+ try{return el.animate([{translate:'0 0'},{translate:`${k*7}cqw ${-k*4}cqw`,offset:.4},{translate:'0 0'}],{duration:280,easing:'steps(5)'}).finished.catch(()=>{})}catch(e){return sleep(0)}}
+// che effetto fa una mossa: prima dal nome, se no dal tipo
+const FXK=[['acqua',/acqua|pinnata|spruzz|getto|onda|onde|nuot|bagn|inchiostro|bolle|sputo|schizz|pioggia|tuffo/i],
+ ['vento',/\bali\b|d'ala|volo|plan|picchiat|ronz|vento|salto|piomb|frull|svolazz/i],
+ ['graffio',/artigl|graff|denti|dentoni|morso|morde|fauci|becc|pungigl|unghi|tentacol|rosicch|pizzic|chel|zann|aculei|spin/i],
+ ['terra',/zoccol|terra|carica|rotol|scav|fango|sass|corsa|calci|cornat|spint|zampat|pestat|travolg|caric/i]];
+const fxKind=mv=>(FXK.find(([,r])=>r.test(mv.n))||[{CA:'botta',CO:'terra',BO:'foglie'}[mv.t]||'botta'])[0];
+function fxRun(dur,draw){if(RM())return sleep(0);const c=$('#fx'),bt=$('#bt').getBoundingClientRect();if(!c||!bt.width)return sleep(0);
+ c.width=160;c.height=Math.max(1,Math.round(160*bt.height/bt.width));const g=c.getContext('2d'),sc=160/bt.width;
+ const at=m=>{const r=monEl(m).getBoundingClientRect();return {x:(r.left+r.width/2-bt.left)*sc,y:(r.top+r.height/2-bt.top)*sc,s:r.width*sc}};
+ const p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)};
+ return new Promise(res=>{let done=false;const end=()=>{if(done)return;done=true;g.clearRect(0,0,c.width,c.height);res()};
+  const t0=performance.now();const f=now=>{if(done)return;const t=Math.min(1,(now-t0)/dur);g.clearRect(0,0,c.width,c.height);
+   draw(Math.floor(t*10)/10,p,at);if(t<1)requestAnimationFrame(f);else end()};requestAnimationFrame(f);setTimeout(end,dur+250)})}
+const fxR=(a,b)=>a+Math.random()*(b-a);
+function moveFx(u,t,mv){const k=fxKind(mv);
+ const pts=Array.from({length:14},(_,i)=>({a:i/14*Math.PI*2+fxR(-.2,.2),v:fxR(.6,1),r:Math.random(),c:i%2}));
+ return fxRun(380,(q,p,at)=>{const T=at(t),A=at(u),x=T.x,y=T.y,s=T.s;
+  if(k==='botta'){const L=s*.6*Math.min(1,q*2.2);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;for(let d=L*.35;d<L;d+=2)p(x+Math.cos(a)*d-1.5,y+Math.sin(a)*d-1.5,3,3,q<.6?'#fde047':'#f97316')}
+   if(q<.5){p(x-7,y-2,14,4,'#fff');p(x-2,y-7,4,14,'#fff')}}
+  else if(k==='graffio'){for(let i=0;i<3;i++){const qq=Math.min(1,Math.max(0,(q-i*.15)*2.6));const ox=(i-1)*9;
+    for(let d=0;d<qq*28;d+=1){const px=x+ox+11-d*.8,py=y-14+d;p(px-2,py,5,1,'#3c3642');p(px-1,py,3,1,'#fff')}}}
+  else if(k==='terra'){for(const o of pts){const r=(.3+q*.9)*s*.5*o.v,px=x+Math.cos(o.a)*r,py=y+s*.32-Math.abs(Math.sin(o.a))*r*.5-q*4;
+    const z=q<.7?5:3;p(px,py,z,z,o.c?'#a16207':'#d6b98c')}}
+  else if(k==='acqua'){for(const o of pts){const vx=Math.cos(o.a)*o.v*s*.5,vy=-Math.abs(Math.sin(o.a))*o.v*s*.7-6,tt=q;
+    p(x+vx*tt-1.5,y+vy*tt+s*.9*tt*tt-1.5,3,3,o.c?'#3b82f6':'#93c5fd')}}
+  else if(k==='vento'){for(let i=0;i<5;i++){const f=Math.min(1,q*1.4+i*.12-.12);if(f<0)continue;const px=A.x+(x-A.x)*f,py=A.y+(y-A.y)*f+(i-2)*7;
+    const dx=(x-A.x)/Math.hypot(x-A.x,y-A.y),dy=(y-A.y)/Math.hypot(x-A.x,y-A.y);for(let d=0;d<14;d+=1)p(px-dx*d,py-dy*d,2,2,i%2?'#94a3b8':'#e5e7eb')}}
+  else{for(const o of pts){const a=o.a+q*4,r=s*.55*(1-q*.6)*o.v;p(x+Math.cos(a)*r-1.5,y+Math.sin(a)*r*.7-1.5,4,3,o.c?'#4d7c0f':'#84cc16')}}})}
+function statFx(m,k){return fxRun(k==='cura'?520:440,(q,p,at)=>{const M=at(m),x=M.x,y=M.y,s=M.s;
+ if(k==='cura'){for(let i=0;i<6;i++){const px=x+(i-2.5)*s*.16,py=y+s*.3-((q+i*.17)%1)*s*.7,c=i%2?'#22c55e':'#fde047';p(px-2,py,5,1,c);p(px,py-2,1,5,c)}}
+ else if(k==='giu'){for(let i=0;i<3;i++){const px=x+(i-1)*s*.28,py=y-s*.3+((q+i*.25)%1)*s*.5;p(px-1,py-6,3,6,'#ef4444');p(px-4,py,9,1,'#ef4444');p(px-3,py+1,7,1,'#ef4444');p(px-2,py+2,5,1,'#ef4444');p(px-1,py+3,3,1,'#ef4444')}}
+ else{for(let i=0;i<3;i++){const f=(q+i*.33)%1,px=x+s*.2+f*s*.25+i*3,py=y-s*.2-f*s*.4,c='#3c3642';p(px,py,6,2,c);p(px+3,py+2,2,1,c);p(px+2,py+3,2,1,c);p(px+1,py+4,2,1,c);p(px,py+5,6,2,c)}}})}
+let phnS=null;
+function phnSet(){const el=$('#phn'),v=P.hp,mx=maxhp(P);if(!phnS||phnS.m!==P||RM()){phnS={m:P,v,id:0};el.textContent=`${v}/${mx}`;return}
+ const from=phnS.v,id=++phnS.id;phnS.v=v;if(from===v){el.textContent=`${v}/${mx}`;return}const t0=performance.now();
+ const f=now=>{if(!phnS||phnS.id!==id)return;const t=Math.min(1,(now-t0)/700);el.textContent=`${Math.round(from+(v-from)*Math.floor(t*14)/14)}/${mx}`;if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 async function act(u,t,mv){
  const mu=md(u);
  if(mu.zz>0){mu.zz--;if(RND()<.5){await say(`${B(u).n} è ancora stordito e perde il turno.`);return}}
  await say(`${B(u).n} usa ${mv.n.toUpperCase()}!`);
- if(RND()>(mv.acc||.95)){await say('Ma manca il colpo.');return}
+ const ln=mv.p?lunge(u):null;
+ if(RND()>(mv.acc||.95)){await ln;await say('Ma manca il colpo.');return}
+ if(ln)await Promise.all([ln,sleep(120).then(()=>moveFx(u,t,mv))]);
  if(mv.p){const mul=BEATS[mv.t]===B(t).t?1.5:BEATS[B(t).t]===mv.t?.67:1;
   const d=Math.max(1,Math.round(mv.p*(S(u,'atk')*mu.atk)/S(t,'def')*(1+u.lvl/8)*mul*(.85+RND()*.15)));
-  t.hp=Math.max(0,t.hp-d);hit(t);show();await sleep(450);
+  t.hp=Math.max(0,t.hp-d);hit(t);show();await sleep(750);
   if(mul>1)await say('Colpo efficace!');else if(mul<1)await say('Non gli fa quasi niente...');
-  if(mv.fx==='drain'){u.hp=Math.min(maxhp(u),u.hp+Math.ceil(d/2));show();await say(`${B(u).n} si rifocilla.`)}}
- if(mv.fx==='atkdown'){md(t).atk=Math.max(.4,md(t).atk*.8);await say(`L'attacco di ${B(t).n} cala.`)}
- if(mv.fx==='sleep'){md(t).zz=2;await say(`${B(t).n} è stordito.`)}
- if(mv.fx==='heal'){u.hp=Math.min(maxhp(u),u.hp+Math.round(maxhp(u)*.35));show();await say(`${B(u).n} si riprende.`)}
+  if(mv.fx==='drain'){statFx(u,'cura');u.hp=Math.min(maxhp(u),u.hp+Math.ceil(d/2));show();await say(`${B(u).n} si rifocilla.`)}}
+ if(mv.fx==='atkdown'){await statFx(t,'giu');md(t).atk=Math.max(.4,md(t).atk*.8);await say(`L'attacco di ${B(t).n} cala.`)}
+ if(mv.fx==='sleep'){await statFx(t,'sonno');md(t).zz=2;await say(`${B(t).n} è stordito.`)}
+ if(mv.fx==='heal'){statFx(u,'cura');u.hp=Math.min(maxhp(u),u.hp+Math.round(maxhp(u)*.35));show();await say(`${B(u).n} si riprende.`)}
 }
 const foeTurn=()=>act(E,P,B(E).moves[rnd(0,3)]);
 // esperienza divisa tra tutte le bestie che hanno affrontato questo avversario e sono ancora in piedi
