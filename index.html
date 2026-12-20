@@ -1390,10 +1390,12 @@ async function pushSquad(){if(!ONLINE())return true;try{await rpc('sistema_squad
  catch(e){await syncAll().catch(()=>{});await sayAll([`Il server non risponde (${e.message}). Riprova tra poco.`]);return false}}
 // la casa: riposo e allevamento
 async function homeMenu(tw,what){busy=true;
- if(what==='letto'){const c=await choose(['Dormi','Lascia stare'],{prompt:`Il tuo letto, a ${tw.s}. Un pisolino?`});tb.hidden=true;
-  if(c===0){healAll();box().forEach(m=>m.hp=maxhp(m));st.alc=0;save();sfx('heal');await sayAll(['Ti fai un pisolino. Le bestie si riposano e ti passa la sbornia.'])}
-  tb.hidden=true;held.clear();busy=false;return}
- await sayAll([`Dalla finestra vedi il cortile. Allevamento: ${box().length}/${boxCap()} bestie.`]);busy=true;
+ if(what==='letto'){const c=await choose(['Dormi','Allevamento','Lascia stare'],{prompt:`Casa tua a ${tw.s}. Allevamento: ${box().length}/${boxCap()} bestie.`});tb.hidden=true;
+  if(c===1)what='alleva';
+  else{if(c===0){healAll();box().forEach(m=>m.hp=maxhp(m));st.alc=0;save();sfx('heal');await sayAll(['Ti fai un pisolino. Le bestie si riposano e ti passa la sbornia.'])}
+  tb.hidden=true;held.clear();busy=false;return}}
+ if(what!=='letto'&&what!=='alleva')what='alleva';
+ await sayAll([`Dai un'occhiata al cortile. Allevamento: ${box().length}/${boxCap()} bestie.`]);busy=true;
  for(let una=1;una;una=0){
   while(true){const d=await choose(['Prendi una bestia','Lascia una bestia','Basta'],{prompt:`ALLEVAMENTO ${box().length}/${boxCap()}. Squadra ${st.party.length}/6.`});tb.hidden=true;
    if(d===0){if(!box().length){await sayAll(['L\'allevamento è vuoto.']);continue}
@@ -1599,7 +1601,7 @@ async function house(tw){
  if(c!==0){held.clear();busy=false;return}
  if(st.schei<HOUSE_PRICE)return talk(['Non hai abbastanza schei. Vinci qualche sfida o vendi il raccolto.']);
  st.schei-=HOUSE_PRICE;st.houses.push(tw.i);st.plots[tw.i]=tw.plots.map(()=>null);save();
- return talk([`Hai comprato casa a ${tw.s}!`,'Il campo è qui sotto. Mettiti davanti a un pezzo di terra e premi A per seminare.','Premi A sulla porta per entrare. Dentro per adesso c\'è solo il letto: i mobili li vendono a POSSAGNO e a SAN VITO.','Nel letto dormi, riposi le bestie e ti passa la sbornia. Dalla finestra controlli l\'allevamento.',`E adesso hai un ALLEVAMENTO: c'è posto per ${BOX_PER_HOUSE} bestie per ogni casa. Quando la squadra è piena, il camioncino del CTI ti porta qui le bestie nuove.`])}
+ return talk([`Hai comprato casa a ${tw.s}!`,'Il campo è qui sotto. Mettiti davanti a un pezzo di terra e premi A per seminare.','Premi A sulla porta per entrare. Dentro per adesso c\'è solo il letto: i mobili li vendono a POSSAGNO e a SAN VITO.','Col tasto A sul letto dormi (riposo e via la sbornia) o gestisci l\'allevamento. Anche dalla finestra.',`E adesso hai un ALLEVAMENTO: c'è posto per ${BOX_PER_HOUSE} bestie per ogni casa. Quando la squadra è piena, il camioncino del CTI ti porta qui le bestie nuove.`])}
 async function farm({t,k}){const P=st.plots[t.i],p=P[k],s=stage(p);
  if(s===2){st.crops[p.c]=(st.crops[p.c]||0)+1;P[k]=null;save();return talk([`Raccogli ${CROPS[p.c].n}!`,'Lo vendi a qualsiasi BAR SPORT.'])}
  if(p){const left=Math.max(1,Math.ceil((p.at+CROPS[p.c].min*60000-Date.now())/60000));return talk([`Il raccolto di ${CROPS[p.c].n} sta crescendo. Pronto tra circa ${left} min.`])}
