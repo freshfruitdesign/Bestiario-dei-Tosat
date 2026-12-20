@@ -779,7 +779,8 @@ const box=()=>(st.box=st.box||[]);
 const boxCap=()=>st.houses.length*BOX_PER_HOUSE;
 const boxFree=()=>st.houses.length>0&&box().length<boxCap();
 let ctiQ=[];
-const save=()=>{if(!st.who)return;dexSync();try{localStorage.setItem(KEY+st.who,JSON.stringify(st))}catch(e){}};
+let cloudHook=null;
+const save=()=>{if(!st.who)return;dexSync();try{localStorage.setItem(KEY+st.who,JSON.stringify(st))}catch(e){}if(cloudHook)cloudHook()};
 addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 const loadSave=id=>{try{const s=JSON.parse(localStorage.getItem(KEY+id));return s&&s.map&&s.home!=null?s:null}catch(e){return null}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2586,6 +2587,42 @@ const ONLINE=()=>!!(ME&&sess&&st.who===ME.id);
 async function rpc(fn,args){if(Date.now()>sess.exp-60000)await authToken({refresh_token:sess.refresh_token},'refresh_token');
  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
  const j=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error((j&&j.message)||'errore'),{status:r.status});return j}
+// ===== salvataggio online: tutta la partita sta anche sul server, così la ritrovi su ogni telefono e browser =====
+// Il telefono tiene la sua copia (per giocare anche senza rete) e la manda su qualche secondo dopo ogni cambiamento.
+// Ogni salvataggio online ha un numero (versione): se un altro telefono ha salvato dopo di te, vince quello più nuovo.
+const CL={rev:0,ready:false,busy:false,t:0,first:0,stale:false};
+const revK=id=>KEY+'rev:'+id,dirtyK=id=>KEY+'sporco:'+id;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}};
+cloudHook=()=>{if(!CL.ready||CL.stale||!ONLINE())return;lsSet(dirtyK(st.who),'1');const n=Date.now();if(!CL.first)CL.first=n;
+ clearTimeout(CL.t);CL.t=setTimeout(()=>cloudFlush(),n-CL.first>15000?0:4000)};
+async function cloudFlush(keep){const id=st.who;if(!CL.ready||CL.stale||CL.busy||!ONLINE()||lsGet(dirtyK(id))!=='1')return;
+ clearTimeout(CL.t);CL.first=0;CL.busy=true;lsSet(dirtyK(id),'2');const body=JSON.stringify({p_dati:st,p_versione:CL.rev});
+ try{if(Date.now()>sess.exp-60000&&!keep)await authToken({refresh_token:sess.refresh_token},'refresh_token');
+  const r=await fetch(`${SB}/rest/v1/rpc/salva_partita`,{method:'POST',keepalive:!!keep&&body.length<60000,headers:{apikey:SBK,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json'},body});
+  const j=await r.json().catch(()=>null);
+  if(r.ok&&typeof j==='number'){CL.rev=j;lsSet(revK(id),String(j));if(lsGet(dirtyK(id))==='2')lsSet(dirtyK(id),null)}
+  else{lsSet(dirtyK(id),'1');if(j&&/conflitto/.test(j.message||''))cloudStale()}}
+ catch(e){lsSet(dirtyK(id),'1')}
+ CL.busy=false;if(lsGet(dirtyK(id))==='1'&&!CL.stale&&!keep){clearTimeout(CL.t);CL.t=setTimeout(()=>cloudFlush(),8000)}}
+// un altro telefono ha giocato dopo: tengo da parte questa copia e riprendo la partita più nuova
+function cloudStale(){if(CL.stale)return;CL.stale=true;lsSet(KEY+'copia:'+st.who,JSON.stringify(st));lsSet(dirtyK(st.who),null);lsSet(revK(st.who),'0');
+ const go=()=>{if(mode!=='map'||busy||menu||waitRes||moving){setTimeout(go,700);return}
+  busy=true;talk(['Hai giocato da un altro telefono o browser.','Riprendo la partita da dove l\'hai lasciata là.']).then(()=>location.reload())};go()}
+async function cloudCheck(){if(!CL.ready||CL.stale||CL.busy||!ONLINE())return;try{const c=await rpc('carica_partita',{});if(c&&c.versione>CL.rev)cloudStale()}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudFlush(true);else cloudCheck()});
+addEventListener('pagehide',()=>cloudFlush(true));
+const saveLine=s=>{const n=(s.party||[]).length+((s.box||[]).length),h=(s.houses||[]).length;return `${TOWNS[s.home]?TOWNS[s.home].s:'?'}, ${n} bestie, ${Math.round(s.schei||0)} schei${h?`, ${h} ${h>1?'case':'casa'}`:''}`};
+// all'entrata: quale partita uso, quella del telefono o quella online?
+async function cloudPick(id){const local=loadSave(id),lrev=+(lsGet(revK(id))||0);let c;
+ try{c=await rpc('carica_partita',{})}catch(e){CL.ready=false;return local}
+ const cs=c&&c.dati&&c.dati.home!=null?c.dati:null;CL.ready=true;
+ if(!cs){CL.rev=0;if(local)lsSet(dirtyK(id),'1');return local}
+ CL.rev=c.versione;let use=cs;
+ if(local&&lrev===c.versione)use=local;
+ else if(local&&!lrev){busy=true;const k=await choose([`Quella online (${saveLine(cs)})`,`Quella di questo telefono (${saveLine(local)})`],{prompt:'Su questo telefono c\'è un\'altra partita salvata. Quale tieni? L\'altra resta da parte, non si butta.'});
+  if(k===1){use=local;lsSet(dirtyK(id),'1')}}
+ if(local&&use!==local)lsSet(KEY+'copia:'+id,JSON.stringify(local));if(use!==cs)lsSet(KEY+'copia-online:'+id,JSON.stringify(cs));
+ if(use===cs)lsSet(dirtyK(id),null);lsSet(revK(id),String(CL.rev));return use}
 // schei e sopresse: quello che dice il server, più quello che è successo solo sul telefono (bar, minigiochi...)
 function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0,dp=st.srv?st.sop-o.sop:0;
  st.srv={schei:a.schei,sop:a.sop_normale};if(a.autan!==undefined)st.items={autan:a.autan,oki:a.oki,redbull:a.redbull};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
@@ -2790,10 +2827,10 @@ async function tosatMenu(o){busy=true;
  if(c===0){const k=await choose(FRASI.concat(['Lascia stare']),{prompt:`Cosa dici a ${o.n}?`});
   if(k>=0&&k<FRASI.length){tb.hidden=true;if(rtSend('msg',{u:ME.uid,n:ME.n,to:o.u,k}))showLoc(`Hai detto: "${FRASI[k]}"`);else showLoc('Senza rete non ti sente nessuno')}}
  tb.hidden=true;busy=false}
-async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME.paese).toUpperCase());const s=loadSave(ME.id);
+async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME.paese).toUpperCase());CL.ready=false;const s=await cloudPick(ME.id);
  for(const k in st)delete st[k];Object.assign(st,fresh(ME.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
  $('#lgn').innerHTML=`Sei dentro come <b>${ME.full.replace(/[<&]/g,'')}</b> · <a href="#" id="lgo" style="color:#cbb7a6">esci</a>`;
- $('#lgo').onclick=e=>{e.preventDefault();save();keepSess(null);location.reload()};
+ $('#lgo').onclick=async e=>{e.preventDefault();save();await cloudFlush();keepSess(null);location.reload()};
  if(!s)st.schei=0,st.sop=0;
  try{await syncAll()}catch(e){await talk(['Non riesco a scaricare la tua squadra dal server. Giochi con quella salvata sul telefono.'])}
  if(!s){st.home=H?H.i:await pickHome();fogInit();save();
