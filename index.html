@@ -217,6 +217,7 @@ const M=(n,t,p,fx,acc)=>({n,t,p,fx,acc});
 const MONS={
  aquila:{n:'AQUILA',t:'BO',hp:56,atk:20,def:13,spd:16,w:'Un\'AQUILA scende dalle cime del Grappa! Ti ha già visto da un\'ora.',moves:[M('Artigli d\'aquila','BO',18),M('Grido sulle cime','BO',0,'atkdown'),M('Planata','BO',16),M('Nido sulla roccia','CA',0,'heal')]},
  calabrone:{n:'CALABRONE',t:'BO',hp:26,atk:14,def:7,spd:12,w:'Un CALABRONE grosso come un pollice! Ronza come un elicottero.',moves:[M('Pungiglione grosso','BO',12),M('Ronzio da elicottero','BO',0,'sleep'),M('Nido nel tronco','CA',0,'heal'),M('Picchiata gialla','BO',13,null,.85)]},
+ upupa:{n:'UPUPA',t:'BO',hp:38,atk:14,def:10,spd:17,w:'Un\'UPUPA! Apre la cresta come un ventaglio e fa "up-up-up".',moves:[M('Becco a pinzetta','BO',13),M('Cresta a ventaglio','BO',0,'atkdown'),M('Puzza dal nido','CA',0,'sleep',.9),M('Saltella tra le viti','BO',14,null,.9)]},
  colibri:{n:'COLIBRÌ',t:'BO',hp:30,atk:12,def:7,spd:20,w:'Un COLIBRÌ! Sbatte le ali così veloce che non si vedono.',moves:[M('Becco ad ago','BO',12),M('Ali a mille','BO',0,'sleep'),M('Nettare','CA',0,'heal'),M('Volo all\'indietro','BO',13,null,.9)]},
  falco:{n:'FALCO',t:'BO',hp:40,atk:16,def:10,spd:17,w:'Un FALCO piomba giù dal cielo!',moves:[M('Artigliata','BO',14),M('Grido del falco','BO',0,'atkdown'),M('Picchiata','BO',16,null,.85),M('Si posa sul palo','CA',0,'heal')]},
  mucca:{n:'MUCCA',t:'CA',hp:44,atk:11,def:12,spd:3,w:'Una MUCCA ti guarda masticando. Non ha fretta.',moves:[M('Testata','CA',11),M('Muggito','CA',0,'sleep'),M('Ruminare','CA',0,'heal'),M('Codata','CA',9)]},
@@ -324,7 +325,7 @@ const FRIENDS=[
  {id:'gigi',n:'GIGI',hat:'#9ca3af',shirt:'#7d1d3f',pants:'#111',skin:'#d89a6a',team:['volpe','asino','cinghiale'],hi:'"Ho preso il cinghiale a mani nude. Più o meno."',lose:'"Il cinghiale stava digerendo."'}
 ];
 const LOOK={alpino:{id:'al',hat:'#166534',shirt:'#4d7c0f',pants:'#3f3f46',skin:'#e8b48a'},gestore:{id:'ge',hat:'#991b1b',shirt:'#f5f5f4',pants:'#57534e',skin:'#f0c08f'},mom:{id:'mo',hat:'#a16207',shirt:'#16a34a',pants:'#7c2d12',skin:'#f2c79a'},nonno:{id:'no',hat:'#e5e7eb',shirt:'#92400e',pants:'#374151',skin:'#e8b48a'}};
-const RARE={deserto:['struzzo'],vulcano:['komodo'],palude:['coccodrillo','ippopotamo','medusa','pagliaccio','seppia','fenicottero'],bosco:['orso'],pianura:['pappagallo','canguro'],vigne:['canguro'],mais:['giraffa','elefante'],monte:['falco','tigre'],montello:['scimpanze','koala'],fiume:['tartaruga','calamaro','foca','piranha','polpo','rombo'],colli:['colibri','falco','gevaro']},RAREIDS=['pappagallo','colibri','falco','calamaro','foca','piranha','polpo','rombo','ippopotamo','medusa','pagliaccio','seppia','fenicottero','struzzo','komodo','coccodrillo','orso','scimpanze','canguro','koala','giraffa','tigre','tartaruga','gevaro','elefante'];
+const RARE={deserto:['struzzo'],vulcano:['komodo'],palude:['coccodrillo','ippopotamo','medusa','pagliaccio','seppia','fenicottero'],bosco:['orso'],pianura:['pappagallo','canguro'],vigne:['canguro','upupa'],mais:['giraffa','elefante'],monte:['falco','tigre'],montello:['scimpanze','koala'],fiume:['tartaruga','calamaro','foca','piranha','polpo','rombo'],colli:['colibri','falco','gevaro']},RAREIDS=['upupa','pappagallo','colibri','falco','calamaro','foca','piranha','polpo','rombo','ippopotamo','medusa','pagliaccio','seppia','fenicottero','struzzo','komodo','coccodrillo','orso','scimpanze','canguro','koala','giraffa','tigre','tartaruga','gevaro','elefante'];
 // ultra rari: 0,3% degli incontri. leggendari: solo in un posto, li vedi sulla mappa
 const ULTRA={monte:['lupo','aquila'],fiume:['luccio','delfino','squalo','tricheco'],colli:'gufor',pianura:'alpaca'},ULTRAIDS=['aquila','delfino','squalo','tricheco','lupo','luccio','gufor','alpaca'],LEGIDS=['pavone','alce','balena'];
 const tierOf=id=>LEGIDS.includes(id)?'leg':ULTRAIDS.includes(id)?'ultra':RAREIDS.includes(id)?'raro':'comune';
@@ -639,6 +640,7 @@ const DEXD={
  quaglia:'Piccola e tonda, frulla fuori dal grano quando meno te lo aspetti. Il cacciatore la sogna di notte.',
  pappagallo:'Scappato dalla gabbia di un bar. Ripete tutte le parolacce che ha sentito al tavolo della scopa.',
  pipistrello:'Esce di sera e vola a zig zag sopra i lampioni. Si mangia le zanzare: un amico, in fondo.',
+ upupa:'La trovi solo tra le vigne del prosecco, e non è facile. Fa "up-up-up" e il suo nido puzza da far paura: per questo nessuno la disturba.',
  colibri:'Così piccolo che sembra un insetto, così veloce che non lo vedi. Nessuno sa cosa ci faccia sui Colli.',
  falco:'Sta fermo sul palo della luce e guarda il campo. Quando scende, non sbaglia.',
  aquila:'La regina del Grappa. Vede una fetta di sopressa da cinque chilometri.',
@@ -804,6 +806,8 @@ function drawMon(cv,id){
   case 'quaglia':{const c='#a16207',d='#713f12',l='#e7c896';p(15,25,1,5,'#f59e0b');p(19,25,1,5,'#f59e0b');e(18,20,10,7,c);e(18,22,7,4,l);for(const [x,y] of [[14,16],[19,15],[23,18],[16,19],[21,21],[25,15]])p(x,y,2,1,d);e(9,13,5,5,c);p(6,13,6,1,'#fef3c7');p(9,9,1,3,K);p(3,13,3,2,'#78716c');eye(7,11);break}
   case 'pappagallo':{const r='#dc2626',y='#facc15',bl='#2563eb';p(22,24,3,8,bl);p(25,24,3,6,y);e(18,18,7,8,r);e(20,18,4,6,y);e(22,19,3,5,bl);p(12,25,8,2,'#7a4a24');p(15,24,1,3,'#57534e');p(19,24,1,3,'#57534e');e(13,9,5,5,r);e(9,12,2.5,2.5,'#fff');p(4,9,4,6,'#e7e5e4');p(4,13,2,2,K);p(5,9,3,1,K);eye(12,8);break}
   case 'pipistrello':{const c='#44403c',d='#292524',m='#78716c';for(const s of [-1,1]){for(let i=0;i<12;i++)p(16+s*(3+i)-(s<0?1:0),8+Math.floor(i/3),1,8-Math.floor(i/2)+((i%4)==3?2:0),d)}e(16,16,4,6,c);e(16,11,4,4,c);p(12,4,2,5,c);p(18,4,2,5,c);p(13,10,2,2,'#ef4444');p(17,10,2,2,'#ef4444');p(15,14,1,2,'#fff');p(17,14,1,2,'#fff');p(14,21,1,3,m);p(18,21,1,3,m);break}
+  case 'upupa':{const o='#e8a26a',k=K,w='#fafaf9';p(23,16,7,3,k);p(25,16,1,3,w);p(28,16,1,3,w);e(18,18,7,5,o);p(14,15,9,6,k);for(const x of [15,18,21])p(x,15,1,6,w);e(16,21,4,2,'#f5d0a9');e(11,13,4,4,o);
+   for(let i=0;i<5;i++){const h=6-Math.abs(i-2),y=4+Math.abs(i-2)*2;p(7+i*2,y,2,h,o);p(7+i*2,y,2,1,k)}p(1,14,7,1,'#44403c');p(0,15,2,1,'#44403c');eye(9,12);p(16,23,1,4,'#57534e');p(19,23,1,4,'#57534e');break}
   case 'colibri':{const g='#059669',v='#7c3aed';e(20,8,6,3,'rgba(186,230,253,.9)');e(23,13,6,3,'rgba(186,230,253,.9)');e(18,17,6,4,g);e(16,19,4,2,'#d1fae5');p(23,19,6,2,g);p(26,21,4,2,'#065f46');e(11,15,4,4,v);e(11,17,3,2,'#ec4899');p(0,15,8,1,K);eye(10,13);for(let i=0;i<4;i++)p(28+i%2,4+i*2,1,1,'#ec4899');p(14,22,1,3,K);break}
   case 'falco':{const c='#78350f',d='#451a03',l='#fef3c7';p(25,17,7,4,d);e(18,18,9,6,c);e(16,21,6,4,l);for(const [x,y] of [[14,20],[17,22],[15,23]])p(x,y,1,1,d);e(22,15,8,4,d);e(10,12,5,5,c);e(9,14,3,3,l);p(4,12,3,2,'#facc15');p(4,14,2,1,K);p(9,10,2,4,d);eye(8,10);p(14,25,1,4,'#facc15');p(18,25,1,4,'#facc15');p(12,28,4,1,'#facc15');p(17,28,4,1,'#facc15');break}
   case 'aquila':{const c='#78350f',d='#451a03',w='#fafaf9';for(let i=0;i<14;i++){p(17+i,4+Math.floor(i/2),1,8-Math.floor(i/3),d);p(17-i,6+Math.floor(i/2.5),1,7-Math.floor(i/3),c)}e(18,18,7,6,c);p(15,23,6,4,d);p(14,27,8,2,w);e(14,11,4,4,w);p(8,11,4,3,'#facc15');p(8,13,2,1,K);eye(12,9);p(15,25,1,4,'#facc15');p(20,25,1,4,'#facc15');break}
@@ -1147,15 +1151,15 @@ async function battle(foes,trainer,inc){bWild=!trainer;
    await say('Non riesci a scappare...');await foeTurn();
   }
   if(mv){if(S(P,'spd')>=S(E,'spd')){await act(P,E,mv);if(E.hp>0)await foeTurn()}else{await foeTurn();if(P.hp>0)await act(P,E,mv)}}
-  if(E.hp<=0){sfx('ko');await say(`${B(E).n} è KO!`);xpT=xpTeam(seen,P);await gainXp(xpT,E);gain=inc?0:trainer?30:winPay(E.id);ei++;
+  if(E.hp<=0){sfx('ko');await say(`${B(E).n} è KO!`);xpT=xpTeam(seen,P);await gainXp(xpT,E);gain=inc?0:trainer?30:winPay(E.id)*(sagraQui()?2:1);ei++;
    if(trainer&&ei<foes.length){E=foes[ei];seen.clear();seen.add(P);drawMon($('#ecv'),E.id);show();await say(`${trainer.n} manda in campo ${B(E).n}!`);continue}
    result='win';break}
   if(P.hp<=0){sfx('ko');await say(`${B(P).n} è KO!`);if(!st.party.some(m=>m.hp>0)){result='lose';break}
    P=await pickMon(null,true);seen.add(P);drawMon($('#pcv'),P.id);show();await say(`Vai, ${B(P).n}!`)}
  }
  if(inc&&result!=='caught'){const r=await rpc('chiudi_incontro',{p_incontro:inc,p_esito:result==='win'?'vinto':result==='lose'?'perso':'scappato',p_animale:result==='win'&&P?P.sid:null,p_animali:result==='win'&&xpT.length?xpT.map(m=>m.sid).filter(Boolean):null}).catch(()=>null);
-  if(r&&r.esito==='vinto'){if(P)P.lvl=Math.max(P.lvl,r.livello);if(r.livelli)for(const m of xpT)if(m.sid&&r.livelli[m.sid])m.lvl=Math.max(m.lvl,r.livelli[m.sid]);await syncSrv();sfx('win');await say(`Hai vinto! Guadagni ${eur(r.schei/100)} SCHEI.`)}}
- if(result==='win'&&gain){st.schei+=gain;sfx('win');await say(`Hai vinto! Guadagni ${gain} SCHEI.`)}
+  if(r&&r.esito==='vinto'){if(P)P.lvl=Math.max(P.lvl,r.livello);if(r.livelli)for(const m of xpT)if(m.sid&&r.livelli[m.sid])m.lvl=Math.max(m.lvl,r.livelli[m.sid]);await syncSrv();sfx('win');await say(`Hai vinto! Guadagni ${eur(r.schei/100)} SCHEI.${r.sagra?' (Sagra: doppi!)':''}`)}}
+ if(result==='win'&&gain){st.schei+=gain;sfx('win');await say(`Hai vinto! Guadagni ${gain} SCHEI.${!trainer&&sagraQui()?' (Sagra: doppi!)':''}`)}
  $('#bt').hidden=true;tb.hidden=true;P=E=null;mode='map';st.fight=null;
  if(result==='lose'){const lost=loseOut();
   await talk(['Tutta la squadra è KO...','Ti risvegli nel tuo letto.','MAMMA: "Ma dove sei stato? Riposati, le bestie le ho già sistemate io."',...(lost?[`Ti mancano ${eur(lost)} schei. Meglio non chiedere.`]:[])])}
@@ -1204,6 +1208,7 @@ const npcs=()=>{if(st.map==='grotta')return [];if(st.map==='home')return [{x:7,y
  for(const o of trainers())if(Math.abs(o.x-st.x)<12&&Math.abs(o.y-st.y)<11)L.push(o);
  if(!grappaOk())L.push({x:ALPINO.x,y:ALPINO.y,look:LOOK.alpino,kind:'alpino'});
  L.push({x:GESTORE.x,y:GESTORE.y,look:LOOK.gestore,kind:'gestore'});
+ {const c=cavPos();if(c&&Math.abs(c.x-st.x)<12&&Math.abs(c.y-st.y)<11)L.push({x:c.x,y:c.y,look:{id:'cav',...LOOK_CAV},kind:'cavaliere'})}
  if(alceFree())L.push({x:ALCE.x,y:ALCE.y,mon:'alce',big:1,kind:'alce'});
  if(st.pav)L.push({x:st.pav.x,y:st.pav.y,mon:'pavone',kind:'pavone'});
  return L};
@@ -1221,7 +1226,7 @@ function zone(x,y){const t=townAt(x,y);if(t)return t.n;if(st.map!=='world')retur
  return 'CAMPAGNA'}
 const POOLOF={'LE BUSE DEL MONTELLO':'montello','IL BELVEDERE DI ASOLO':'colli','VALLE SANTA FELICITA':'monte','LA GROTTA DEL GRAPPA':'grotta','IL CASOTTO TRA LE VIGNE':'vigne','VULCANO DI ROSÀ':'vulcano','DESERTO DI MASER':'deserto','PALUDE':'palude','BOSCO':'bosco','ASOLO':'pianura','COLLINE DEL PROSECCO':'vigne','MONTELLO':'montello','PEDEMONTANA DEL GRAPPA':'monte','LUNGO IL BRENTA':'fiume','LUNGO IL PIAVE':'fiume','LUNGO IL MUSON':'fiume','COLLI ASOLANI':'colli','MONTE GRAPPA':'monte','CIMA GRAPPA':'monte','VILLA EMO':'pianura'};
 let curZone='',locT=0;
-function showLoc(z){const el=$('#loc');el.textContent=z;el.hidden=false;clearTimeout(locT);locT=setTimeout(()=>el.hidden=true,2200)}
+function showLoc(z){if(sagra()&&st.map==='world'){if(z==='VALDOBBIADENE')z='VALDOBBIADENE: OGGI SAGRA!';else if(POOLOF[z]==='vigne')z+=' · SAGRA: SCHEI DOPPI'}const el=$('#loc');el.textContent=z;el.hidden=false;clearTimeout(locT);locT=setTimeout(()=>el.hidden=true,2200)}
 function update(dt){
  if(mode!=='map'||busy||menu||waitRes||!st.who)return;
  sober();
@@ -1305,8 +1310,8 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  if(st.map==='casa'){const tw=TOWNS[st.casaT];if('LlŁł'.includes(t))return homeMenu(tw,'letto');if(t==='O')return homeMenu(tw,'alleva');if(CASA_TXT[t])return talk([CASA_TXT[t]])}
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
  if(st.hand&&!n&&st.map==='world'&&tool(st.hand)&&!'NDhq'.includes(t))return useTool(tool(st.hand));
- if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='oste')return barMenu('oste');if(n.kind==='salumiere')return barMenu('banco');if(n.kind==='campione')return barMenu('campione');if(n.kind==='cliente')return talk([`UN CLIENTE: "${gossip()}"`]);if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
- if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[]),...mobHint(tw)])}
+ if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='oste')return barMenu('oste');if(n.kind==='salumiere')return barMenu('banco');if(n.kind==='campione')return barMenu('campione');if(n.kind==='cliente')return talk([`UN CLIENTE: "${gossip()}"`]);if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='cavaliere')return cavaliere();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
+ if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[]),...(tw.s==='Valdobbiadene'?[sagra()?'OGGI È DOMENICA: SAGRA DEL PROSECCO! Al bar si beve a metà prezzo, e nelle colline intorno le bestie battute pagano doppio.':'Ogni DOMENICA: SAGRA DEL PROSECCO.']:[]),...mobHint(tw)])}
  if(t==='~')return talk([{brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'}[whichRiver(x,y)]]);
  if(t==='f'&&townAt(x,y)===homeT())return talk(['Il cortile del NONNO.']);
  if(st.map==='world'&&t==='q')return cassa(x,y);
@@ -1538,10 +1543,10 @@ let fossoT=0;async function fosso(tw){fossoT=Date.now();let best=null;const W=MA
  const lost=Math.floor(st.schei*.1*100)/100;st.schei-=lost;st.alc=0;if(best)Object.assign(st,{map:'world',x:best.x,y:best.y,dir:'down'});reveal(st.x,st.y,7);curZone='';save();
  busy=true;await flash();await talk(['...','Ti svegli in un fosso fuori paese. La testa martella.',lost?`Ti mancano ${eur(lost)} schei. Chissà dove sono finiti.`:'Almeno il portafoglio c\'è ancora.'])}
 async function barMenu(kind='oste'){busy=true;sober();const tw=st.map==='bar'?barTw():(townAt(st.x,st.y)||homeT()),won=st.bars[tw.i],hasCrop=Object.values(st.crops).some(v=>v)||Object.values(st.fish||{}).some(v=>v)||Object.values(st.game||{}).some(v=>v);
- const PRO=tw.s==='Valdobbiadene',DR={'Un\'ombra (2)':[2,1,''],...(PRO?{'Un prosecco (2,50)':[2.5,1,'Un prosecco di Valdobbiadene, con le bollicine che pizzicano il naso.']}:{'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.']}),'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']};
+ const PRO=tw.s==='Valdobbiadene',SAG=PRO&&sagra()&&kind==='oste',DR0={'Un\'ombra (2)':[2,1,''],...(PRO?{'Un prosecco (2,50)':[2.5,1,'Un prosecco di Valdobbiadene, con le bollicine che pizzicano il naso.']}:{'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.']}),'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']},DR=SAG?Object.fromEntries(Object.entries(DR0).map(([k,v])=>[k.replace(/\(([\d,]+)\)/,(_,p)=>'('+eur(parseFloat(p.replace(',','.'))/2)+')'),[v[0]/2,v[1],v[2]]])):DR0;
  const TOR=barGame(tw)==='briscola'?'Torneo di briscola (5)':'Torneo di scopa (5)';
  const items={oste:[...Object.keys(DR),'Riposo bestie','Allenamento',...(tw.bar==='BOCCIOFILA'?['Torneo di bocce']:[]),'Niente'],banco:['Sopressa x3 (10)',...(hasCrop?['Vendi la roba']:[]),'Niente'],tavolo:[TOR,'Niente'],campione:[won?'Rivincita a bevute':'Sfida il campione']}[kind];
- const prompt={oste:`L'OSTE: "Cosa ti do?" SCHEI: ${eur(st.schei)}`,banco:`IL BANCO DEI SALUMI: "Sopressa fatta in casa, ciò." SCHEI: ${eur(st.schei)}`,tavolo:`IL TAVOLO DELLE CARTE. ${TOR.replace(' (5)','')}: 5 schei per entrare.`}[kind];
+ const prompt={oste:SAG?`L'OSTE: "Oggi è SAGRA: da bere a metà prezzo!" SCHEI: ${eur(st.schei)}`:`L'OSTE: "Cosa ti do?" SCHEI: ${eur(st.schei)}`,banco:`IL BANCO DEI SALUMI: "Sopressa fatta in casa, ciò." SCHEI: ${eur(st.schei)}`,tavolo:`IL TAVOLO DELLE CARTE. ${TOR.replace(' (5)','')}: 5 schei per entrare.`}[kind];
  const c=kind==='campione'?0:await choose(items,{cols:2,prompt});const it=items[c];tb.hidden=true;
  if(!it||it==='Niente'){held.clear();busy=false;return}
  if(DR[it]){const [cost,n,txt]=DR[it],om=!txt;
@@ -1581,7 +1586,7 @@ async function barMenu(kind='oste'){busy=true;sober();const tw=st.map==='bar'?ba
   return}
  if(it==='Vendi la roba'){let g=0;const L=[],FV=Object.fromEntries(Object.values(FISH).flat().map(f=>[f[0],f[1]]));for(const k in st.crops){if(st.crops[k]){g+=st.crops[k]*CROPS[k].sell;L.push(`${st.crops[k]} ${CROPS[k].n}`);st.crops[k]=0}}
   for(const k in st.fish){if(st.fish[k]){g+=st.fish[k]*(FV[k]||0);L.push(`${st.fish[k]} ${k}`);st.fish[k]=0}}
-  const GV=Object.fromEntries(Object.values(GAME).flat());for(const k in st.game){if(st.game[k]){g+=st.game[k]*(GV[k]||0);L.push(`${st.game[k]} ${k}`);st.game[k]=0}}
+  const GV={...Object.fromEntries(Object.values(GAME).flat()),...ROBA_EXTRA};for(const k in st.game){if(st.game[k]){g+=st.game[k]*(GV[k]||0);L.push(`${st.game[k]} ${k}`);st.game[k]=0}}
   st.schei+=g;save();return talk([`Vendi ${L.join(', ')}.`,`Guadagni ${g} SCHEI. Adesso ne hai ${eur(st.schei)}.`])}
  held.clear();busy=false}
 async function bevuta(name,tw){busy=true;sober();const Lc=3+Math.round(Math.hypot(tw.x-homeT().x,tw.y-homeT().y)/25)+Object.keys(st.bars).length;let his=0;
@@ -1718,10 +1723,44 @@ async function entrance(E){const tr=tierOf(E.id),el=$('#ecv'),f=$('#fl');
  if(tr==='ultra'){await blink('#7c3aed',1,800);await anim('shine',1200);return}
  if(tr==='leg'){await blink('#fff',2,500);await anim('shine',1200)}}
 
+// ===== Valdobbiadene (Ale 2026-12-20): sagra la domenica, il Cavaliere del Prosecco, l'upupa, la cassa di prosecco nel casotto =====
+const VALDO=()=>TOWNS.find(t=>t.s==='Valdobbiadene');
+const romeDay=()=>{try{return new Date().toLocaleDateString('en-US',{weekday:'short',timeZone:'Europe/Rome'})}catch(e){return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()]}};
+const sagra=()=>romeDay()==='Sun';
+const sagraQui=()=>sagra()&&st.map==='world'&&POOLOF[zone(st.x,st.y)]==='vigne';
+const ROBA_EXTRA={'BOTTIGLIE DI PROSECCO':15};
+const LOOK_CAV={hat:'#7f1d1d',shirt:'#fef3c7',pants:'#1f2937',skin:'#f0c08f'};
+// il cavaliere sta fermo a lato della strada, una decina di passi sotto Valdobbiadene: bisogna andare da lui
+let CAVP=null;
+function cavPos(){if(CAVP)return CAVP;const t=VALDO(),W=MAPS.world;if(!t||!W)return null;let best=null;
+ for(let y=t.y-16;y<=t.y+16;y++)for(let x=t.x-16;x<=t.x+16;x++){if(!W[y]||!'=e'.includes(W[y][x]))continue;const dd=Math.abs(x-t.x)+Math.abs(y-t.y);if(dd<8||dd>14||townAt(x,y))continue;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(W[b]&&'.wW'.includes(W[b][a])&&!townAt(a,b)&&!nearValdoTown(a,b)){const sc=Math.abs(dd-10)+(b<t.y?4:0)+(W[y][x]==='='?0:1)+(W[b][a]==='.'?0:1);if(!best||sc<best.sc)best={x:a,y:b,sc}}}}
+ return CAVP=best}
+const nearValdoTown=(x,y)=>{const t=VALDO();return t&&x>=t.x0-1&&x<=t.x0+t.w&&y>=t.y0-1&&y<=t.y0+t.h};
+async function cavaliere(){const sk=seasonKey();
+ if(st.cavK===sk)return talk(['IL CAVALIERE: "Questo mese mi hai già battuto. Torna il mese prossimo, intanto affilo la sciabola."',...(sagra()?['"Oggi è domenica: su in paese c\'è la SAGRA DEL PROSECCO!"']:[])]);
+ if(!st.party.some(m=>m.hp>0))return talk(['IL CAVALIERE: "Con le bestie in quello stato? Vai a riposarle, poi torna."']);
+ await talk(['IL CAVALIERE DEL PROSECCO: "Alt! Questa è la strada del prosecco."','"Io le bottiglie le apro con la sciabola. E le sfide le chiudo allo stesso modo."',st.sciabola?'"Rieccoti. Vediamo se la sciabola te la meriti ancora."':'"Battimi e ti do un premio grosso. E la mia SCIABOLA."']);
+ await vsIntro({id:'cav',n:'IL CAVALIERE',...LOOK_CAV});
+ const r=await battle([mk('volpe',20),mk('lepre',21),mk('canguro',23)],{n:'IL CAVALIERE',intro:'IL CAVALIERE DEL PROSECCO ti sfida!'});
+ if(r!=='win'){if(r!=='lose')await talk(['IL CAVALIERE: "Torna quando vuoi. Io sono sempre qui."']);return}
+ const nb=!st.sciabola;st.cavK=sk;st.sciabola=st.sciabola||sk;st.schei=Math.round((st.schei+70)*100)/100;save();
+ await talk(['IL CAVALIERE: "Ostrega, che bestie! Hai vinto tu."','Premio del cavaliere: altri 70 SCHEI. Con la vincita fanno 100.',nb?'"E questa è tua: la SCIABOLA DEL PROSECCO."':'"La sciabola ce l\'hai già. Tienila lucida."']);tb.hidden=true;
+ if(nb)await sciabolaPopup();
+ await talk(['IL CAVALIERE: "Il mese prossimo ci riproviamo. E la domenica vieni alla sagra!"'])}
+const sciabolaSVG=()=>`<svg viewBox="0 0 120 56"><path d="M34 31Q72 25 114 6Q84 31 35 38z" fill="#e5e7eb" stroke="#475569" stroke-width="1.2"/><path d="M38 33Q76 26 106 11" stroke="#fff" stroke-width="1" fill="none"/>
+ <path d="M27 20q-6 10 3 21" stroke="#eab308" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M30 26l6 10" stroke="#eab308" stroke-width="5" stroke-linecap="round"/>
+ <path d="M8 40L31 33" stroke="#7c2d12" stroke-width="6" stroke-linecap="round"/><path d="M12 39l2-6M18 37l2-6M24 35l2-6" stroke="#451a03" stroke-width="1"/><circle cx="7" cy="41" r="3.8" fill="#eab308" stroke="#713f12"/>
+ <path d="M92 40h8v-6q4-2 4-8v-10h-16v10q0 6 4 8z" fill="#166534" stroke="#14532d"/><path d="M90 18h12" stroke="#facc15" stroke-width="3"/><circle cx="103" cy="12" r="1.5" fill="#fde68a"/><circle cx="108" cy="8" r="1.2" fill="#fde68a"/><circle cx="99" cy="7" r="1" fill="#fde68a"/></svg>`;
+async function sciabolaPopup(){busy=true;const el=$('#md');el.innerHTML=`<div class="mdbelt">${sciabolaSVG()}</div><p><b>LA SCIABOLA DEL PROSECCO</b><br>Quella vera, per aprire le bottiglie alla moda di Valdobbiadene. La trovi con START, alla voce Medaglie.</p>`;el.hidden=false;sfx('win');
+ await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});el.hidden=true}
 // ===== la cassa nei posti segreti: una volta a stagione =====
 async function cassa(x,y){const q=SECRETS.find(q=>q.x===x&&q.y===y);if(!q)return;st.secret=st.secret||{};
  if(st.secret[q.id]===seasonKey())return talk(['La cassa è vuota. Torna la stagione prossima.']);
- const g=rnd(25,45);st.secret[q.id]=seasonKey();st.schei=Math.round((st.schei+g)*100)/100;st.sop+=3;save();
+ const g=rnd(25,45);st.secret[q.id]=seasonKey();st.schei=Math.round((st.schei+g)*100)/100;st.sop+=3;
+ if(q.id==='s4'){st.game=st.game||{};st.game['BOTTIGLIE DI PROSECCO']=(st.game['BOTTIGLIE DI PROSECCO']||0)+6;save();
+  return talk([`${q.n}! Ci sei arrivato saltando, bravo.`,`Nella cassa trovi ${g} schei e 3 fette di SOPRESSA.`,'E sotto la paglia... una CASSA DI PROSECCO! Sei bottiglie buone.','Le vendi al banco di qualsiasi bar, alla voce "Vendi la roba". Valgono parecchio.'])}
+ save();
  return talk([`${q.n}! Ci sei arrivato saltando, bravo.`,`Nella cassa trovi ${g} schei e 3 fette di SOPRESSA.`,'Qui dentro le bestie rare saltano fuori molto più spesso.'])}
 // ===== medaglie: una diversa per ogni bar, restano anche quando cambia stagione =====
 const MK='#1d1a24';
@@ -1770,7 +1809,7 @@ const medalName=tw=>`MEDAGLIA ${(MICON[tw.s]||['DEL BAR'])[0]}`;
 async function medalPopup(tw){busy=true;const el=$('#md');el.innerHTML=`<div class="mdbig">${medalSVG(tw)}</div><p><b>${medalName(tw)}</b><br>${barTitle(tw)}</p>`;el.hidden=false;sfx('win');
  await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});el.hidden=true}
 async function medalBook(){busy=true;const bars=TOWNS.filter(t=>t.bar),got=bars.filter(t=>(st.medals||{})[t.i]);const el=$('#md');
- el.innerHTML=`<h2>MEDAGLIE <small>${got.length}/${bars.length}</small></h2>${st.belt?`<div class="mdbelt sm">${beltSVG()}</div><p class="mdh">CAMPIONE DEL GRAPPA</p>`:'<p class="mdh">In cima al Grappa c\'è una cintura da campione. Batti il capo della baita.</p>'}<div class="mdgrid">${bars.map(t=>`<div class="${(st.medals||{})[t.i]?'':'no'}">${medalSVG(t)}<span>${(st.medals||{})[t.i]?t.s:'?'}</span></div>`).join('')}</div><p class="mdh">A o B per tornare</p>`;el.hidden=false;el.scrollTop=0;
+ el.innerHTML=`<h2>MEDAGLIE <small>${got.length}/${bars.length}</small></h2>${st.belt?`<div class="mdbelt sm">${beltSVG()}</div><p class="mdh">CAMPIONE DEL GRAPPA</p>`:'<p class="mdh">In cima al Grappa c\'è una cintura da campione. Batti il capo della baita.</p>'}${st.sciabola?`<div class="mdbelt sm">${sciabolaSVG()}</div><p class="mdh">CAVALIERE DEL PROSECCO</p>`:'<p class="mdh">Sulla strada per Valdobbiadene un cavaliere difende la sua sciabola.</p>'}<div class="mdgrid">${bars.map(t=>`<div class="${(st.medals||{})[t.i]?'':'no'}">${medalSVG(t)}<span>${(st.medals||{})[t.i]?t.s:'?'}</span></div>`).join('')}</div><p class="mdh">A o B per tornare</p>`;el.hidden=false;el.scrollTop=0;
  await new Promise(r=>{waitRes=()=>{waitRes=null;r()}});el.hidden=true;busy=false}
 
 // ===== la cintura del campione del Grappa =====
