@@ -2820,10 +2820,11 @@ const LOOKS=[{hat:'#2563eb',shirt:'#f2661b',pants:'#1e3a8a',skin:'#f2c79a'},{hat
 async function loadTrainer(){const L=await sbGet('allenatori?select=id,nome,paese_partenza');if(!L.length)throw Object.assign(new Error('nessun allenatore'),{code:'no_trainer'});
  const a=L[0],h=[...a.id].reduce((n,c)=>n+c.charCodeAt(0),0);
  ME={id:'u_'+a.id,uid:a.id,n:(a.nome||'TOSAT').trim().split(/\s+/)[0].toUpperCase().slice(0,10),full:a.nome,paese:a.paese_partenza,...LOOKS[h%LOOKS.length],team:[],hi:'',lose:''};return ME}
+const CHIUSO='Ciò, calma! Per te il gioco apre a Natale. Torna il 25.';
 function loginForm(msg){return new Promise(res=>{const f=$('#lg'),b=$('#lgb'),x=$('#lgx');busy=true;f.hidden=false;x.textContent=msg||'';b.disabled=false;
  f.onsubmit=async e=>{e.preventDefault();b.disabled=true;x.textContent='Un attimo...';
   try{await authToken({email:$('#lge').value.trim(),password:$('#lgp').value},'password');await loadTrainer();$('#lgp').value='';f.hidden=true;res()}
-  catch(err){b.disabled=false;x.textContent=err.status===400||err.code==='invalid_credentials'?'Mail o password sbagliate.':err.code==='no_trainer'?'Questo account non ha ancora un allenatore: chiedi ad Ale.':'Non riesco a collegarmi. Controlla la connessione e riprova.';if(err.code==='no_trainer')keepSess(null)}}})}
+  catch(err){b.disabled=false;x.textContent=err.code==='user_banned'?CHIUSO:err.status===400||err.code==='invalid_credentials'?'Mail o password sbagliate.':err.code==='no_trainer'?'Questo account non ha ancora un allenatore: chiedi ad Ale.':'Non riesco a collegarmi. Controlla la connessione e riprova.';if(err.code==='no_trainer')keepSess(null)}}})}
 // ===== mappa dall'editor: le modifiche che Ale salva nel database (tabella mappe) =====
 // Senza modifiche salvate la mappa resta quella di sempre. Ogni errore = mappa di sempre.
 let MAPX=null;
@@ -2897,6 +2898,8 @@ const saveLine=s=>{const n=(s.party||[]).length+((s.box||[]).length),h=(s.houses
 // all'entrata: quale partita uso, quella del telefono o quella online?
 async function cloudPick(id){const local=loadSave(id),lrev=+(lsGet(revK(id))||0);let c;
  try{c=await rpc('carica_partita',{})}catch(e){CL.ready=false;return local}
+ // partita azzerata da Ale: quella del telefono va da parte e si riparte da capo
+ if(c&&c.dati&&c.dati.azzerata){CL.ready=true;CL.rev=c.versione;if(local)lsSet(KEY+'copia:'+id,JSON.stringify(local));lsSet(KEY+id,null);lsSet(dirtyK(id),'1');lsSet(revK(id),String(CL.rev));return null}
  const cs=c&&c.dati&&c.dati.home!=null?c.dati:null;CL.ready=true;
  if(!cs){CL.rev=0;if(local)lsSet(dirtyK(id),'1');return local}
  CL.rev=c.versione;let use=cs;
@@ -3121,7 +3124,7 @@ async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME
  const old=seasonCheck();if(old)await talk([`È finita la stagione di ${seasonName(old.k)}: avevi fatto ${old.pts} punti.`,`Comincia la stagione di ${seasonName(st.season)}. Bar e sfide ripartono da zero. Bestie, case e schei restano.`]);
  busy=false;rtStart()}
 async function login(){busy=true;let msg='';
- if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='no_trainer')keepSess(null);else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
+ if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='no_trainer'){keepSess(null);if(e.code==='user_banned')msg=CHIUSO}else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
  if(!ME)await loginForm(msg);
  await loadMap();
  await enterGame()}
