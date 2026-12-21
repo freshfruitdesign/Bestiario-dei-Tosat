@@ -66,6 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .menu button{background:none;border:0;text-align:left;padding:.9cqw .6cqw .9cqw 4.6cqw;position:relative;font-size:4.6cqw;line-height:1.15}
 .menu button.sel::before{content:'▶';position:absolute;left:.4cqw;top:1cqw}
 .menu button.off{opacity:.45}
+.menu .ti{width:4.4cqw;height:4.4cqw;image-rendering:pixelated;vertical-align:-.7cqw;margin-right:1.2cqw}
 #tbt+.menu{margin-top:1.4cqw}
 .bt{position:absolute;inset:0;background:#f6f1df;z-index:2}
 .bt canvas{position:absolute;image-rendering:pixelated;width:34cqw;height:34cqw;z-index:1}
@@ -214,6 +215,15 @@ const $=s=>document.querySelector(s);
 const K='#1d1a24';
 const TYPES={CA:'CASA',CO:'CORTILE',BO:'BOSCO'};
 const BEATS={CA:'CO',CO:'BO',BO:'CA'};
+// Icona pixel del tipo accanto alle mosse in lotta: CASA = casetta, CORTILE = staccionata, BOSCO = abete
+const TYPE_PIX={CA:['....R....','...RRR...','..RRRRR..','.RRRRRRR.','RRRRRRRRR','.WWWWWWW.','.WWDDWBW.','.WWDDWWW.','.WWDDWWW.'],
+ CO:['.L..L..L.','.L..L..L.','LLLLLLLLL','.L..L..L.','.L..L..L.','LLLLLLLLL','.L..L..L.','.L..L..L.','GGGGGGGGG'],
+ BO:['....G....','...GGG...','..GGGGG..','...GGG...','..GGGGG..','.GGGGGGG.','GGGGGGGGG','....T....','....T....']};
+const TYPE_COL={R:'#c0392b',W:'#f4e4c1',D:'#6b3a1f',B:'#5dade2',L:'#a0632b',G:'#2e8b3a',T:'#6b3a1f'};
+const TYPE_BG={CA:'#fde2c8',CO:'#fff1a8',BO:'#d4f1c4'},typeImg={};
+function typeIcon(t){if(!TYPE_PIX[t])return '';if(!typeImg[t]){const c=document.createElement('canvas');c.width=c.height=11;const x=c.getContext('2d');x.fillStyle='#2b2118';x.fillRect(0,0,11,11);x.fillStyle=TYPE_BG[t];x.fillRect(1,1,9,9);TYPE_PIX[t].forEach((r,j)=>[...r].forEach((k,i)=>{if(TYPE_COL[k]){x.fillStyle=TYPE_COL[k];x.fillRect(i+1,j+1,1,1)}}));typeImg[t]=c.toDataURL()}
+ return `<img class="ti" src="${typeImg[t]}" alt="${TYPES[t]}" title="${TYPES[t]}">`}
+const moveItem=mv=>({html:`${typeIcon(mv.t)}${mv.n}`});
 const M=(n,t,p,fx,acc)=>({n,t,p,fx,acc});
 // ===== GLI ANIMALI =====
 const MONS={
@@ -1201,7 +1211,7 @@ async function battle(foes,trainer,inc){bWild=!trainer;
   show();save();
   const cp=choose(['LOTTA','SOPRESSA','SQUADRA','FUGA'],{cols:2,prompt:`Cosa fa ${B(P).n}?`});if(menu&&lastAct){menu.sel=lastAct;drawMenu()}const c=await cp;lastAct=c===2||c===3?0:c;
   let mv=null;
-  if(c===0){const mp=choose(B(P).moves.map(x=>x.n),{cols:2,back:true});if(menu&&P.lm>0&&P.lm<B(P).moves.length){menu.sel=P.lm;drawMenu()}const i=await mp;if(i<0)continue;P.lm=i;mv=B(P).moves[i]}
+  if(c===0){const mp=choose(B(P).moves.map(moveItem),{cols:2,back:true});if(menu&&P.lm>0&&P.lm<B(P).moves.length){menu.sel=P.lm;drawMenu()}const i=await mp;if(i<0)continue;P.lm=i;mv=B(P).moves[i]}
   else if(c===1){
    if(trainer){await say('Non puoi rubare le bestie degli altri. Neanche con la sopressa.');continue}
    if(ONLINE()&&!inc){await say(`${B(E).n} per ora non si fa prendere: questa bestia arriva online tra poco.`);continue}
@@ -3126,7 +3136,7 @@ async function pvBattle(o,me,seed,teams){
  try{ while(true){show();
   let a=null;
   while(!a){const c=await choose(['LOTTA','SQUADRA','MI ARRENDO'],{cols:2,prompt:`Cosa fa ${B(P).n}?`});
-   if(c===0){const mp=choose(B(P).moves.map(x=>x.n),{cols:2,back:true});const i=await mp;if(i>=0)a={k:'m',i}}
+   if(c===0){const mp=choose(B(P).moves.map(moveItem),{cols:2,back:true});const i=await mp;if(i>=0)a={k:'m',i}}
    else if(c===1){const i=await pickFrom(false);if(i!=null)a={k:'s',i}}
    else if(c===2){const y=await choose(['Sì, mi arrendo','No'],{prompt:'Ti arrendi davvero? Al bar lo sapranno tutti.'});if(y===0)a={k:'r'}}}
   tb.hidden=true;const A=[];A[me]=a;A[1-me]=await step(a);
