@@ -1384,7 +1384,10 @@ async function nonno(){
  const i=await choose(opts.map(row),{el:$('#ptl')});pt.hidden=true;
  if(ONLINE()){try{const a=await rpc('scegli_prima_bestia',{p_specie:opts[i].id});opts[i].sid=a.id;opts[i].lvl=a.livello}catch(e){await syncAll().catch(()=>{});if(!st.party.length){busy=false;return talk(['NONNO: "Aspetta, non trovo le chiavi del cortile."','(Non riesco a collegarmi. Riprova tra poco.)'])}busy=false;return}}
  st.party=[opts[i]];st.starter=opts[i].id;save();
- await talk([`Hai ricevuto ${B(opts[i]).n}!`,'NONNO: "Nell\'erba alta trovi altre bestie. Indeboliscile e lanciagli una fetta di SOPRESSA."','"In campagna trovi le bestie da cortile. Sul Grappa e sul Montello quelle selvatiche, più forti."','"Nei paesi c\'è il bar, col tetto blu: cura la squadra e ti fa allenare."','"Gli altri del gruppo ti aspettano lungo le strade. Battili tutti e diventi CAMPIONE DEL BAR."','"Premi START per vedere la squadra e la mappa."',...(st.sop?[]:['"E prima passa dalla mamma a prendere la sopressa!"'])])}
+ await talk([`Hai ricevuto ${B(opts[i]).n}!`]);
+ {const m=opts[i],n=B(m).n;busy=true;const c=await choose(['Sì','No'],{prompt:`NONNO: "Vuoi che ${n} ti venga dietro?"`});tb.hidden=true;
+  if(c===0){m.seg=true;FOL=null;save();await talk([`${n} adesso ti segue dappertutto.`,'Se cambi idea: START, SQUADRA.'])}else await talk(['Va bene. Se cambi idea: START, SQUADRA, "Fatti seguire".'])}
+ await talk(['NONNO: "Nell\'erba alta trovi altre bestie. Indeboliscile e lanciagli una fetta di SOPRESSA."','"In campagna trovi le bestie da cortile. Sul Grappa e sul Montello quelle selvatiche, più forti."','"Nei paesi c\'è il bar, col tetto blu: cura la squadra e ti fa allenare."','"Gli altri del gruppo ti aspettano lungo le strade. Battili tutti e diventi CAMPIONE DEL BAR."','"Premi START per vedere la squadra e la mappa."',...(st.sop?[]:['"E prima passa dalla mamma a prendere la sopressa!"'])])}
 async function rival(i){const f=rivals()[i],s=slots()[i];
  if(!st.party.length)return talk([`${f.n}: "Senza bestie? Prima passa dal NONNO."`]);
  if(!st.party.some(m=>m.hp>0))return talk([`${f.n}: "Le tue bestie sono a pezzi. Portale al BAR."`]);
