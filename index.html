@@ -2673,26 +2673,24 @@ const SND=(()=>{let gph=1,ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null
   const J=joinParts([part(toStr(ev1,KA,G),toStr(canon(E1),KA,G),no),part(toStr(ev2,KA,G),toStr(canon(E2),KA,G),no),part(toStr(ev1,KA,G),toStr(canon(E1),KA,G),ar),
    part(melStr(MEL,KA),counter(melEv(MEL,KA,G),KA,G),ar)]);
   T.w4={bpm:130,pl:1,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.06,hv:.03,bv:.13,bstac:.6,vib:1,sus:.75,acc:1,av:.014,aw:'pulse',as:1,ao:2,dv:.7},...J}}
- // ===================== LOTTA CONTRO CAPI DEL BAR E ALLENATORI: Mi minore, 155 BPM =====================
- {const KE=KEY(64),KF=KEY(66),gA=['0','0','5','6','0','0','5','4+'].map(KE.ch),pcA=gA.map(c=>KE.pcs(c));
-  const leadA=['E5 E5 B5 E5 E6 - D6 B5','G5 G5 E6 G5 B5 - E5 D5','C5 C5 G5 C6 - G5 E5 G5','D5 D5 A5 D6 - C6 A5 F#5',
-   'E5 E5 B5 E5 E6 - D6 B5','G5 - B5 - E6 - G6 -','E6 - C6 - G5 - C6 E6','D#6 - - B5 F#5 - D#5 F#5'];
-  const cnt=(s,pcs)=>s.split(' ').map(x=>x==='-'||x==='.'?x:pcs.includes(mod(mid(x),12))?nm(below(mid(x),pcs)):nm(below(mid(x),pcs,2))).join(' ');
-  const b8=(c,K)=>{const r=fit(K.M(c.r,c),38,49);return [r,r+12,r,r+12,r,r+12,r,r+12].map(nm).join(' ')};
-  const padsA=gA.map(c=>padOf(c,KE)),bassA=gA.map(c=>b8(c,KE)),arA=gA.map(c=>arpOf(c,KE)),no8=Array(8).fill(null);
-  const dA=drumsOf('khhhshhhkhhhshhh','khhhshhhk.s.ssss',8,8);
-  const sec=(harm,arp)=>({lead:leadA.join(' | '),harm:harm.join(' | '),bass:bassA.join(' | '),arp,drum:dA,chordPC:pcA});
-  const gF=PROG.min.map(KF.ch),secB={lead:melStr(MEL,KF),harm:gF.map(c=>padOf(c,KF)).join(' | '),bass:gF.map(c=>b8(c,KF)).join(' | '),arp:gF.map(()=>null),
-   drum:drumsOf('khhhshhhkhhhshhh','khhhshhhk.s.ssss',8,16),chordPC:gF.map(c=>KF.pcs(c))};
-  const Bc=KE.ch('4+'),brk={lead:EMPTY+' | '+EMPTY,harm:EMPTY+' | '+EMPTY,bass:b8(Bc,KE)+' | '+b8(Bc,KE),arp:[null,null],drum:'k.k.s.k.k.k.s.ssk.k.s.k.ssssssss',chordPC:[KE.pcs(Bc),KE.pcs(Bc)]};
-  const end={lead:'E5 . . . . . . . | '+EMPTY,harm:'B4 . . . . . . . | '+EMPTY,bass:'E2 . . . . . . . | '+EMPTY,arp:[null,null],drum:'k...............................',chordPC:[pcA[0],pcA[0]]};
-  const cA=leadA.map((s,k)=>cnt(s,pcA[k]));
-  const J=joinParts([sec(padsA,no8),sec(cA,no8),secB,brk,sec(padsA,arA),sec(cA,arA),end]);
-  const inst={lead:'square',harm:'pulse',bass:'p12',lv:.065,hv:.028,bv:.07,acc:1,sus:.7,av:.014,aw:'pulse',as:1,ao:2,dv:.85};
-  T.trainer={bpm:155,inst,...J};
-  T.trainerIntro={bpm:155,inst,then:'trainer',lead:'E5 . E5 . E5 . G5 A5 | B5 . B5 . F#5 . D#6 -',harm:'G4 - - - - - - - | F#4 - - - - - - -',
-   bass:b8(gA[0],KE)+' | '+b8(Bc,KE),drum:'k.s.k.s.k.s.ssssk.k.s.k.k.ssssss',chordPC:[pcA[0],KE.pcs(Bc)]};
-  T.trainer.intro=T.trainerIntro}
+ // il tema della campagna senza la pausa finale, così il giro della lotta non si ferma mai
+ const MELc=MEL.map((t,i)=>i===MEL.length-1&&t==='.'?'-':t);
+ // ===================== LOTTA CONTRO CAPI DEL BAR E ALLENATORI: il tema della campagna, veloce e serrato. La minore, 160 BPM, 64 battute =====================
+ // stessi accordi e stessa melodia della campagna, quattro giri da 16 battute con variazioni (controcanto, arpeggi, linea più alta, abbellimenti); niente pause, il giro riparte da solo
+ {const G=ALLG(16),MEL=MELc,ev=melEv(MEL,KA,G);
+  const fillPass=toks=>{const t=toks.slice(),notes=[];t.forEach((x,i)=>{if(x!=='-'&&x!=='.')notes.push(i)});
+   for(let n=0;n+1<notes.length;n++){const j=notes[n],k=notes[n+1];if(t[j].includes('+')||t[k].includes('+')||k-1<=j||(k-1)%2===0||t[k-1]!=='-')continue;
+    const a=parseInt(t[j]),c=parseInt(t[k]),ch=G[Math.floor((k-1)/8)];if(Math.abs(a-c)!==2)continue;const pm=mod(KA.M((a+c)/2,ch),12);
+    if(KA.pcs(ch).every(x=>{const d=mod(pm-x,12);return d!==1&&d!==11}))t[k-1]=String((a+c)/2)}return t};
+  const up=MEL.map((t,i)=>{if(t==='-'||t==='.')return t;const c=G[Math.floor(i/8)],d=parseInt(t);if(!KA.isCT(d,c)){const pm=mod(KA.M(d+2,c),12);return KA.pcs(c).some(x=>[1,11].includes(mod(pm-x,12)))?'-':String(d+2)}
+   const s=mod(d-c.r,7),n=d+(s===4?3:2);return String(n)+(c.plus&&mod(n-c.r,7)===2?'+':'')});
+  const bA=G.map(c=>{const r=fit(KA.M(c.r,c),38,49);return [r,r+12,r,r+12,r,r+12,r,r+12].map(nm).join(' ')}).join(' | '),
+   bB=G.map(c=>{const r=fit(KA.M(c.r,c),38,49);return [r,r,r+12,r,r,r+12,r,r+12].map(nm).join(' ')}).join(' | ');
+  const pads=G.map(c=>padOf(c,KA)).join(' | '),cnt=counter(ev,KA,G),ar=G.map(c=>arpOf(c,KA)),no=G.map(()=>null);
+  const d1=drumsOf('khhhshhhkhhhshhh','khhhshhhk.s.ssss',8,16),d2=drumsOf('khhhshhkkhhhshhh','khhhshhkk.s.ssss',4,16),d3=drumsOf('khhoshhhkhhoshhh','khhoshhhk.s.ssss',8,16);
+  const part=(lead,harm,bass,arp,drum)=>({lead,harm,bass,arp,drum,chordPC:PC(G)});
+  const J=joinParts([part(melStr(MEL,KA),pads,bA,no,d1),part(melStr(MEL,KA),cnt,bB,ar,d2),part(melStr(up,KA),pads,bA,no,d3),part(melStr(fillPass(MEL),KA),cnt,bB,ar,d2)]);
+  T.trainer={bpm:160,inst:{lead:'square',harm:'pulse',bass:'p12',lv:.065,hv:.025,bv:.07,stac:.85,acc:1,sus:.7,av:.014,aw:'pulse',as:1,ao:2,dv:.85},...J}}
  // ===================== LOTTA CONTRO ANIMALI SELVATICI: Re minore, 170 BPM, più aggressiva =====================
  {const KD=KEY(62),gA=['0','0','5','6','0','0','5','4+'].map(KD.ch),gB=['3','3','0','0','3','3','5','4+'].map(KD.ch);
   const leadA=['F5 - E5 Eb5 D5 - A4 .','F5 - E5 Eb5 D5 - F5 A5','Bb5 - F5 - D5 - F5 -','C6 - G5 - E5 - G5 -',
@@ -2708,49 +2706,30 @@ const SND=(()=>{let gph=1,ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null
   T.wildIntro={bpm:170,inst,b16:true,then:'wild',lead:EMPTY+' | '+EMPTY,harm:EMPTY+' | '+EMPTY,bass:b16(gA[0])+' | '+b16(KD.ch('4+')),
    drum:'k.k.k.k.s.s.ssssk.k.k.k.ssssssss',chordPC:[KD.pcs(gA[0]),KD.pcs(KD.ch('4+'))]};
   T.wild.intro=T.wildIntro}
- // ===================== GROTTA DEL GRAPPA: Re minore scura col Mib (seconda minore), 85 BPM, note rade ed eco =====================
- {const CH={Dm:[2,5,9],Eb:[3,7,10],Gm:[7,10,2],A:[9,1,4]},R={Dm:'D3',Eb:'Eb3',Gm:'G2',A:'A2'};
-  const prog=['Dm','Dm','Eb','Dm','Dm','Gm','Eb','Dm','Dm','Dm','Eb','Dm','Gm','Eb','A','Dm','Dm','Dm','A','Dm','Dm','Gm','Eb','Dm','Dm','Dm','Eb','Dm','Gm','Eb','A','Dm'];
-  const lead=['A4 - - - - - - -','. . . . F4 - - -','Eb5 - - - - - . .','D5 - - - - - . .','. . . . . . . .','Bb4 - - - D5 - - .','Eb5 - - - G4 - - .','F4 - - - - - . .',
-   'A4 - - - D5 - - -','F5 - - - - - . .','Eb5 - - - - - . .','D5 - - - A4 - - .','G4 - - - Bb4 - - .','Bb4 - - - G4 - - .','A4 - - - C#5 - - -','D5 - - - - - . .',
-   'A4 - - - D5 - . .','. . F5 - - - . .','E5 - - - . . . .','. . D5 - - - - -','. . . . . . . .','D5 - - - Bb4 - - .','G4 - - - - - . .','A4 - - - - - . .',
-   '. . . . . . . .','F4 - - - A4 - - .','Bb4 - - - - - . .','A4 - - - - - . .','D5 - - - - - . .','Eb5 - - - - - . .','E5 - - - C#5 - - .','D5 - - - - - . .'];
-  const bass=prog.map((c,b)=>{const n=prog[(b+1)%prog.length],r=R[c],rn=R[n];return Math.abs(mid(rn)-mid(r))===1?`${r} - - - - - ${r}>${rn} -`:`${r} - - - - - - -`}).join(' | ');
-  const harm=prog.map((c,b)=>{if(b%2)return EMPTY;const t=CH[c][1];return `. . ${nm(fit(t+60,53,64))} - - - - -`}).join(' | ');
-  const drp=['......d.........','................','..........p...p.','..d.............'];
-  T.grotta={bpm:85,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.05,hv:.02,bv:.17,vib:1,sus:.6,att:.04,echo:[.45,.3]},
-   lead:lead.join(' | '),harm,bass,arp:null,drum:prog.map((_,b)=>drp[b%4]).join(''),chordPC:prog.map(c=>CH[c])};
-  T.grotta1=T.grotta;T.grotta.gr=1}
- // ===== GROTTA fase 2: la salita. Sempre Re minore, 92 BPM, entra un arpeggio a sedicesimi che tira avanti =====
- {const C={Dm:['D4','F4','A4','D5'],Bb:['Bb3','D4','F4','Bb4'],Gm:['G3','Bb3','D4','G4'],A:['A3','C#4','E4','A4'],C:['C4','E4','G4','C5'],Eb:['Eb4','G4','Bb4','Eb5']},
-   BR={Dm:['D2','A2'],Bb:['Bb1','F2'],Gm:['G2','D2'],A:['A1','E2'],C:['C2','G2'],Eb:['Eb2','Bb2']},TH={Dm:'F4',Bb:'D4',Gm:'Bb3',A:'C#4',C:'E4',Eb:'G4'};
-  const prog=['Dm','Dm','Bb','Bb','Gm','Gm','A','A','Dm','Dm','Bb','C','Gm','Eb','A','A'];
-  const lead=['A4 - - - D5 - E5 -','F5 - - - E5 - D5 -','D5 - - - F5 - - -','Bb4 - - - . . . .','G4 - Bb4 - D5 - - -','D5 - - - Bb4 - G4 -','A4 - - - C#5 - E5 -','E5 - - - - - . .',
-   'D5 - - - F5 - A5 -','A5 - - - G5 - F5 -','F5 - - - D5 - - -','E5 - - - G5 - - -','G5 - - - D5 - Bb4 -','Bb4 - - - G4 - Eb5 -','E5 - - - C#5 - - -','A4 - - - . . . .'];
-  T.grotta2={bpm:92,gr:2,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.055,hv:.022,bv:.17,vib:1,sus:.7,att:.02,echo:[.38,.24],av:.016,aw:'pulse',ao:1},
-   lead:lead.join(' | '),harm:prog.map(c=>`${TH[c]} - - - . . . .`).join(' | '),bass:prog.map(c=>{const [r,f]=BR[c];return `${r} - . ${r} ${f} - ${r} -`}).join(' | '),
-   arp:prog.map(c=>C[c]),drum:prog.map((_,b)=>b%4===3?'k.......k...p.p.':'k.......p...p...').join('')}}
- // ===== GROTTA fase 3: verso la cima. 100 BPM, basso che spinge, batteria piena, poi si apre in Fa maggiore col tema della campagna =====
- {const C={Dm:['D4','F4','A4'],Bb:['Bb3','D4','F4'],F:['F4','A4','C5'],C:['C4','E4','G4'],Gm:['G3','Bb3','D4'],A:['A3','C#4','E4']},
-   BR={Dm:'D2',Bb:'Bb1',F:'F2',C:'C2',Gm:'G2',A:'A1'},PAD={Dm:'A4 - - - F4 - - -',Bb:'F4 - - - D4 - - -',F:'A4 - - - C5 - - -',C:'G4 - - - E4 - - -',Gm:'D4 - - - Bb3 - - -',A:'C#4 - - - E4 - - -'};
-  const p1=['Dm','Bb','F','C','Gm','Bb','C','A'];
-  const l1=['D5 - F5 - A5 - - F5','D5 - - Bb4 F5 - D5 -','C5 - F5 - A5 - - C6','G5 - - - E5 - C5 -','D5 - G5 - Bb5 - - G5','F5 - - - D5 - Bb4 -','C5 - E5 - G5 - - E5','E5 - - - C#5 - A4 -'];
-  const oct=n=>nm(mid(n)+12),drv=r=>{const R=oct(r);return `${r} ${r} ${R} ${r} ${r} ${R} ${r} ${R}`};
-  // la seconda metà: le prime 8 battute del tema della campagna, in Fa maggiore (il relativo di Re minore)
-  const sc=SCALE.maj,P=d=>65+Math.floor(d/7)*12+sc[((d%7)+7)%7],fit=(m,lo,hi)=>{while(m>hi)m-=12;while(m<lo)m+=12;return m};
-  const ch=PROG.maj.slice(0,8).map(c=>{const r=parseInt(c),sev=c.includes('s');return [P(r),P(r+2),P(r+4)].concat(sev?[P(r+6)]:[])});
-  const l2=MEL.slice(0,64).map(t=>t==='-'||t==='.'?t:nm(P(parseInt(t)))).join(' ');
-  const b2=ch.map(c=>drv(nm(fit(c[0],33,44)))).join(' | ');
-  const h2=ch.map(c=>`${nm(fit(c[1],55,66))} - - - ${nm(fit(c[2],55,67))} - - -`).join(' | ');
-  const a2=ch.map(c=>c.slice(0,3).map(m=>nm(fit(m,60,71))));
-  const dr='k.h.s.h.k.k.s.h.',fill='k.s.s.s.ssssssss';
-  T.grotta3={bpm:100,gr:3,inst:{lead:'pulse',harm:'square',bass:'triangle',lv:.075,hv:.03,bv:.17,vib:1,sus:.8,echo:[.25,.18],av:.015,aw:'square',ao:2,dv:.8},
-   lead:l1.join(' | ')+' | '+l2,harm:p1.map(c=>PAD[c]).join(' | ')+' | '+h2,bass:p1.map(c=>drv(BR[c])).join(' | ')+' | '+b2,
-   arp:p1.map(c=>C[c]).concat(a2),drum:dr.repeat(7)+fill+dr.repeat(7)+fill}}
-
  // melodia scritta in gradi della scala ("4 - 2 -"): numeri = gradi, "-" tiene, "." pausa
  const degEv=(bars,K,chords)=>{const toks=bars.join(' ').split(/\s+/);return toks.map((t,i)=>{const b=Math.floor(i/8);if(t==='-'||t==='.')return {tk:t,b};const d=parseInt(t);return {tk:'n',d,b,pass:!K.isCT(d,chords[b%chords.length])}})};
  const degStr=(ev,K,chords)=>ev.map(x=>x.tk==='n'?nm(K.M(x.d,chords[x.b%chords.length])):x.tk).join(' ');
+ // ===================== GROTTA DEL GRAPPA: un solo brano in Re minore, 96 BPM, 16 battute, che cresce mentre sali =====================
+ // stessa tonalità, stessi accordi e stesso tempo nelle tre fasi: cambiano solo gli strati, così il passaggio da una fase all'altra non si sente
+ // fase 1 scura e trattenuta (note lunghe), fase 2 il synth prende movimento, fase 3 piena con basso che pulsa, batteria e arpeggi
+ {const K=KEY(62),g=['0','0','5','6','0','3','5','4+','5','6','2','5','3','6','4+','0'].map(K.ch);
+  const th=['7 - - - 9 - 11 -','11 - 10 - 9 - - -','9 - - - 7 - 5 -','6 - - - 8 - 10 -','11 - - - 9 - 7 -','10 - - - 12 - 10 -','12 - - - 9 - 7 -','8 - - - 11 - - -',
+   '9 - - - 12 - 14 -','13 - - - 10 - 8 -','9 - - - 11 - 13 -','12 - - - 9 - 7 -','10 - - - 7 - 5 -','6 - - - 8 - 10 -','11 - - - 8 - 6 -','7 - - - - - - -'];
+  const ev=degEv(th,K,g),sk=th.map(s=>s.split(' ')[0]+' - - - - - - -'),evS=degEv(sk,K,g);
+  const lo=(e,sh)=>e.map(x=>x.tk==='n'?nm(K.M(x.d-sh,g[x.b%16])):x.tk).join(' ');
+  const root=c=>fit(K.M(c.r,c),38,49),fifth=c=>fit(K.M(c.r+4,c),root(c),root(c)+11);
+  const b1=g.map(c=>`${nm(root(c))} - - - - - - -`).join(' | '),b2=g.map(c=>`${nm(root(c))} - - - ${nm(fifth(c))} - - -`).join(' | '),
+   b3=g.map(c=>{const r=root(c);return [r,r+12,r,r+12,r,r+12,r,r+12].map(nm).join(' ')}).join(' | ');
+  const mov=g.map(c=>{const [r,t,f]=[0,2,4].map(k=>fit(K.M(c.r+k,c),55,66)),o=r+12;return [r,t,f,t,o,t,f,t].map(nm).join(' ')}).join(' | ');
+  const pads=g.map(c=>padOf(c,K)).join(' | '),pc=g.map(c=>K.pcs(c));
+  T.grotta1={bpm:96,gr:1,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.05,hv:.016,bv:.17,vib:1,sus:.6,att:.05,echo:[.45,.3]},
+   lead:lo(evS,7),harm:pads,bass:b1,arp:null,drum:g.map((_,b)=>['......d.........','................','..........p...p.','..d.............'][b%4]).join(''),chordPC:pc};
+  T.grotta2={bpm:96,gr:2,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.055,hv:.018,bv:.17,vib:1,sus:.7,att:.02,echo:[.35,.22]},
+   lead:lo(ev,0),harm:mov,bass:b2,arp:null,drum:g.map((_,b)=>b%4===3?'h...h...h.d.h.h.':'h...h...h...h...').join(''),chordPC:pc};
+  T.grotta3={bpm:96,gr:3,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.065,hv:.024,bv:.17,vib:1,sus:.78,acc:1,echo:[.22,.16],av:.014,aw:'pulse',as:1,ao:2,dv:.75},
+   lead:lo(ev,0),harm:counter(ev,K,g),bass:b3,arp:g.map(c=>arpOf(c,K)),drum:drumsOf('k.h.s.h.k.h.s.hh','k.h.s.h.s.sss.ss',8,16),chordPC:pc};
+  T.grotta=T.grotta1}
+
  // ===================== BAR: Sol maggiore, 112 BPM, un filo malinconica ma allegra; parte A distesa, parte B più vivace =====================
  {const K=KEY(67,'maj'),gA=['0','5','3','4','0','5','1','4','2','5','3','4','3','4','0','0'].map(K.ch),gB=['3','4','2','5','1','4','0','0','3','4','2','5','1','4','0','0'].map(K.ch);
   const mA=['4 - 2 - 4 - 7 -','7 - 5 - 2 - - -','7 - - 5 3 - 5 -','4 - - - 1 - - .','4 - 2 - 4 - 7 -','9 - - 7 5 - - -','8 - 7 - 5 - 3 -','4 - - - - - . .',
@@ -2800,7 +2779,7 @@ const SND=(()=>{let gph=1,ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null
    if(pos%8===0){
     if(ct.then&&pos>=ct.len){ct=T[ct.then];pos=0}
     else if(ct.pl&&pos>=ct.len){ct=pickW();pos=0}
-    else if(ct.gr&&ct.gr!==gph&&pos%64===0&&T['grotta'+gph]){ct=T['grotta'+gph];pos=0}}
+    else if(ct.gr&&ct.gr!==gph&&pos%64===0&&T['grotta'+gph]){ct=T['grotta'+gph]}}
    const t=ct,e8=60/t.bpm/2,I=t.inst||{},i=pos%t.len,sw=k=>t.swing&&k%2?e8*t.swing:0,tm=k=>k*e8+sw(k),dv=I.dv??1,ac=I.acc&&i%8===0?1.15:1;
    if(t!==lastT){lastT=t;const ec=I.echo||[.18,.14];if(dly){dly.delayTime.setTargetAtTime(60/t.bpm,next,.05);dlyFb.gain.setTargetAtTime(ec[0],next,.1);dlyWet.gain.setTargetAtTime(ec[1],next,.1)}}
    for(const n of t.L.ev)if(n.at===i)voice(I.lead||'square',n.f,next+sw(i),(tm(n.end)-tm(n.at))*(I.stac??.95),(I.lv??(I.lead==='pulse'?.085:.07))*ac,I.att,I.sus,I.vib,n.f2);
