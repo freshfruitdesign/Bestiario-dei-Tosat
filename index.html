@@ -460,7 +460,33 @@ const SECRETS=[{id:'s1',x:205,y:103,r:3,n:'LE BUSE DEL MONTELLO'},{id:'s2',x:106
 const inSecret=(x,y)=>SECRETS.find(q=>Math.hypot(x-q.x,(y-q.y)*1.2)<q.r);
 const ALPINO={x:58,y:86},GESTORE={x:62,y:45},ALCE={x:52,y:41};
 // la grotta: a metà del sentiero il Grappa si passa sotto. Due bocche sul sentiero, una sotto e una sopra
-const GROTTA={bot:{x:56,y:75},top:{x:60,y:58},inBot:{x:7,y:17},inTop:{x:10,y:1}};
+const GROTTA={bot:{x:56,y:75},top:{x:60,y:58},inBot:{x:1,y:20},inTop:{x:20,y:1}};
+// dentro la grotta la strada sale a serpentina: 6 tornanti, su ognuno uno che non ti lascia passare finché non lo batti
+// k = tornante, (x,y) = dove sta piantato in mezzo alla strettoia, (nx,ny) = la piazzola dove si sposta dopo che l'hai battuto
+const TORN=[1,2,3,4,5,6].map(k=>{const wr=21-3*k,dx=k%2?20:1;return {k,x:dx,y:wr,nx:k%2?19:2,ny:wr,sx:k%2?21:0,sy:wr+1}});
+const TORNT={
+ 1:{n:'L\'ESCURSIONISTA',look:{id:'tg1',hat:'#dc2626',shirt:'#15803d',pants:'#57534e',skin:'#f2c79a'},team:['riccio','lepre','canguro','koala','struzzo'],lv:14,
+  hi:'"Prima volta sul Grappa? Si vede dalle scarpe."',lose:'"Va ben, va ben. Passa, che io mi fermo a tirare il fiato."',bye:'"Su su, che la baita non viene giù da sola."'},
+ 2:{n:'LO SPELEOLOGO',look:{id:'tg2',hat:'#facc15',shirt:'#ea580c',pants:'#292524',skin:'#e0a77e'},team:['salamandra','pipistrello','komodo','tartaruga','scimpanze'],lv:16,
+  hi:'"Spegni la torcia! ...No, scherzavo. Fuori le bestie."',lose:'"Mi si è spento il caschetto. Passa, passa."',bye:'"Occhio alle stalattiti, che non perdonano."'},
+ 3:{n:'LA MALGARA',look:{id:'tg3',hat:'#7c2d12',shirt:'#be185d',pants:'#1e3a8a',skin:'#f0c08f'},team:['asino','segugio','giraffa','pappagallo','colibri'],lv:17,
+  hi:'"Di qua si passa solo se assaggi il mio formaggio. O se mi batti."',lose:'"Ciò, che forza. Il formaggio però resta mio."',bye:'"Senti il profumo? È la baita, manca poco."'},
+ 4:{n:'IL CACCIATORE DI CAMOSCI',look:{id:'tg4',hat:'#365314',shirt:'#4d7c0f',pants:'#3f3f46',skin:'#d89a6a'},team:['camoscio','cinghiale','falco','tigre','orso'],lv:19,
+  hi:'"Ssst! Mi hai fatto scappare il camoscio. Adesso paghi."',lose:'"Torno giù a mani vuote. Come sempre."',bye:'"Più su l\'aria si fa fina. Respira piano."'},
+ 5:{n:'LA GUIDA ALPINA',look:{id:'tg5',hat:'#1d4ed8',shirt:'#f97316',pants:'#1f2937',skin:'#e8b48a'},team:['vipera','gufo','coccodrillo','gevaro','aquila'],lv:21,
+  hi:'"Senza guida da qui non si passa. E la guida sono io."',lose:'"Ti lascio la corda. Te la sei guadagnata."',bye:'"Ultimo sforzo: dopo c\'è il vecio."'},
+ 6:{n:'IL VECIO DEL GRAPPA',look:{id:'tg6',hat:'#166534',shirt:'#57534e',pants:'#292524',skin:'#d89a6a'},team:['volpe','tasso','lupo','gufor','alpaca'],lv:23,
+  hi:'"Sessant\'anni che salgo questi tornanti. Tu non passi."',lose:'"Bocia, sei pronto per la cima. Saluta il capo da parte mia."',bye:'"Su, che in baita ti aspettano con l\'ombra."'}};
+const TORNSIGN={1:'1° TORNANTE. La scalata è appena cominciata. In cima ci sono l\'ossario e la baita.',
+ 2:'2° TORNANTE. Le gambe cominciano a farsi sentire. Fermarsi è vietato, lamentarsi no.',
+ 3:'3° TORNANTE. Comincia a sentirsi il profumo di baita.',
+ 4:'4° TORNANTE. Metà salita passata. Da qui in su il Grappa non scherza.',
+ 5:'5° TORNANTE. Si vede una luce in fondo. O è il fuoco della baita?',
+ 6:'6° TORNANTE. Ultimo sforzo: fuori c\'è Cima Grappa, l\'ossario e un\'ombra che ti aspetta.'};
+const tornOk=k=>!!(st.tor&&st.tor[k]),tornTutti=()=>TORN.every(o=>tornOk(o.k));
+// la musica della grotta cresce man mano che sali: in basso cupa, a metà arpeggiata, in cima piena
+const grFase=()=>st.y>=16?1:st.y>=10?2:3;
+let TORNN=null;const tornNpc=()=>{if(!TORNN)TORNN=TORN.map(o=>({x:o.x,y:o.y,kind:'tornante',i:o.k,k:o.k,look:TORNT[o.k].look}));for(const n of TORNN){const o=TORN[n.k-1];if(tornOk(n.k)){n.x=o.nx;n.y=o.ny}else{n.x=o.x;n.y=o.y}}return TORNN};
 // l'ossario: terrazze di pietra con la scala nel mezzo, il sacello in cima
 const OSS={x0:47,x1:57,cx:52,rows:{39:'ØØØØØØØØØØØ',40:'ØØØøÒÒÒøØØØ',41:'ØØØøøøøøØØØ',42:'ØØØØØŝØØØØØ',43:'ØØøøøøøøøØØ',44:'ØØØØØŝØØØØØ',45:'Øøøøøøøøøøø'.slice(0,10)+'Ø',46:'ØØØØØŝØØØØØ',47:'øøøøøøøøøøø',48:'ØØØØØŝØØØØØ',49:'øøøøøøøøøøø'}};
 // Villa Emo a Fanzolo, col giardino del pavone
@@ -594,7 +620,7 @@ function genWorld(){
  const nearTown=(x,y,r)=>TOWNS.some(t=>x>=t.x0-r&&x<t.x0+t.w+r&&y>=t.y0-r&&y<t.y0+t.h+r);
  for(let y=1;y<WH-1;y++)for(let x=1;x<WW-1;x++)if(G[y][x]==='='&&!nearTown(x,y,6)&&!POIS.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<5)&&!(x>=EMO.x0&&x<EMO.x0+EMO.w&&y>=EMO.y0&&y<EMO.y0+EMO.h)&&!(x<18&&y===135))G[y][x]='e';
  return G}
-const GROTTA_MAP=['ɣɣɣɣɣɣɣɣɣɣɯɣɣɣɣ','ɣɣɣɣɣɣɣɣɣɤɤɤɣɣɣ','ɣɣɤɤɤɤʘɣɤɤɤʘɣɣɣ','ɣɤɤʘɤɤɤɤɤɤɤɤɤɣɣ','ɣɤɣɣɣɣɣɣɣɣɣɣɤɣɣ','ɣɤɤɤɣ~~~~ɣɤɤɤɣɣ','ɣɣɣɤɤ~~~~ɤɤɣɣɣɣ','ɣɣɣɣɤɤ~~ɤɤɣɣɣɣɣ','ɣɤɤɤɣɤɤɤɤʘɣɣɣɣɣ','ɣɤʘɤɤɤɣɣɤɤɤɤɤɣɣ','ɣɤɣɣɣɣɣɣɣɣɣʘɤɣɣ','ɣɤɤɤɤɤɤɤɤɤɤɤɤɣɣ','ɣɤʘɣɤɣɣɣɣɣɣɣɣɣɣ','ɣɣɤɤɤɤɤɤɤɤɤɣɣɣɣ','ɣɣɤʘɤɣɣɣʘɤɤɣɣɣɣ','ɣɣɤɤɤɤɣɣɤɤɤɣɣɣɣ','ɣɣɣɣɣɤɤɤɤɣɣɣɣɣɣ','ɣɣɣɣɣɣɣɤɣɣɣɣɣɣɣ','ɣɣɣɣɣɣɣɱɣɣɣɣɣɣɣ'];
+const GROTTA_MAP=["ɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɯɣ","ɣɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤʘɤɤɤɤɣ","ɣɤɤɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤɣ","ɣɤɦɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣ","ʆɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤɤɤɣ","ɣɤɤɤɤʘɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɣ","ɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɦɤɣ","ɣɤɤɤɤɤʘɤɤɤɤɤɤɤɤɤʘɤɤɤɤʆ","ɣɤɤɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤɣ","ɣɤɦɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣ","ʆɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤɤɤɤɣ","ɣɤɤɤɤʘɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɣ","ɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɦɤɣ","ɣɤɤɤɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɤʆ","ɣɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤɤɤɤɤɤɣ","ɣɤɦɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣ","ʆɤɤɤɤʘɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɣ","ɣɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤɤɤɣ","ɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɦɤɣ","ɣɤɤɤɤɤɤɤɤɤɤʘɤɤɤɤɤɤɤɤɤʆ","ɣɤɤɤɤɤʘɤɤɤɤɤɤɤɤɤʘɤɤɤɤɣ","ɣɱɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣɣ"];
 const MAPS={grotta:GROTTA_MAP,saloon:['ŴŴŴŴŴŴŴŴŴŴŴŴ','ŴƒƒƒƒƒŴ¥¥¥¥Ŵ','ŴßßßßßŴƒƒƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒσσƒƒƒββƒƒŴ','ŴƒƒƒƒƒƒƒƒƒƒŴ','ŴŴŴŴŴmŴŴŴŴŴŴ'.slice(0,12)],world:genWorld(),home:['XXOXXXXOXX','XL___vv_pX','Xl_______X','X___tt___X','X___tt_M_X','X________X','XXXXmXXXXX']};
 // interni: il bar del paese e le case comprate
 const barTw=()=>TOWNS[st.barT]||homeT();
@@ -976,6 +1002,8 @@ tile('Ğ',p=>{p(0,0,16,16,'#8a8f98');p(11,2,3,2,'#c9ced6');p(2,5,12,11,'#4b4f57'
 tile('ɣ',p=>{p(0,0,16,16,'#2c2426');p(1,2,6,4,'#3d3335');p(9,9,5,4,'#3d3335');p(3,11,3,2,'#1c1718');p(11,2,3,2,'#4a3f41')});
 tile('ɤ',p=>{p(0,0,16,16,'#5e5148');for(const [x,y] of [[2,3],[10,2],[6,9],[13,11],[3,13]]){p(x,y,1,1,'#7a6b5f');p(x+1,y+1,1,1,'#4a3f37')}});
 tile('ʘ',p=>{p(0,0,16,16,'#5e5148');p(5,6,6,10,'#8c7f73');p(6,2,4,4,'#a39687');p(7,0,2,2,'#b8ab9b');p(5,14,6,2,'#3d342e');p(9,7,1,7,'#6e6257')});
+tile('ɦ',p=>{p(0,0,16,16,'#2c2426');p(1,1,14,14,'#5e5148');p(1,1,14,2,'#3d3335');p(2,12,12,2,'#4a3f37');p(4,6,1,1,'#7a6b5f');p(11,9,1,1,'#7a6b5f')});
+tile('ʆ',p=>{p(0,0,16,16,'#2c2426');p(1,2,6,4,'#3d3335');p(7,9,2,7,'#6b4423');p(2,2,12,7,'#a36a35');p(2,2,12,1,'#c9a26b');p(2,8,12,1,'#6b4423');p(4,4,8,1,'#3f2a1d');p(4,6,6,1,'#3f2a1d')});
 tile('ɱ',p=>{p(0,0,16,16,'#5e5148');p(3,6,10,10,'#c9b98a');p(5,3,6,3,'#a89870');p(6,10,4,6,'#f5ecc8')});
 T['ɯ']=T['ɱ'];
 tile('Ø',p=>{p(0,0,16,16,'#d6d3d1');p(0,0,16,2,'#f5f5f4');p(0,14,16,2,'#a8a29e');for(const x of [1,5,9,13])for(const y of [4,9])p(x,y,2,3,'#57534e')});
@@ -1268,7 +1296,7 @@ function slots(){if(SLH===st.home&&SL)return SL;const H=homeT(),W=MAPS.world;
    if(W[y]&&'=e'.includes(W[y][x])&&dd>=9&&dd<=18&&!townAt(x,y)&&(!best||dd<best.dd))best={x,y,dd}}
   return {x:best?best.x:t.x,y:best?best.y:t.y+7,l:[4,6,8,10][i],town:t}});
  SLH=st.home;return SL}
-const npcs=()=>{if(st.map==='grotta')return [];if(st.map==='home')return [{x:7,y:4,look:LOOK.mom,kind:'mom'}];if(st.map==='saloon')return SALNPC;if(st.map==='bar')return BARNPC;if(st.map==='casa')return [];const H=homeT(),r=rivals();
+const npcs=()=>{if(st.map==='grotta')return tornNpc();if(st.map==='home')return [{x:7,y:4,look:LOOK.mom,kind:'mom'}];if(st.map==='saloon')return SALNPC;if(st.map==='bar')return BARNPC;if(st.map==='casa')return [];const H=homeT(),r=rivals();
  const L=[{x:H.nonno.x,y:H.nonno.y,look:LOOK.nonno,kind:'nonno'},...slots().map((s,i)=>({x:s.x,y:s.y,look:r[i],kind:'rival',i}))];
  for(const b of BALORDI)if(Math.abs(b.x-st.x)<12&&Math.abs(b.y-st.y)<11)L.push(b);
  for(const o of trainers())if(Math.abs(o.x-st.x)<12&&Math.abs(o.y-st.y)<11)L.push(o);
@@ -1326,6 +1354,7 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const ra
  if(t==='D')return enterBar(townAt(st.x,st.y)||homeT());
  if(t==='N'){const p=poiAt(st.x,st.y)||(townAt(st.x,st.y)&&{kind:townAt(st.x,st.y).size==='G'?'macello':'casa',tw:townAt(st.x,st.y)});if(p)return poiAction(p)}
  if(st.map==='world')pavStep();
+ if(st.map==='grotta'&&st.party.some(m=>m.hp>0)){const o=tornNpc().find(o=>!tornOk(o.k)&&tornVede(o));if(o)return tornFight(o,false)}
  if(st.map==='world'&&st.ride!=='barchin'&&st.party.some(m=>m.hp>0)){const o=trainers().find(o=>!st.tb[o.id]&&((o.x===st.x&&Math.abs(o.y-st.y)<=3)||(o.y===st.y&&Math.abs(o.x-st.x)<=3)));if(o)return trainerFight(o,false)}
  if(!st.party.some(m=>m.hp>0))return;
  const lead=Math.max(...st.party.map(m=>m.lvl));
@@ -1377,7 +1406,8 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  if(st.map==='casa'){const tw=TOWNS[st.casaT];if('LlŁł'.includes(t))return homeMenu(tw,'letto');if(t==='O')return homeMenu(tw,'alleva');if(CASA_TXT[t])return talk([CASA_TXT[t]])}
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
  if(st.hand&&!n&&st.map==='world'&&tool(st.hand)&&!'NDhq'.includes(t))return useTool(tool(st.hand));
- if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='oste')return barMenu('oste');if(n.kind==='salumiere')return barMenu('banco');if(n.kind==='campione')return barMenu('campione');if(n.kind==='cliente')return talk([`UN CLIENTE: "${gossip()}"`]);if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='cavaliere')return cavaliere();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();return rival(n.i)}
+ if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='oste')return barMenu('oste');if(n.kind==='salumiere')return barMenu('banco');if(n.kind==='campione')return barMenu('campione');if(n.kind==='cliente')return talk([`UN CLIENTE: "${gossip()}"`]);if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='cavaliere')return cavaliere();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();if(n.kind==='tornante')return tornFight(n,true);return rival(n.i)}
+ if(st.map==='grotta'&&t==='ʆ'){const o=TORN.find(o=>o.sx===x&&o.sy===y);if(o)return talk([TORNSIGN[o.k],tornOk(o.k)?'Qualcuno ha scritto sotto, a matita: "Passato!"':'Più avanti, sulla strettoia, c\'è uno che non ti lascia passare.'])}
  if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[]),...(tw.s==='Valdobbiadene'?[sagra()?'OGGI È DOMENICA: SAGRA DEL PROSECCO! Al bar si beve a metà prezzo, e nelle colline intorno le bestie battute pagano doppio.':'Ogni DOMENICA: SAGRA DEL PROSECCO.']:[]),...mobHint(tw)])}
  if(t==='~')return talk([{brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'}[whichRiver(x,y)]]);
  if(t==='f'&&townAt(x,y)===homeT())return talk(['Il cortile del NONNO.']);
@@ -1389,7 +1419,7 @@ async function pickHome(){panel('DOVE ABITI?','');
 async function selectFriend(){busy=true;panel('CHI SEI?','');
  const i=await choose(FRIENDS.map(f=>{const s=loadSave(f.id);return{html:`<canvas data-p="${f.id}"></canvas><span><b>${f.n}</b><small>${s?`${TOWNS[s.home].s}${s.party.length?`, ${s.party.length} bestie, la prima è Lv${s.party[0].lvl}`:''}${s.champ?', campione':''}`:'Nuova partita'}</small></span>`}}),{el:$('#ptl')});
  pt.hidden=true;const f=FRIENDS[i],s=loadSave(f.id);
- for(const k in st)delete st[k];Object.assign(st,fresh(f.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
+ for(const k in st)delete st[k];Object.assign(st,fresh(f.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};st.tor=st.tor||{};if(st.map==='grotta'&&st.grv!==2)Object.assign(st,{x:GROTTA.inBot.x,y:GROTTA.inBot.y,dir:'up'});st.grv=2;SL=null;
  if(!s){st.home=await pickHome();fogInit();save();
   await talk(['...',`Ti svegli a casa tua, a ${homeT().s}. Sono le undici passate.`,'Il telefono ha 47 messaggi non letti nel gruppo.','Forse è ora di alzarsi. Tocca a te, '+f.n+'.'])}
  else{unstuck();fogInit();save();await talk([`Bentornato, ${f.n}!`]);await forfeitCheck()}
@@ -1540,7 +1570,7 @@ function draw(time){
 }
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMove(dt);rtPoll();
- SND.music(mode==='battle'?(bWild?'wild':'trainer'):!$('#sc').hidden||st.map==='saloon'||st.map==='bar'?'bar':!st.who?'world':st.map==='grotta'?'grotta':st.map==='home'||st.map==='casa'?'casa':'world');SND.drunk(st.who?drunk():0);const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map'){draw(t);if(POUR)drawPour(t)}requestAnimationFrame(loop)}
+ if(st.who&&st.map==='grotta')SND.gfase(grFase());SND.music(mode==='battle'?(bWild?'wild':'trainer'):!$('#sc').hidden||st.map==='saloon'||st.map==='bar'?'bar':!st.who?'world':st.map==='grotta'?'grotta':st.map==='home'||st.map==='casa'?'casa':'world');SND.drunk(st.who?drunk():0);const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map'){draw(t);if(POUR)drawPour(t)}requestAnimationFrame(loop)}
 
 
 // ===== vita di paese: schei, case, campi, bar, stagione =====
@@ -2083,6 +2113,19 @@ const groupLvl=()=>{const now=Date.now();if(now-GL.t>20000||GL.who!==st.who){con
 function wildLv(){const a=Math.max(3,groupLvl()),u=Math.random();
  const v=u<.5?rnd(a-1,a+1):u<.65?Math.round(a*.75):u<.8?Math.round(a*.5):u<.92?rnd(3,5):a>=10?rnd(a+3,a+5):rnd(a-1,a+1);
  return Math.max(2,v)}
+function tornVede(o){const dx=Math.sign(st.x-o.x),dy=Math.sign(st.y-o.y),d=Math.abs(st.x-o.x)+Math.abs(st.y-o.y);if((dx&&dy)||d>3)return false;for(let j=1;j<d;j++)if(!WALK.includes(tileAt(o.x+dx*j,o.y+dy*j)))return false;return true}
+async function tornFight(o,talked){const T=TORNT[o.k],gia=tornOk(o.k);
+ if(gia){busy=true;const c=await choose(['Sì, rivincita','No'],{prompt:`${T.n}: ${T.bye} "Rivincita?"`});tb.hidden=true;busy=false;if(c!==0)return}
+ if(!st.party.some(m=>m.hp>0))return talk([`${T.n}: "Con le bestie in quello stato? Torna giù e falle riposare."`]);
+ busy=true;
+ if(!talked&&!gia){o.alert=performance.now();sfx('alert');NDIR['tornante'+o.i]=st.x<o.x?'left':st.x>o.x?'right':st.y<o.y?'up':'down';await sleep(1000)}
+ if(!gia)await talk([`${T.n}: ${T.hi}`]);await vsIntro({...T.look,n:T.n});
+ // 5 bestie: due comuni davanti, tre rare dietro. Non più di 2 livelli sopra la tua migliore, ma salgono col gruppo
+ const lv=Math.max(2,Math.min(T.lv,lead()+2),groupLvl()-3);
+ const team=T.team.map((id,j)=>mk(id,Math.max(2,lv-[2,1,1,0,0][j])));
+ const r=await battle(team,{n:T.n,intro:`${T.n} ti sbarra la strada!`});
+ if(r==='win'){const nuovo=!gia;st.tor=st.tor||{};st.tor[o.k]=1;save();
+  await talk([`${T.n}: ${T.lose}`,...(nuovo?(tornTutti()?['Tutti e 6 i tornanti fatti! Più su si vede la luce di CIMA GRAPPA.']:[`${o.k}° TORNANTE PASSATO! Si sposta e ti lascia la strada.`]):[])])}}
 async function trainerFight(o,talked){const T=TRT[o.ty];
  if(st.tb[o.id])return talk([`${T.n}: ${T.bye}`]);
  if(!st.party.some(m=>m.hp>0))return talk([`${T.n}: "Con le bestie in quello stato? Vai a farle riposare."`]);
@@ -2495,7 +2538,7 @@ async function calcetto(tw){busy=true;
  return talk([`Finisce ${goals} gol su 5.`,win?'Hai battuto il portiere! +1 schei.':'Il portiere ha vinto lui. -1 schei.',`Adesso hai ${eur(st.schei)} schei.`])}
 
 // ===== musica e suoni: tutto generato al volo, stile console anni 90 =====
-const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=null,pend=null,bridgeTo=null,timer=null,pos=0,next=0;
+const SND=(()=>{let gph=1,ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=null,pend=null,bridgeTo=null,timer=null,pos=0,next=0;
  try{const v=localStorage.getItem('bestiario:audio');if(v!==null)lvl=+v}catch(_){}
  const NOTE={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
  const hz=n=>{const m=n.match(/^([A-G][#b]?)(\d)$/);return 440*2**((NOTE[m[1]]+(+m[2]+1)*12-69)/12)};
@@ -2676,7 +2719,34 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
   const harm=prog.map((c,b)=>{if(b%2)return EMPTY;const t=CH[c][1];return `. . ${nm(fit(t+60,53,64))} - - - - -`}).join(' | ');
   const drp=['......d.........','................','..........p...p.','..d.............'];
   T.grotta={bpm:85,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.05,hv:.02,bv:.17,vib:1,sus:.6,att:.04,echo:[.45,.3]},
-   lead:lead.join(' | '),harm,bass,arp:null,drum:prog.map((_,b)=>drp[b%4]).join(''),chordPC:prog.map(c=>CH[c])}}
+   lead:lead.join(' | '),harm,bass,arp:null,drum:prog.map((_,b)=>drp[b%4]).join(''),chordPC:prog.map(c=>CH[c])};
+  T.grotta1=T.grotta;T.grotta.gr=1}
+ // ===== GROTTA fase 2: la salita. Sempre Re minore, 92 BPM, entra un arpeggio a sedicesimi che tira avanti =====
+ {const C={Dm:['D4','F4','A4','D5'],Bb:['Bb3','D4','F4','Bb4'],Gm:['G3','Bb3','D4','G4'],A:['A3','C#4','E4','A4'],C:['C4','E4','G4','C5'],Eb:['Eb4','G4','Bb4','Eb5']},
+   BR={Dm:['D2','A2'],Bb:['Bb1','F2'],Gm:['G2','D2'],A:['A1','E2'],C:['C2','G2'],Eb:['Eb2','Bb2']},TH={Dm:'F4',Bb:'D4',Gm:'Bb3',A:'C#4',C:'E4',Eb:'G4'};
+  const prog=['Dm','Dm','Bb','Bb','Gm','Gm','A','A','Dm','Dm','Bb','C','Gm','Eb','A','A'];
+  const lead=['A4 - - - D5 - E5 -','F5 - - - E5 - D5 -','D5 - - - F5 - - -','Bb4 - - - . . . .','G4 - Bb4 - D5 - - -','D5 - - - Bb4 - G4 -','A4 - - - C#5 - E5 -','E5 - - - - - . .',
+   'D5 - - - F5 - A5 -','A5 - - - G5 - F5 -','F5 - - - D5 - - -','E5 - - - G5 - - -','G5 - - - D5 - Bb4 -','Bb4 - - - G4 - Eb5 -','E5 - - - C#5 - - -','A4 - - - . . . .'];
+  T.grotta2={bpm:92,gr:2,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.055,hv:.022,bv:.17,vib:1,sus:.7,att:.02,echo:[.38,.24],av:.016,aw:'pulse',ao:1},
+   lead:lead.join(' | '),harm:prog.map(c=>`${TH[c]} - - - . . . .`).join(' | '),bass:prog.map(c=>{const [r,f]=BR[c];return `${r} - . ${r} ${f} - ${r} -`}).join(' | '),
+   arp:prog.map(c=>C[c]),drum:prog.map((_,b)=>b%4===3?'k.......k...p.p.':'k.......p...p...').join('')}}
+ // ===== GROTTA fase 3: verso la cima. 100 BPM, basso che spinge, batteria piena, poi si apre in Fa maggiore col tema della campagna =====
+ {const C={Dm:['D4','F4','A4'],Bb:['Bb3','D4','F4'],F:['F4','A4','C5'],C:['C4','E4','G4'],Gm:['G3','Bb3','D4'],A:['A3','C#4','E4']},
+   BR={Dm:'D2',Bb:'Bb1',F:'F2',C:'C2',Gm:'G2',A:'A1'},PAD={Dm:'A4 - - - F4 - - -',Bb:'F4 - - - D4 - - -',F:'A4 - - - C5 - - -',C:'G4 - - - E4 - - -',Gm:'D4 - - - Bb3 - - -',A:'C#4 - - - E4 - - -'};
+  const p1=['Dm','Bb','F','C','Gm','Bb','C','A'];
+  const l1=['D5 - F5 - A5 - - F5','D5 - - Bb4 F5 - D5 -','C5 - F5 - A5 - - C6','G5 - - - E5 - C5 -','D5 - G5 - Bb5 - - G5','F5 - - - D5 - Bb4 -','C5 - E5 - G5 - - E5','E5 - - - C#5 - A4 -'];
+  const oct=n=>nm(mid(n)+12),drv=r=>{const R=oct(r);return `${r} ${r} ${R} ${r} ${r} ${R} ${r} ${R}`};
+  // la seconda metà: le prime 8 battute del tema della campagna, in Fa maggiore (il relativo di Re minore)
+  const sc=SCALE.maj,P=d=>65+Math.floor(d/7)*12+sc[((d%7)+7)%7],fit=(m,lo,hi)=>{while(m>hi)m-=12;while(m<lo)m+=12;return m};
+  const ch=PROG.maj.slice(0,8).map(c=>{const r=parseInt(c),sev=c.includes('s');return [P(r),P(r+2),P(r+4)].concat(sev?[P(r+6)]:[])});
+  const l2=MEL.slice(0,64).map(t=>t==='-'||t==='.'?t:nm(P(parseInt(t)))).join(' ');
+  const b2=ch.map(c=>drv(nm(fit(c[0],33,44)))).join(' | ');
+  const h2=ch.map(c=>`${nm(fit(c[1],55,66))} - - - ${nm(fit(c[2],55,67))} - - -`).join(' | ');
+  const a2=ch.map(c=>c.slice(0,3).map(m=>nm(fit(m,60,71))));
+  const dr='k.h.s.h.k.k.s.h.',fill='k.s.s.s.ssssssss';
+  T.grotta3={bpm:100,gr:3,inst:{lead:'pulse',harm:'square',bass:'triangle',lv:.075,hv:.03,bv:.17,vib:1,sus:.8,echo:[.25,.18],av:.015,aw:'square',ao:2,dv:.8},
+   lead:l1.join(' | ')+' | '+l2,harm:p1.map(c=>PAD[c]).join(' | ')+' | '+h2,bass:p1.map(c=>drv(BR[c])).join(' | ')+' | '+b2,
+   arp:p1.map(c=>C[c]).concat(a2),drum:dr.repeat(7)+fill+dr.repeat(7)+fill}}
 
  // melodia scritta in gradi della scala ("4 - 2 -"): numeri = gradi, "-" tiene, "." pausa
  const degEv=(bars,K,chords)=>{const toks=bars.join(' ').split(/\s+/);return toks.map((t,i)=>{const b=Math.floor(i/8);if(t==='-'||t==='.')return {tk:t,b};const d=parseInt(t);return {tk:'n',d,b,pass:!K.isCT(d,chords[b%chords.length])}})};
@@ -2729,7 +2799,8 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
   while(next<ctx.currentTime+.15){
    if(pos%8===0){
     if(ct.then&&pos>=ct.len){ct=T[ct.then];pos=0}
-    else if(ct.pl&&pos>=ct.len){ct=pickW();pos=0}}
+    else if(ct.pl&&pos>=ct.len){ct=pickW();pos=0}
+    else if(ct.gr&&ct.gr!==gph&&pos%64===0&&T['grotta'+gph]){ct=T['grotta'+gph];pos=0}}
    const t=ct,e8=60/t.bpm/2,I=t.inst||{},i=pos%t.len,sw=k=>t.swing&&k%2?e8*t.swing:0,tm=k=>k*e8+sw(k),dv=I.dv??1,ac=I.acc&&i%8===0?1.15:1;
    if(t!==lastT){lastT=t;const ec=I.echo||[.18,.14];if(dly){dly.delayTime.setTargetAtTime(60/t.bpm,next,.05);dlyFb.gain.setTargetAtTime(ec[0],next,.1);dlyWet.gain.setTargetAtTime(ec[1],next,.1)}}
    for(const n of t.L.ev)if(n.at===i)voice(I.lead||'square',n.f,next+sw(i),(tm(n.end)-tm(n.at))*(I.stac??.95),(I.lv??(I.lead==='pulse'?.085:.07))*ac,I.att,I.sus,I.vib,n.f2);
@@ -2745,11 +2816,13 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
  // nomi: 'world' (campagna, paesi, città), 'bar', 'casa', 'trainer', 'wild', 'grotta'
  // sbornia: la musica ondeggia appena (pochi centesimi di tono)
  function drunk(n){wob=Math.min(3,n||0)*6}
- function startOf(name){const s=saved[name];if(s&&T[s.n]){if(name==='world')lastW=s.n;return [T[s.n],s.pos-s.pos%8]}
+ function startOf(name){if(name==='grotta'){const s=saved.grotta;if(s&&T[s.n]&&T[s.n].gr===gph)return [T[s.n],s.pos-s.pos%8];return [T['grotta'+gph],0]}const s=saved[name];if(s&&T[s.n]){if(name==='world')lastW=s.n;return [T[s.n],s.pos-s.pos%8]}
   if(name==='world')return [pickW(),0];const t=T[name];return [t.intro||t,0]}
  function music(name){if(name===cur&&(timer||!ctx))return;const prev=cur;cur=name;if(!ctx)return;
   if(prev&&ct&&timer&&['world','bar','casa','grotta'].includes(prev))saved[prev]={n:ct.name,pos:ct.pl?pos:pos%ct.len};
-  const now=ctx.currentTime,g=mus.gain,F=timer&&ct?.45:0;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);if(F)g.linearRampToValueAtTime(0,now+F);
+  // uscendo dalla grotta: dissolvenza più lunga, e la prossima volta si riparte dall'inizio della salita
+  const esce=prev==='grotta'&&name==='world';if(esce)delete saved.grotta;
+  const now=ctx.currentTime,g=mus.gain,F=timer&&ct?(esce?1.1:.45):0;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);if(F)g.linearRampToValueAtTime(0,now+F);
   if(!name){setTimeout(()=>{if(!cur){clearInterval(timer);timer=null;ct=null}},F*1000+50);return}
   const [t,p]=startOf(name);ct=t;pos=p;next=now+F+.05;const fin=name==='trainer'||name==='wild'?.03:.8;
   g.setValueAtTime(0,next-.01);g.linearRampToValueAtTime(1,next+fin);if(!timer)timer=setInterval(tick,30);tick()}
@@ -2775,7 +2848,7 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
  function cycle(){lvl=(lvl+2)%3;try{localStorage.setItem('bestiario:audio',lvl)}catch(_){}if(lvl===0){if(ctx)ctx.suspend()}else{init();if(ctx){ctx.resume();musVol.gain.value=lvl===2?.55:0;if(cur&&!timer){const c=cur;cur=null;ct=null;music(c)}}}label();return lvl}
  function label(){const b=document.querySelector('[data-k="sound"]'),t=document.getElementById('voll');if(b)b.dataset.l=lvl;if(t)t.textContent=['AUDIO NO','SOLO EFFETTI','AUDIO SÌ'][lvl]}
  document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(lvl>0)ctx.resume()});
- return {sfx,music,drunk,unlock,cycle,label,_T:T,_tick:()=>tick(),_now:()=>ct&&ct.name}})();
+ return {sfx,music,gfase:n=>{gph=n},drunk,unlock,cycle,label,_T:T,_tick:()=>tick(),_now:()=>ct&&ct.name}})();
 const sfx=SND.sfx;
 // ===== input =====
 // menu: tenendo premuto su/giù la scelta continua a scorrere
@@ -3116,7 +3189,7 @@ async function tosatMenu(o){busy=true;
   if(k>=0&&k<FRASI.length){tb.hidden=true;if(rtSend('msg',{u:ME.uid,n:ME.n,to:o.u,k}))showLoc(`Hai detto: "${FRASI[k]}"`);else showLoc('Senza rete non ti sente nessuno')}}
  tb.hidden=true;busy=false}
 async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME.paese).toUpperCase());CL.ready=false;const s=await cloudPick(ME.id);
- for(const k in st)delete st[k];Object.assign(st,fresh(ME.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};SL=null;
+ for(const k in st)delete st[k];Object.assign(st,fresh(ME.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};st.tor=st.tor||{};if(st.map==='grotta'&&st.grv!==2)Object.assign(st,{x:GROTTA.inBot.x,y:GROTTA.inBot.y,dir:'up'});st.grv=2;SL=null;
  $('#lgn').innerHTML=`Sei dentro come <b>${ME.full.replace(/[<&]/g,'')}</b> · <a href="#" id="lgo" style="color:#cbb7a6">esci</a>`;
  $('#lgo').onclick=async e=>{e.preventDefault();save();await cloudFlush();keepSess(null);location.reload()};
  if(!s)st.schei=0,st.sop=0;
