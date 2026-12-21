@@ -1795,12 +1795,12 @@ async function macello(){busy=true;
  return talk(['IL MACELLAIO: "Bella bestia. Ne viene fuori una sopressa coi fiocchi."',`Hai ${n} fette di SOPRESSA in più. Adesso ne hai ${st.sop}.`])}
 // il Grappa: l'alpino controlla, il capo della baita sfida, l'alce aspetta in cima all'ossario.
 // L'alce è di chi batte il capo per primo nella stagione (st.capoK). Solo lui lo vede.
-const grappaOk=()=>st.ride==='trattore'||st.ride==='bici'||lead()>=20;
+const grappaOk=()=>st.ride==='trattore'||st.ride==='bici'||(st.map==='world'&&st.y<=ALPINO.y);
 let ALT={t:0,who:null,v:null};
 const capoPrimoAltri=()=>{const now=Date.now(),sk=seasonKey();if(now-ALT.t>30000||ALT.who!==st.who){const o=FRIENDS.filter(f=>f.id!==st.who).map(f=>({f,s:loadSave(f.id)||{}})).find(({s})=>s.capoK===sk||s.alceK===sk);ALT={t:now,who:st.who,v:o?o.f.n:null}}return ALT.v};
 const capoMio=()=>{const sk=seasonKey();return st.capoK===sk||(st.gestK===sk&&!st.capoK&&!capoPrimoAltri())};
 const alceFree=()=>st.alceK!==seasonKey()&&capoMio();
-function alpino(){return talk(['ALPINO: "Alt! Il sentiero per Cima Grappa è tosto."','"Si sale col TRATTORE, in MOUNTAIN BIKE, o con una bestia almeno di livello 20."','"A metà strada si passa dentro la GROTTA. In cima c\'è l\'OSSARIO, e la BAITA del CAPO."','"Chi batte il capo per primo, dicono, trova un ALCE in cima all\'ossario..."'])}
+function alpino(){return talk(['ALPINO: "Alt! Il sentiero per Cima Grappa è tosto."','"Si sale solo col TRATTORE o in MOUNTAIN BIKE. A piedi no, neanche con la bestia più forte."','"A metà strada si passa dentro la GROTTA. In cima c\'è l\'OSSARIO, e la BAITA del CAPO."','"Chi batte il capo per primo, dicono, trova un ALCE in cima all\'ossario..."'])}
 async function gestore(){const sk=seasonKey();
  if(st.gestK===sk)return talk(capoMio()?(st.alceK===sk?['IL CAPO: "L\'ALCE te lo sei preso. Il mese prossimo si ricomincia."']:['IL CAPO: "L\'ALCE è tuo. È in cima all\'ossario: sali dalla scala."','"Se le bestie sono stanche, entra in baita."']):['IL CAPO: "Bella sfida. Ma l\'ALCE, questo mese, se l\'è guadagnato un altro."','"Se le bestie sono stanche, entra in baita."']);
  if(!st.party.some(m=>m.hp>0))return talk(['IL CAPO: "Con le bestie in quello stato? Entra in baita e riposa."']);
