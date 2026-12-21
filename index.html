@@ -1540,7 +1540,7 @@ function draw(time){
 }
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMove(dt);rtPoll();
- SND.music(!$('#sc').hidden||st.map==='saloon'||st.map==='bar'?'bar':mode==='battle'?(bWild?'wild':'trainer'):st.who&&st.map==='grotta'?'grotta':'world');const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map'){draw(t);if(POUR)drawPour(t)}requestAnimationFrame(loop)}
+ SND.music(mode==='battle'?(bWild?'wild':'trainer'):!$('#sc').hidden||st.map==='saloon'||st.map==='bar'?'bar':!st.who?'world':st.map==='grotta'?'grotta':st.map==='home'||st.map==='casa'?'casa':'world');SND.drunk(st.who?drunk():0);const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map'){draw(t);if(POUR)drawPour(t)}requestAnimationFrame(loop)}
 
 
 // ===== vita di paese: schei, case, campi, bar, stagione =====
@@ -2532,34 +2532,10 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
  const mid=n=>{const m=n.match(/^([A-G][#b]?)(\d)$/);return NOTE[m[1]]+(+m[2]+1)*12},trs=(s,n)=>s.replace(/[A-G][#b]?\d/g,x=>nm(mid(x)+n));
  const inR=(pc,lo)=>lo+((pc-lo)%12+12)%12,upTo=(m,pc)=>{while(m%12!==pc)m++;return m};
  const tri=(c,lo)=>{const p=CHORD[c].map(n=>NOTE[n]),r=inR(p[0],lo),t=upTo(r,p[1]),f=upTo(t,p[2]);return [r,t,f]};
- // ===== bar: swing lento in Fa maggiore, 84 BPM, crome in terzine, 32 battute (A A B A), niente percussioni =====
- // solo accordi della tonalità (Fmaj7 Dm7 Gm7 C7 Am7 Bbmaj7) e solo note della scala di Fa: niente stona
- {const SW={F:[5,9,0,4],Dm:[2,5,9,0],Gm:[7,10,2,5],C:[0,4,7,10],Am:[9,0,4,7],Bb:[10,2,5,9]},
-   A=['F','Dm','Gm','C','F','Dm','C','F'],prog=A.concat(A,['Bb','Am','Dm','Gm','Bb','Am','Gm','C'],A),
-   melA=['C5 - A4 C5 - - A4 .','D5 - A4 D5 - - F5 .','D5 - Bb4 D5 - - G5 F5','E5 - - - - - . .','C5 - A4 C5 - - A4 .','D5 - A4 D5 - - F5 .','E5 - G5 E5 - - G5 .','F5 - - - - - . .'],
-   melA2=['C5 - A4 C5 - - F5 .','F5 - D5 F5 - - A5 .','G5 - F5 D5 - - Bb4 .','C5 - - - - - . .'].concat(melA.slice(4)),
-   melB=['D5 - Bb4 D5 - - F5 .','E5 - C5 E5 - - A5 .','F5 - D5 F5 - - A5 .','G5 - - - - - . .','D5 - F5 D5 - - Bb4 .','C5 - E5 C5 - - A4 .','D5 - Bb4 D5 - - F5 .','E5 - - - G5 - . .'],
-   E='. . . . . . . .',
-   cA=[E,E,E,'. . G4 - E4 - C4 .',E,E,E,'. . A4 G4 F4 - C4 .'],cA2=[E,E,E,'. . G4 - E4 - C4 .',E,E,E,'. . A4 G4 F4 - C4 .'],
-   cB=[E,E,E,'. . Bb4 - G4 - D4 .',E,E,E,'. . C4 D4 E4 - G4 -'];
-  // basso che cammina: fondamentale sul primo tempo, poi note dell'accordo o di passaggio per grado
-  const bA=['F2 A2 C3 E3','D3 C3 A2 F2','G2 D3 F3 D3','C3 Bb2 G2 E2','F2 A2 C3 E3','D3 C3 A2 D3','C3 Bb2 G2 E2'],
-   bA2=['F2 A2 C3 A2'].concat(bA.slice(1)),
-   bassL=bA.concat(['F2 C3 A2 G2'],bA2,['F2 G2 A2 C3'],['Bb2 D3 C3 Bb2','A2 C3 E3 C3','D3 C3 A2 F2','G2 Bb2 D3 C3','Bb2 D3 C3 Bb2','A2 E3 C3 A2','G2 D3 F3 D3','C3 Bb2 G2 E2'],bA2,['F2 C3 A2 G2']);
-  const near=(pc,ref)=>{let m=ref-6;while(((m%12)+12)%12!==pc)m++;return m},lines=[melA.concat(melA2,melB,melA2),cA.concat(cA2,cB,cA2)],
-   // accordi senza fondamentale (la suona il basso); se la settima sfrega con la melodia, al suo posto va la fondamentale
-   comp=prog.map((c,b)=>{const p=SW[c],used=lines.flatMap(l=>(l[b].match(/[A-G][#b]?\d/g)||[]).map(n=>NOTE[n.slice(0,-1)]));
-    const v=[p[1],p[2],used.some(u=>Math.abs(u-p[3])%12===1||Math.abs(u-p[3])%12===11)?p[0]:p[3]];return v.map(pc=>near(pc,57))});
-    const T0={bpm:84,swing:1/3,inst:{lead:'pulse',harm:'square',bass:'triangle',lv:.07,hv:.028,bv:.17,att:.02,cv:.022},
-   lead:melA.concat(melA2,melB,melA2).join(' | '),
-   harm:cA.concat(cA2,cB,cA2).join(' | '),
-   bass:bassL.map(x=>x.split(' ').map(n=>n+' -').join(' ')).join(' | '),
-   comp:comp.map(c=>c.map(nm)),compPat:[[0,1.6],[3,1]],drum:'.',prog,chordPC:prog.map(c=>SW[c])};
-  T.bar=T0}
  // ===================== COMPOSITORE: tutte le tracce nascono da gradi della scala e dagli accordi =====================
  const mod=(a,n)=>((a%n)+n)%n;
  // tonalità minore: tonic = midi della tonica (69 = La4). Accordo in gradi: '0' = i, '5' = VI, '4+' = V maggiore
- const KEY=(tonic)=>{const sc=SCALE.min,P=(d,up)=>tonic+Math.floor(d/7)*12+sc[mod(d,7)]+(up?1:0);
+ const KEY=(tonic,mode='min')=>{const sc=SCALE[mode],P=(d,up)=>tonic+Math.floor(d/7)*12+sc[mod(d,7)]+(up?1:0);
   const ch=c=>({r:parseInt(c),plus:c.includes('+')});
   const isCT=(d,c)=>[0,2,4].includes(mod(d-c.r,7));
   const M=(d,c)=>P(d,c&&c.plus&&mod(d-c.r,7)===2);
@@ -2701,8 +2677,33 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
   const drp=['......d.........','................','..........p...p.','..d.............'];
   T.grotta={bpm:85,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.05,hv:.02,bv:.17,vib:1,sus:.6,att:.04,echo:[.45,.3]},
    lead:lead.join(' | '),harm,bass,arp:null,drum:prog.map((_,b)=>drp[b%4]).join(''),chordPC:prog.map(c=>CH[c])}}
+
+ // melodia scritta in gradi della scala ("4 - 2 -"): numeri = gradi, "-" tiene, "." pausa
+ const degEv=(bars,K,chords)=>{const toks=bars.join(' ').split(/\s+/);return toks.map((t,i)=>{const b=Math.floor(i/8);if(t==='-'||t==='.')return {tk:t,b};const d=parseInt(t);return {tk:'n',d,b,pass:!K.isCT(d,chords[b%chords.length])}})};
+ const degStr=(ev,K,chords)=>ev.map(x=>x.tk==='n'?nm(K.M(x.d,chords[x.b%chords.length])):x.tk).join(' ');
+ // ===================== BAR: Sol maggiore, 112 BPM, un filo malinconica ma allegra; parte A distesa, parte B più vivace =====================
+ {const K=KEY(67,'maj'),gA=['0','5','3','4','0','5','1','4','2','5','3','4','3','4','0','0'].map(K.ch),gB=['3','4','2','5','1','4','0','0','3','4','2','5','1','4','0','0'].map(K.ch);
+  const mA=['4 - 2 - 4 - 7 -','7 - 5 - 2 - - -','7 - - 5 3 - 5 -','4 - - - 1 - - .','4 - 2 - 4 - 7 -','9 - - 7 5 - - -','8 - 7 - 5 - 3 -','4 - - - - - . .',
+   '9 - - - 6 - 4 -','5 - - - 7 - 9 -','10 - - 7 5 - 3 -','4 - 6 - 8 - - -','7 - - 5 3 - 5 -','6 - - 4 1 - 4 -','2 - 4 - 7 - - -','7 - - - - - . .'];
+  const mB=['7 7 5 7 10 - 7 -','8 8 6 8 11 - 8 -','9 - 8 - 6 - 4 -','5 - - - . . 4 5','8 - 7 - 5 - 3 -','4 - 6 - 8 - 6 -','7 - 4 - 2 - 4 -','7 - - - - - . .',
+   '7 7 5 7 10 - 7 -','8 8 6 8 11 - 8 -','9 - 8 - 6 - 4 -','5 - - - . . 4 5','8 - 10 - 12 - 10 -','11 - 8 - 6 - 4 -','2 - 4 - 7 - 9 -','7 - - - - - . .'];
+  const eA=degEv(mA,K,gA),eB=degEv(mB,K,gB),pads=g=>g.map(c=>padOf(c,K)).join(' | '),ar=g=>g.map(c=>arpOf(c,K)),no=gA.map(()=>null);
+  const bounce=g=>g.map(c=>{const r=fit(K.M(c.r,c),40,51),f=fit(K.M(c.r+4,c),r,r+11);return [r,'.',f,'.',r,'.',f,'.'].map(x=>x==='.'?x:nm(x)).join(' ')}).join(' | ');
+  const dA=drumsOf('k.......h.......','k.......h...h.h.',8,16),dB=drumsOf('k...h.s.k.h.s.h.','k...h.s.k.s.s.ss',8,16);
+  const part=(ev,g,harm,bass,arp,drum)=>({lead:degStr(ev,K,g),harm,bass,arp,drum,chordPC:g.map(c=>K.pcs(c))});
+  const J=joinParts([part(eA,gA,pads(gA),walkBass(gA,K),no,dA),part(eB,gB,pads(gB),bounce(gB),no,dB),part(eA,gA,counter(eA,K,gA),walkBass(gA,K),ar(gA),dA),part(eB,gB,counter(eB,K,gB),bounce(gB),ar(gB),dB)]);
+  T.bar={bpm:112,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.06,hv:.024,bv:.17,vib:1,sus:.72,att:.015,acc:1,av:.011,aw:'pulse',as:2,ao:2,dv:.42},...J}}
+ // ===================== CASE: Do maggiore, 100 BPM, allegra e intima, melodia cantabile, percussioni leggere =====================
+ {const K=KEY(72,'maj'),g=['0','3','0','4','0','3','4','0','5','3','0','4','3','4','0','0'].map(K.ch);
+  const m=['4 - 2 - 0 - 2 -','3 - 5 - 7 - 5 -','4 - - 2 4 - 7 -','6 - - - 4 - - .','4 - 2 - 0 - 2 -','5 - 7 - 10 - 7 -','8 - 6 - 4 - 1 -','0 - - - - - . .',
+   '5 - - 4 2 - - -','3 - 5 - 7 - - -','4 - - 2 0 - 2 -','1 - 4 - 6 - - .','5 - - 3 0 - 3 -','4 - 6 - 8 - 6 -','7 - 4 - 2 - 4 -','0 - - - - - . .'];
+  const ev=degEv(m,K,g),bs=g.map(c=>{const r=fit(K.M(c.r,c),40,51),f=fit(K.M(c.r+4,c),r,r+11);return `${nm(r)} - - - ${nm(f)} - - -`}).join(' | ');
+  const dr=drumsOf('k.......h...h...','k.......h.h.h...',8,16);
+  const part=(harm,arp)=>({lead:degStr(ev,K,g),harm,bass:bs,arp,drum:dr,chordPC:g.map(c=>K.pcs(c))});
+  const J=joinParts([part(g.map(c=>padOf(c,K)).join(' | '),g.map(()=>null)),part(counter(ev,K,g),g.map(c=>arpOf(c,K)))]);
+  T.casa={bpm:100,inst:{lead:'square',harm:'pulse',bass:'triangle',lv:.055,hv:.022,bv:.15,vib:1,sus:.75,att:.02,av:.01,aw:'pulse',as:2,ao:2,dv:.32},...J}}
  for(const k in T){const t=T[k];t.L=parse(t.lead,t.tr||0);t.B=parse(t.bass,t.tr||0);t.H=t.harm?parse(t.harm,t.tr||0):{ev:[]};t.len=t.L.len;t.A=t.arp?t.arp.map(c=>c&&c.map(hz)):null;t.Cmp=t.comp?t.comp.map(c=>c.map(hz)):null;t.name=k}
- let pulse=null,p12=null,leadBus=null,bassBus=null,dly=null,dlyFb=null,dlyWet=null,musVol=null,lastT=null;
+ let pulse=null,p12=null,leadBus=null,bassBus=null,dly=null,dlyFb=null,dlyWet=null,musVol=null,lastT=null,wob=0;
  let noiseBuf=null;
  function init(){if(ctx||lvl===0)return;try{ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination);
   musVol=ctx.createGain();musVol.gain.value=lvl===2?.55:0;musVol.connect(master);mus=ctx.createGain();mus.gain.value=0;mus.connect(musVol);sfxG=ctx.createGain();sfxG.gain.value=.7;sfxG.connect(master);
@@ -2720,7 +2721,7 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
   if(kind==='pulse'){o.setPeriodicWave(pulse);out=leadBus;vib=1}
   else if(kind==='dist'){o.type='sawtooth';out=bassBus}else if(kind==='p12')o.setPeriodicWave(p12);else if(kind==='dist12'){o.setPeriodicWave(p12);out=bassBus}else o.type=kind;
   if(vib&&dur>.25){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=5.5;lg.gain.setValueAtTime(0,t0);lg.gain.linearRampToValueAtTime(kind==='pulse'?12:8,t0+.25);l.connect(lg);lg.connect(o.detune);l.start(t0);l.stop(t0+dur+.05)}
-  o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+dur*.7);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+att);g.gain.setValueAtTime(vol*sus,t0+Math.max(att+.006,dur*.4));g.gain.linearRampToValueAtTime(0,t0+dur);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+dur+.02)};
+  if(wob)o.detune.setValueAtTime(Math.sin(t0*1.1)*wob,t0);o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+dur*.7);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+att);g.gain.setValueAtTime(vol*sus,t0+Math.max(att+.006,dur*.4));g.gain.linearRampToValueAtTime(0,t0+dur);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+dur+.02)};
  // ===== il direttore d'orchestra: playlist del mondo aperto, dissolvenze, ripresa dal punto lasciato =====
  const WORLD=['w1','w2','w3','w4'];let saved={},lastW=null;
  const pickW=()=>{const L=WORLD.filter(n=>n!==lastW);lastW=L[Math.floor(Math.random()*L.length)];return T[lastW]};
@@ -2741,11 +2742,13 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
     else if(c==='d')tone(1700,tt,.07,'sine',.06,mus,650);else if(c==='p')noise(tt,.06,.05,mus,150);
     const A=t.A&&t.A[Math.floor(i/8)%t.A.length];const as=I.as||1;if(A&&(I.av??.02)>0&&(i*2+h)%as===0)tone(A[Math.floor((i*2+h)/as)%A.length]*(I.ao||2),tt,I.ad||.05,I.aw||'square',I.av??.02,mus)}
    pos++;next+=e8}}
- // nomi: 'world' (campagna, paesi, città), 'bar', 'trainer', 'wild', 'grotta'
+ // nomi: 'world' (campagna, paesi, città), 'bar', 'casa', 'trainer', 'wild', 'grotta'
+ // sbornia: la musica ondeggia appena (pochi centesimi di tono)
+ function drunk(n){wob=Math.min(3,n||0)*6}
  function startOf(name){const s=saved[name];if(s&&T[s.n]){if(name==='world')lastW=s.n;return [T[s.n],s.pos-s.pos%8]}
   if(name==='world')return [pickW(),0];const t=T[name];return [t.intro||t,0]}
  function music(name){if(name===cur&&(timer||!ctx))return;const prev=cur;cur=name;if(!ctx)return;
-  if(prev&&ct&&timer&&(prev==='world'||prev==='bar'))saved[prev]={n:ct.name,pos:ct.pl?pos:pos%ct.len};
+  if(prev&&ct&&timer&&['world','bar','casa','grotta'].includes(prev))saved[prev]={n:ct.name,pos:ct.pl?pos:pos%ct.len};
   const now=ctx.currentTime,g=mus.gain,F=timer&&ct?.45:0;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);if(F)g.linearRampToValueAtTime(0,now+F);
   if(!name){setTimeout(()=>{if(!cur){clearInterval(timer);timer=null;ct=null}},F*1000+50);return}
   const [t,p]=startOf(name);ct=t;pos=p;next=now+F+.05;const fin=name==='trainer'||name==='wild'?.03:.8;
@@ -2772,7 +2775,7 @@ const SND=(()=>{let ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=nu
  function cycle(){lvl=(lvl+2)%3;try{localStorage.setItem('bestiario:audio',lvl)}catch(_){}if(lvl===0){if(ctx)ctx.suspend()}else{init();if(ctx){ctx.resume();musVol.gain.value=lvl===2?.55:0;if(cur&&!timer){const c=cur;cur=null;ct=null;music(c)}}}label();return lvl}
  function label(){const b=document.querySelector('[data-k="sound"]'),t=document.getElementById('voll');if(b)b.dataset.l=lvl;if(t)t.textContent=['AUDIO NO','SOLO EFFETTI','AUDIO SÌ'][lvl]}
  document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(lvl>0)ctx.resume()});
- return {sfx,music,unlock,cycle,label,_T:T,_tick:()=>tick(),_now:()=>ct&&ct.name}})();
+ return {sfx,music,drunk,unlock,cycle,label,_T:T,_tick:()=>tick(),_now:()=>ct&&ct.name}})();
 const sfx=SND.sfx;
 // ===== input =====
 // menu: tenendo premuto su/giù la scelta continua a scorrere
