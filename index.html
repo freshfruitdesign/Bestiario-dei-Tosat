@@ -2449,21 +2449,37 @@ function bCpu(hand,lead,tr){const low=()=>{let bi=0,bv=1e9;hand.forEach((c,i)=>{
  return low()}
 async function briscolaMano(opp,first){
  const deck=[];for(let s=0;s<4;s++)for(let v=1;v<=10;v++)deck.push({v,s});for(let i=deck.length-1;i>0;i--){const j=rnd(0,i);[deck[i],deck[j]]=[deck[j],deck[i]]}
- const S={log:[],deck,me:{hand:deck.splice(0,3),pts:0},op:{hand:deck.splice(0,3),pts:0}};S.br=deck.shift();deck.push(S.br);
- const show=(msg,table=[])=>{$('#sco').textContent=`${opp}: ${S.op.hand.length} in mano, ${S.op.pts} punti`;
-  $('#sct').innerHTML=`<em>Briscola</em>${card(S.br)}<span style="width:3cqw"></span>${table.map(c=>card(c,true)).join('')}`;
+ const K=SCOPA_CFG,S={log:[],deck,me:{hand:deck.splice(0,3),pts:0,cards:[]},op:{hand:deck.splice(0,3),pts:0,cards:[]}};S.br=deck.shift();deck.push(S.br);
+ // tab: carte sul tavolo [{c,cls,l}]; v.hlOn = presa illuminata, v.via = 'me'/'op' le carte volano al mazzetto
+ const show=(msg,tab=[],v={})=>{$('#sco').textContent=`${opp}: ${S.op.hand.length} in mano, ${S.op.pts} punti`;
+  const T=$('#sct');T.style.setProperty('--sc-hl',K.colorePrese);T.style.setProperty('--sc-gioc',K.coloreGiocata);T.className=v.hlOn?'hl-'+K.effetto:'';
+  T.innerHTML=`<em>Briscola</em>${card(S.br)}<span style="width:3cqw"></span>`+tab.map(x=>`<span class="cd big${x.cls||''}${v.via?' go':''}"${x.l?` data-l="${x.l}"`:''}>${cardSVG(x.c)}</span>`).join('');
+  if(v.via){T.querySelectorAll('.cd.go').forEach(e=>e.style.transitionDuration=K.raccolta+'ms');void T.offsetWidth;T.querySelectorAll('.cd.go').forEach(e=>e.classList.add('via-'+v.via))}
   if(msg&&msg!==S.log[S.log.length-1]){S.log.push(msg);if(S.log.length>2)S.log.shift()}$('#scm').innerHTML=S.log.map((l,j)=>`<div${j<S.log.length-1?' style="opacity:.65"':''}>${l}</div>`).join('');
   if(!menu||menu.el!==$('#sch'))$('#sch').innerHTML=S.me.hand.map(c=>`<button disabled style="opacity:.75">${card(c,true)}</button>`).join('');
   $('#scp').textContent=`Tu: ${S.me.pts} punti. Mazzo: ${S.deck.length}`};
  const mine=async()=>{const i=await choose(S.me.hand.map(c=>({html:card(c,true)})),{el:$('#sch'),cols:3,nosel:true});return S.me.hand.splice(i,1)[0]};
  $('#sc').classList.remove('fine');$('#sc').hidden=false;let lead=first;
  while(S.me.hand.length||S.op.hand.length){let a,b;
-  if(lead==='me'){show('Tocca a te: tocca una carta.');a=await mine();show(`Butti ${cname(a)}.`,[a]);await sleep(800);b=S.op.hand.splice(bCpu(S.op.hand,a,S.br.s),1)[0]}
-  else{a=S.op.hand.splice(bCpu(S.op.hand,null,S.br.s),1)[0];show(`${opp} butta ${cname(a)}. Tocca a te.`,[a]);b=await mine()}
-  const w=bFirstWins(a,b,S.br.s)?lead:(lead==='me'?'op':'me'),pts=bpt(a)+bpt(b);S[w].pts+=pts;
-  show(`${w==='me'?'Prendi tu':opp+' prende'}${pts?`: ${pts} punti`:''}.`,lead==='me'?[a,b]:[a,b]);await sleep(1400);
+  if(lead==='me'){show('Tocca a te: tocca una carta.');a=await mine();show(`Butti ${cname(a)}.`,[{c:a}]);await sleep(K.cartaMia);b=S.op.hand.splice(bCpu(S.op.hand,a,S.br.s),1)[0];
+   show(`${opp} risponde con ${cname(b)}.`,[{c:a},{c:b,cls:' nuova',l:opp}]);await sleep(K.cartaAvversario)}
+  else{a=S.op.hand.splice(bCpu(S.op.hand,null,S.br.s),1)[0];const t0=performance.now();show(`${opp} butta ${cname(a)}. Tocca a te.`,[{c:a,cls:' nuova',l:opp}]);b=await mine();
+   show(`Rispondi con ${cname(b)}.`,[{c:a},{c:b}]);await sleep(Math.max(K.cartaMia,K.cartaAvversario-(performance.now()-t0)))}
+  const first1=bFirstWins(a,b,S.br.s),w=first1?lead:(lead==='me'?'op':'me'),pts=bpt(a)+bpt(b);S[w].pts+=pts;S[w].cards.push(a,b);
+  // presa illuminata: la carta che vince in giallo, quella presa in arancione, poi volano al mazzetto di chi prende
+  const tab=[{c:a,cls:first1?' hl gioc':' hl'},{c:b,cls:first1?' hl':' hl gioc'}],msg=`${w==='me'?'Prendi tu':opp+' prende'}${pts?`: ${pts} punti`:''}.`;
+  show(msg,tab,{hlOn:true});await sleep(K.presaVisibile);show(msg,tab,{hlOn:true,via:w});await sleep(K.raccolta);show(msg);await sleep(250);
   lead=w;if(S.deck.length)for(const k of (w==='me'?['me','op']:['op','me']))if(S.deck.length)S[k].hand.push(S.deck.shift())}
- return {pa:S.me.pts,pb:S.op.pts}}
+ // schermata finale della mano: il conteggio voce per voce
+ const VOCI=[['Assi',1],['Tre',3],['Re',10],['Cavalli',9],['Fanti',8]],pa=S.me.pts,pb=S.op.pts;
+ const cell=(P,v)=>{const n=P.cards.filter(c=>c.v===v).length;return `${n*BRP[v]}<small>(${n})</small>`};
+ $('#sct').className='';$('#sct').innerHTML=`<table class="conto"><tr><th>Conteggio</th><th>Tu</th><th>${opp}</th></tr>`+
+  VOCI.map(([n,v])=>`<tr><td>${n}</td><td>${cell(S.me,v)}</td><td>${cell(S.op,v)}</td></tr>`).join('')+
+  `<tr><td>Altre carte</td><td>0<small>(${S.me.cards.filter(c=>!BRP[c.v]).length})</small></td><td>0<small>(${S.op.cards.filter(c=>!BRP[c.v]).length})</small></td></tr>`+
+  `<tr class="tot"><td>Totale</td><td>${pa}</td><td>${pb}</td></tr></table>`;
+ $('#sch').innerHTML='';$('#sc').classList.add('fine');
+ await say(`Fine mano: tu ${pa}, ${opp} ${pb}.${pa>60?' Hai passato i 60!':pb>60?` ${opp} ha passato i 60.`:''}`);
+ return {pa,pb}}
 async function torneoBriscola(tw){
  if(st.schei<5)return talk(['Iscrizione al torneo: 5 schei. Non li hai.']);
  st.schei=Math.round((st.schei-5)*100)/100;save();busy=true;
@@ -2471,7 +2487,7 @@ async function torneoBriscola(tw){
  await say(`TORNEO DI BRISCOLA a ${tw.s}. Semifinale contro ${opps[0]}, poi la finale. Vince chi fa più di 60 punti.`);tb.hidden=true;
  for(let r=0;r<2;r++){const opp=opps[r];let res,first='me';
   do{tb.hidden=true;res=await briscolaMano(opp,first);first=first==='me'?'op':'me';
-   await say(`Fine mano: tu ${res.pa}, ${opp} ${res.pb}.`);if(res.pa===res.pb)await say('Sessanta a sessanta! Si rigioca.')}while(res.pa===res.pb);
+   if(res.pa===res.pb)await say('Sessanta a sessanta! Si rigioca.')}while(res.pa===res.pb);
   if(res.pa<res.pb){$('#sc').hidden=true;await talk([`Hai perso ${r?'la finale':'la semifinale'}. ${opp} batte le carte sul tavolo e ordina un'ombra.`]);return}
   if(r===0){$('#sc').hidden=true;st.schei=Math.round((st.schei+5)*100)/100;save();await say(`Semifinale vinta! Ti ridanno i 5 schei. In finale c'è ${opps[1]}.`)}}
  $('#sc').hidden=true;st.schei=Math.round((st.schei+30)*100)/100;st.briscW=(st.briscW||0)+1;save();
