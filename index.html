@@ -2558,19 +2558,20 @@ async function calcetto(tw){busy=true;
  $('#ca').hidden=true;const win=goals>=3;await payout(win);
  return talk([`Finisce ${goals} gol su 5.`,win?'Hai battuto il portiere! +1 schei.':'Il portiere ha vinto lui. -1 schei.',`Adesso hai ${eur(st.schei)} schei.`])}
 
-// bocce: campo visto dall'alto, stesse frecce del calcetto. Ogni tocco allunga il tiro di un pezzo,
+// bocce: campo visto dall'alto, stesse frecce del calcetto. Ogni tocco allunga il tiro,
 // le frecce laterali lo spostano anche di lato. Tira sempre chi non ha il punto, come alle bocce vere.
 // n = nome intero, s = nome corto, sd = imprecisione (più bassa = più forte)
 const BOCCEN=[{n:'EL NONO BEPO',s:'BEPO',sd:8.5},{n:'EL GEOMETRA',s:'GEOMETRA',sd:8},{n:'LA SIORA NIVES',s:'NIVES',sd:7},{n:'EL PENSIONATO',s:'PENSIONATO',sd:7.5},{n:'EL CAPO DEA BOCCIOFILA',s:'CAPO',sd:6}];
-const BOF={x0:44,x1:116,y0:14,step:8,base:92},BOR={me:3.5,op:3.5,pal:2},BOM={me:1,op:1,pal:.35},BOATT=60;
+const BOF={x0:44,x1:116,y0:14,step:8,base:92,forte:20,poco:3.5},BOR={me:3.5,op:3.5,pal:2},BOM={me:1,op:1,pal:.35},BOATT=60;
 const boGauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
-const boAim=t=>{const n=t.L+t.C+t.R;return n?{x:80+(t.R-t.L)*BOF.step,y:BOF.base-n*BOF.step}:null};
+// la freccia più carica dà la forza (al massimo arriva quasi in fondo), gli altri tocchi allungano ancora un po'
+const boAim=t=>{const n=t.L+t.C+t.R,m=Math.max(t.L,t.C,t.R);return n?{x:80+(t.R-t.L)*BOF.step,y:Math.max(BOF.y0+4,Math.round(BOF.base-m*BOF.forte-(n-m)*BOF.poco))}:null};
 const boGap=(b,p)=>Math.max(0,Math.hypot(b.x-p.x,b.y-p.y)-BOR[b.k]-BOR.pal);
 const boBest=(s,k)=>s.balls.filter(b=>b.k===k).sort((a,b)=>boGap(a,s.pal)-boGap(b,s.pal))[0]||null;
 const boCm=(s,b)=>Math.max(1,Math.round(boGap(b,s.pal)*4));
 // chi ha il punto adesso: 'me', 'op' oppure null se non c'è ancora nessuna boccia
 const boPunto=s=>{const a=boBest(s,'me'),b=boBest(s,'op');return !a&&!b?null:!b||a&&boGap(a,s.pal)<=boGap(b,s.pal)?'me':'op'};
-const boPalPos=()=>{const n=rnd(4,8),k=rnd(-Math.min(3,9-n),Math.min(3,9-n));return {x:80+k*BOF.step+Math.random()*6-3,y:BOF.base-n*BOF.step+Math.random()*6-3}};
+const boPalPos=()=>{let a;do a=boAim({L:rnd(0,3),C:rnd(0,3),R:rnd(0,3)});while(!a||a.y<24||a.y>66);return {x:a.x+Math.random()*6-3,y:a.y+Math.random()*6-3}};
 // lancio: accosto = la boccia rotola e si ferma vicino alla mira; bocciata = vola e cade addosso alla boccia da colpire
 function boThrow(s,k,aim,sd,volo){const b={k,x:CABALL[0],y:CABALL[1],vx:0,vy:0,air:0};
  const x=Math.max(BOF.x0+4,Math.min(BOF.x1-4,aim.x+boGauss()*sd)),y=aim.y+(volo?0:boGauss()*sd),dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy)||1;
