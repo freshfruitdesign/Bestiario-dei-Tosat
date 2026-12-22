@@ -2478,22 +2478,7 @@ async function torneoBriscola(tw){
  await talk([`HAI VINTO IL TORNEO DI BRISCOLA di ${tw.s}!`,'Premio: 30 schei. E per una settimana in paese ti chiamano "el professor".'])}
 
 // ===== bocce e calcetto =====
-const BOCCEN=['EL NONO BEPO','EL GEOMETRA','LA SIORA NIVES','EL PENSIONATO','EL CAPO DEA BOCCIOFILA'];
 const payout=async win=>{st.schei=Math.max(0,Math.round((st.schei+(win?1:-1))*100)/100);save()};
-async function bocce(tw){busy=true;tb.hidden=true;
- const opp=any(BOCCEN),pal=3+Math.random()*6,noise=()=>(Math.random()-.5)*(2.2+drunk()*.8);
- await say(`TORNEO DI BOCCE alla bocciofila di Vallà. Ingresso gratis. Sfidi ${opp}: 4 bocce a testa.`);
- await say(`Il pallino è a circa ${Math.round(pal)} metri.`);
- const me=[],op=[],cm=d=>Math.max(1,Math.round(Math.abs(d)*100));
- for(let r=0;r<4;r++){
-  const c=await choose(['Pianissimo','Piano','Giusto','Forte','Fortissimo'],{cols:2,prompt:`Boccia ${r+1} di 4. Come la tiri?${me.length?` La tua migliore: ${Math.min(...me)} cm. ${opp}: ${Math.min(...op)} cm.`:''}`});
-  const travel=[3,4.5,6,7.5,9][c]+noise(),d=cm(travel-pal);me.push(d);
-  await say(d<15?`Bellissima! A ${d} cm dal pallino.`:d<60?`Buona, a ${d} cm.`:travel<pal?`Corta: resta a ${d} cm.`:`Lunga: finisce a ${d} cm.`);
-  const od=cm((Math.random()-.5)*2.2+(Math.random()-.5)*.8);op.push(od);
-  await say(`${opp} tira: ${od<15?'accosto perfetto,':'finisce a'} ${od} cm.`)}
- const bm=Math.min(...me),bo=Math.min(...op),win=bm<bo,pts=win?me.filter(d=>d<bo).length:op.filter(d=>d<bm).length;
- await payout(win);
- return talk([`Misurano col metro: tu ${bm} cm, ${opp} ${bo} cm.`,win?`Vinci con ${pts} ${pts===1?'punto':'punti'}! +1 schei.`:`Vince ${opp} con ${pts} ${pts===1?'punto':'punti'}. -1 schei.`,`Adesso hai ${eur(st.schei)} schei.`])}
 // calcetto: tre frecce attorno alla palla. Ogni tocco carica la freccia (nera, poi verde sempre più chiara).
 // La direzione è la media delle frecce, la potenza è la freccia più carica: 1 piano, 2 medio, 3 forte.
 const CA={L:-1,C:0,R:1},CAPOW=['','piano','medio','forte'],CAFILL=['#111111','#166534','#22c55e','#a3f7a3'];
@@ -2572,6 +2557,107 @@ async function calcetto(tw){busy=true;
    alta:any(['ALTA! Sopra la traversa, finisce sulle tribune.','ALTA! Troppo forte: la palla esce dalla finestra della palestra.'])}[res.out]);tb.hidden=true}
  $('#ca').hidden=true;const win=goals>=3;await payout(win);
  return talk([`Finisce ${goals} gol su 5.`,win?'Hai battuto il portiere! +1 schei.':'Il portiere ha vinto lui. -1 schei.',`Adesso hai ${eur(st.schei)} schei.`])}
+
+// bocce: campo visto dall'alto, stesse frecce del calcetto. Ogni tocco allunga il tiro di un pezzo,
+// le frecce laterali lo spostano anche di lato. Tira sempre chi non ha il punto, come alle bocce vere.
+// n = nome intero, s = nome corto, sd = imprecisione (più bassa = più forte)
+const BOCCEN=[{n:'EL NONO BEPO',s:'BEPO',sd:8.5},{n:'EL GEOMETRA',s:'GEOMETRA',sd:8},{n:'LA SIORA NIVES',s:'NIVES',sd:7},{n:'EL PENSIONATO',s:'PENSIONATO',sd:7.5},{n:'EL CAPO DEA BOCCIOFILA',s:'CAPO',sd:6}];
+const BOF={x0:44,x1:116,y0:14,step:8,base:92},BOR={me:3.5,op:3.5,pal:2},BOM={me:1,op:1,pal:.35},BOATT=60;
+const boGauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const boAim=t=>{const n=t.L+t.C+t.R;return n?{x:80+(t.R-t.L)*BOF.step,y:BOF.base-n*BOF.step}:null};
+const boGap=(b,p)=>Math.max(0,Math.hypot(b.x-p.x,b.y-p.y)-BOR[b.k]-BOR.pal);
+const boBest=(s,k)=>s.balls.filter(b=>b.k===k).sort((a,b)=>boGap(a,s.pal)-boGap(b,s.pal))[0]||null;
+const boCm=(s,b)=>Math.max(1,Math.round(boGap(b,s.pal)*4));
+// chi ha il punto adesso: 'me', 'op' oppure null se non c'è ancora nessuna boccia
+const boPunto=s=>{const a=boBest(s,'me'),b=boBest(s,'op');return !a&&!b?null:!b||a&&boGap(a,s.pal)<=boGap(b,s.pal)?'me':'op'};
+const boPalPos=()=>{const n=rnd(4,8),k=rnd(-Math.min(3,9-n),Math.min(3,9-n));return {x:80+k*BOF.step+Math.random()*6-3,y:BOF.base-n*BOF.step+Math.random()*6-3}};
+// lancio: accosto = la boccia rotola e si ferma vicino alla mira; bocciata = vola e cade addosso alla boccia da colpire
+function boThrow(s,k,aim,sd,volo){const b={k,x:CABALL[0],y:CABALL[1],vx:0,vy:0,air:0};
+ const x=Math.max(BOF.x0+4,Math.min(BOF.x1-4,aim.x+boGauss()*sd)),y=aim.y+(volo?0:boGauss()*sd),dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy)||1;
+ const v=volo?150:Math.sqrt(2*BOATT*d);b.vx=dx/d*v;b.vy=dy/d*v;if(volo){b.air=Math.max(1,d-13);b.fly=b.air}
+ s.balls.push(b);return b}
+// un passo di fisica; dice se qualcosa si muove ancora e se c'è stato un urto
+function boStep(s,dt){const all=[...s.balls,s.pal];let mov=false,hit=false;
+ for(const b of all){const v=Math.hypot(b.vx,b.vy);if(!v)continue;mov=true;b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.air>0){b.air-=v*dt;continue}
+  const w=Math.max(0,v-BOATT*dt);b.vx*=w/v;b.vy*=w/v;const r=BOR[b.k];
+  if(b.x<BOF.x0+r){b.x=BOF.x0+r;b.vx=Math.abs(b.vx)*.4}if(b.x>BOF.x1-r){b.x=BOF.x1-r;b.vx=-Math.abs(b.vx)*.4}
+  if(b.y<BOF.y0+r){b.y=BOF.y0+r;b.vy=Math.abs(b.vy)*.35}if(b.y>CABALL[1]){b.y=CABALL[1];b.vy=0}}
+ for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.air>0||b.air>0)continue;
+  let nx=b.x-a.x,ny=b.y-a.y,d=Math.hypot(nx,ny);const m=BOR[a.k]+BOR[b.k]-d;if(m<=0)continue;if(d<.01){nx=0;ny=-1;d=1}nx/=d;ny/=d;
+  const ma=BOM[a.k],mb=BOM[b.k],t=ma+mb;a.x-=nx*m*mb/t;a.y-=ny*m*mb/t;b.x+=nx*m*ma/t;b.y+=ny*m*ma/t;
+  const rv=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rv<=0)continue;hit=hit||rv>6;const q=1.8*rv/t;a.vx-=q*mb*nx;a.vy-=q*mb*ny;b.vx+=q*ma*nx;b.vy+=q*ma*ny}
+ return {mov,hit}}
+const BOCOL={me:['#dc2626','#fca5a5','#7f1d1d'],op:['#2563eb','#93c5fd','#1e3a8a'],pal:['#fde047','#fffbe6','#a16207']};
+const boBg=(()=>{let c=null;return ()=>{if(c)return c;c=document.createElement('canvas');c.width=160;c.height=144;const x=c.getContext('2d'),p=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};
+ // pavimento di cemento ai lati e parete in fondo
+ p(0,0,160,144,'#b9b3a4');for(let y=12;y<144;y+=12)p(0,y,160,1,'#a39d8e');for(let i=8;i<160;i+=24)p(i,12,1,132,'#a39d8e');p(0,0,160,11,'#e7dcc0');p(0,11,160,1,'#8b8574');
+ // campo in terra battuta con le sponde di legno
+ p(40,10,80,134,'#5b3416');p(41,11,78,133,'#8a5a2b');p(44,14,72,130,'#d9b27c');
+ let q=7;for(let i=0;i<230;i++){q=(q*73+41)%9973;p(44+q%72,14+(q*7)%130,1,1,i%3?'#c99f67':'#e8c997')}
+ p(44,14,72,2,'#b98d57');p(44,14,1,130,'#b98d57');for(let y=30;y<144;y+=30){p(40,y,4,1,'#5b3416');p(116,y,4,1,'#5b3416')}
+ for(let i=44;i<116;i+=4)p(i,84,2,1,'#fff7e0');
+ // vecchi in panchina che guardano e commentano
+ const vecio=(a,b,cap,coat)=>{p(a+1,b,6,2,cap);p(a,b+2,8,1,cap);p(a+1,b+3,6,4,'#f1c27d');p(a+2,b+4,1,1,K);p(a+5,b+4,1,1,K);p(a+2,b+6,4,1,'#e5e7eb');p(a,b+7,8,7,coat);p(a+3,b+7,2,7,'#f5f5f4');p(a+1,b+14,2,3,'#3a3440');p(a+5,b+14,2,3,'#3a3440')};
+ for(const [a,b] of [[8,40],[126,58]]){p(a,b+11,26,3,'#7a4a24');p(a+1,b+14,2,5,'#5b3416');p(a+23,b+14,2,5,'#5b3416')}
+ vecio(11,36,'#4b5563','#7c2d12');vecio(23,36,'#78350f','#14532d');vecio(129,54,'#1f2937','#1e3a8a');vecio(141,54,'#6b7280','#713f12');
+ // tavolino con l'ombra
+ p(14,68,14,3,'#7a4a24');p(20,71,2,8,'#5b3416');p(17,63,3,5,'#7f1d1d');p(17,62,3,1,'#fff');p(22,63,3,5,'#7f1d1d');p(22,62,3,1,'#fff');
+ p(0,126,160,18,'#2f4a35');p(0,126,160,1,'#1e3024');return c}})();
+function boDraw(s){const x=$('#cac').getContext('2d'),p=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};x.imageSmoothingEnabled=false;x.drawImage(boBg(),0,0);
+ const boccia=(k,bx,by,alt=0)=>{const [c,l,d]=BOCOL[k],r=k==='pal'?2:3,X=Math.round(bx)-r,Y=Math.round(by)-r,n=2*r+1;x.globalAlpha=.25;p(X+1,Y+n-1,n,2,'#000');x.globalAlpha=1;
+  const y=Y-Math.round(alt);const e=r>2?2:1;p(X+e,y,n-2*e,n,d);p(X,y+e,n,n-2*e,d);p(X+1,y+1,n-2,n-2,d);p(X+e,y+1,n-2*e,n-2,c);p(X+1,y+e,n-2,n-2*e,c);p(X+(r>2?2:1),y+1,r>2?2:1,r>2?2:1,l)};
+ // bocce ancora da tirare, ai lati del campo
+ for(let i=0;i<s.left.me-(s.taps?1:0);i++)boccia('me',10+i*8,96);for(let i=0;i<s.left.op;i++)boccia('op',126+i*8,96);
+ if(s.aim){const {x:ax,y:ay}=s.aim;x.globalAlpha=.8;const D=Math.hypot(ax-CABALL[0],ay-CABALL[1]);for(let i=10;i<D-7;i+=6)p(Math.round(CABALL[0]+(ax-CABALL[0])*i/D),Math.round(CABALL[1]+(ay-CABALL[1])*i/D),2,2,'#fff');
+  for(let a=0;a<20;a++)p(Math.round(ax+7*Math.cos(a*Math.PI/10)),Math.round(ay+7*Math.sin(a*Math.PI/10)),1,1,'#fff');p(ax-1,ay-1,3,3,'#ef4444');x.globalAlpha=1}
+ if(s.metro)for(const k of ['me','op']){const b=boBest(s,k);if(!b)continue;const D=Math.hypot(b.x-s.pal.x,b.y-s.pal.y);for(let i=0;i<D;i+=1)p(Math.round(s.pal.x+(b.x-s.pal.x)*i/D),Math.round(s.pal.y+(b.y-s.pal.y)*i/D),1,1,i%4<2?'#1d1a24':'#facc15')}
+ for(const b of [s.pal,...s.balls].sort((a,b)=>(a.air>0)-(b.air>0)||a.y-b.y))boccia(b.k,b.x,b.y,b.air>0?Math.sin(Math.PI*b.air/b.fly)*16:0);
+ if(s.taps){boccia('me',...CABALL);for(const d of ['L','C','R']){const g=caArrow[d],[cx,cy]=CAPOS[d];
+  for(let j=0;j<19;j++)for(let i=0;i<19;i++){if(g[j][i]!=='#')continue;const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!g[j+b]||g[j+b][i+a]!=='#');p(cx-9+i,cy-9+j,1,1,edge?'#fff':CAFILL[s.taps[d]])}}}
+ if(s.flash){x.font='bold 16px "Pixelify Sans",monospace';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#1d1a24';x.strokeText(s.flash,80,112);x.fillStyle=s.flashC||'#fff';x.fillText(s.flash,80,112)}
+ const a=boBest(s,'me'),b=boBest(s,'op');$('#cai').textContent=`TU ${a?boCm(s,a)+' cm':'-'} · ${s.opp.s} ${b?boCm(s,b)+' cm':'-'}`}
+// carica delle frecce: come nel calcetto (tocco, croce, A per tirare, B per azzerare)
+function boSetup(s){const t=s.taps={L:0,C:0,R:0},dots=n=>'●'.repeat(n)+'○'.repeat(3-n);
+ return new Promise(done=>{const upd=()=>{s.aim=boAim(t);$('#cah').innerHTML=`SX ${dots(t.L)} CEN ${dots(t.C)} DX ${dots(t.R)}<br>${s.aim?'A o tocca la boccia: TIRA! B azzera.':'Tocca le frecce per caricare il tiro.'}`;boDraw(s)};
+  const tap=d=>{t[d]=(t[d]+1)%4;sfx(t[d]?'blip':'back');upd()};
+  const kick=()=>{if(!s.aim)return;const a=s.aim;mini=null;$('#cac').onpointerdown=null;s.aim=s.taps=null;$('#cah').innerHTML='';done(a)};
+  mini=k=>{if(k==='left')tap('L');else if(k==='up')tap('C');else if(k==='right')tap('R');else if(k==='a')kick();else if(k==='b'){t.L=t.C=t.R=0;sfx('back');upd()}};
+  $('#cac').onpointerdown=e=>{e.preventDefault();SND.unlock();const rc=e.currentTarget.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*160,py=(e.clientY-rc.top)/rc.height*144;
+   if(Math.hypot(px-CABALL[0],py-CABALL[1])<8)return kick();
+   let best=null,bd=13;for(const d of ['L','C','R']){const dd=Math.hypot(px-CAPOS[d][0],py-CAPOS[d][1]);if(dd<bd){bd=dd;best=d}}if(best)tap(best)};
+  upd()})}
+// fa rotolare tutto finché non è fermo; true se c'è stato almeno un urto
+function boRoll(s){return new Promise(done=>{let last=performance.now(),acc=0,urto=false;const f=now=>{acc+=Math.min(.05,Math.max(0,(now-last)/1000));last=now;let mov=true;
+  while(acc>=1/120&&mov){acc-=1/120;const r=boStep(s,1/120);mov=r.mov;if(r.hit){sfx('hit');urto=true}}
+  boDraw(s);if(mov)requestAnimationFrame(f);else done(urto)};requestAnimationFrame(f)})}
+async function bocce(tw){busy=true;
+ const c0=await choose(['Sì, giochiamo','No'],{prompt:'BOCCIOFILA DI VALLÀ. Partita a bocce: 4 bocce a testa, vince chi è più vicino al pallino. Ingresso gratis.'});
+ if(c0!==0){tb.hidden=true;held.clear();busy=false;return}
+ const opp=any(BOCCEN),P0=boPalPos(),s={opp,balls:[],left:{me:4,op:4},pal:{k:'pal',x:CABALL[0],y:CABALL[1],vx:0,vy:0,air:0},aim:null,taps:null};
+ const d0=Math.hypot(P0.x-CABALL[0],P0.y-CABALL[1]),v0=Math.sqrt(2*BOATT*d0);
+ $('#cah').innerHTML='';boDraw(s);$('#ca').hidden=false;
+ await say(`Sfidi ${opp.n}. Tu hai le bocce rosse. Tocca le frecce: ogni tocco allunga il tiro, quelle di lato lo spostano. Tira sempre chi non ha il punto.`);tb.hidden=true;
+ s.pal.vx=(P0.x-CABALL[0])/d0*v0;s.pal.vy=(P0.y-CABALL[1])/d0*v0;sfx('throw');await boRoll(s);
+ while(s.left.me||s.left.op){
+  const pun=boPunto(s),who=!s.left.me?'op':!s.left.op?'me':pun==='me'?'op':'me',io=who==='me',riv=boBest(s,io?'op':'me');let volo=false,aim=s.pal;
+  if(io){
+   if(pun==='op'){const c=await choose(['Accosto','Bocciata'],{cols:2,prompt:`Il punto è di ${opp.s}, a ${boCm(s,riv)} cm. Ti avvicini al pallino o provi a mandar via la sua boccia?`});tb.hidden=true;volo=c===1}
+   if(!volo)aim=await boSetup(s)}
+  else{$('#cah').innerHTML=`Tira ${opp.n}...`;await sleep(700);volo=pun==='me'&&boGap(riv,s.pal)<4&&Math.random()<.5}
+  if(volo)aim={x:riv.x,y:riv.y};
+  s.left[who]--;const ubr=io?1+Math.min(6,drunk())*.25:1;boThrow(s,who,aim,volo?(io?5:6)*ubr:io?3.5*ubr:opp.sd,volo);sfx('throw');
+  const b=s.balls[s.balls.length-1],prima=riv&&{x:riv.x,y:riv.y};await boRoll(s);
+  const ora=boPunto(s),cm=boCm(s,b),nome=io?'Tu':opp.s,preso=volo&&Math.hypot(riv.x-prima.x,riv.y-prima.y)>3;
+  if(volo){s.flash=preso?'BOCCIATA!':'A VUOTO!';$('#cah').innerHTML=preso?any(['TOC! La boccia vola via.','Che botta, si è sentita fino al bancone.']):any(['Passa di fianco e non tocca niente.','Ciò, ha preso solo terra.'])}
+  else if(ora===who&&boBest(s,who)===b){s.flash=boGap(b,s.pal)<1?'BACIATA!':'PUNTO!';$('#cah').innerHTML=`${nome} a ${cm} cm: ${boGap(b,s.pal)<1?'la tocca proprio, il pallino!':any(['bel accosto.','i veci in panchina annuiscono.','boccia buona.'])}`}
+  else{s.flash='';$('#cah').innerHTML=`${nome} a ${cm} cm: ${b.y>s.pal.y+6?'corta.':b.y<s.pal.y-6?'lunga.':'larga.'}`}
+  s.flashC=volo&&!preso?'#fff':io?'#facc15':'#93c5fd';if(s.flash)sfx(io===(s.flash!=='A VUOTO!')?'ok':'back');boDraw(s);await sleep(1500);s.flash='';$('#cah').innerHTML='';boDraw(s)}
+ const win=boPunto(s)==='me',a=boBest(s,'me'),b=boBest(s,'op'),lim=boGap(win?b:a,s.pal),pts=s.balls.filter(q=>q.k===(win?'me':'op')&&boGap(q,s.pal)<lim).length||1;
+ s.metro=true;boDraw(s);await payout(win);
+ await say(`Fuori il metro! Tu ${boCm(s,a)} cm, ${opp.n} ${boCm(s,b)} cm.`);sfx(win?'win':'fail');
+ await say(win?`Vinci con ${pts} ${pts===1?'punto':'punti'}! +1 schei.`:`Vince ${opp.n} con ${pts} ${pts===1?'punto':'punti'}. -1 schei.`);
+ $('#ca').hidden=true;return talk([`Adesso hai ${eur(st.schei)} schei.`])}
 
 // ===== musica e suoni: tutto generato al volo, stile console anni 90 =====
 const SND=(()=>{let gph=1,ctx=null,master=null,mus=null,sfxG=null,lvl=2,cur=null,ct=null,pend=null,bridgeTo=null,timer=null,pos=0,next=0;
