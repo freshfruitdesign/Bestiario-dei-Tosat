@@ -1422,6 +1422,14 @@ async function rival(i){const f=rivals()[i],s=slots()[i];
   return}
  busy=true;const c=await choose(['Sì, rivincita','No'],{prompt:`${f.n}: "Rivincita? Ho allenato le bestie."`});tb.hidden=true;busy=false;
  if(c===0){const l=Math.max(s.l,st.party[0].lvl)+1;await vsIntro(f);await battle(f.team.map((id,j)=>mk(id,l-1+j)),{n:f.n,intro:`${f.n} vuole la rivincita!`})}}
+// A verso l'acqua: con barchin e/o canna scegli se navigare o pescare
+const FIUMETXT={brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'};
+const acquaOpz=()=>['barchin','canna'].filter(id=>(st.tools||[]).includes(id)&&!(id==='barchin'&&st.ride==='barchin'));
+async function acqua(x,y,o){busy=true;held.clear();
+ const c=await choose([...o.map(id=>id==='barchin'?'Naviga col BARCHIN':'Pesca con la CANNA'),'Lascia stare'],{prompt:FIUMETXT[whichRiver(x,y)],back:true});tb.hidden=true;
+ if(o[c]==='canna')return pesca();
+ if(o[c]==='barchin'){if(st.hand==='decesp')st.hand=null;st.ride=null;return useTool(tool('barchin'))}
+ held.clear();busy=false}
 async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(x,y);
  const n=npcs().find(n=>n.x===x&&n.y===y);
  {const fm=folHere();if(fm&&!n&&FOL.x===x&&FOL.y===y){const nm=B(fm).n;return talk([any(FOLFRASI)(nm)])}}
@@ -1431,11 +1439,12 @@ async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(
  if(st.map==='bar'&&!n){if(t==='ȼ')return lavagna();if(t==='ɓ')return barMenu('oste');if(t==='ʂ')return barMenu('banco');if(t==='σ'||t==='β')return barMenu('tavolo')}
  if(st.map==='casa'){const tw=TOWNS[st.casaT];if('LlŁł'.includes(t))return homeMenu(tw,'letto');if(t==='O')return homeMenu(tw,'alleva');if(CASA_TXT[t])return talk([CASA_TXT[t]])}
  if(st.map==='saloon'){if(t==='¥')return slot();if(t==='ß')return saloonBar();if(t==='σ')return saloonCards('scopa');if(t==='β')return saloonCards('briscola')}
+ if(!n&&t==='~'&&st.map==='world'&&st.hand!=='fucile'){const o=acquaOpz();if(o.length&&!(st.hand==='canna'&&o.length===1))return acqua(x,y,o)}
  if(st.hand&&!n&&st.map==='world'&&tool(st.hand)&&!'NDhq'.includes(t))return useTool(tool(st.hand));
  if(n){NDIR[n.kind+(n.i??'')]=OPP[st.dir];if(n.kind==='barista')return saloonBar();if(n.kind==='oste')return barMenu('oste');if(n.kind==='salumiere')return barMenu('banco');if(n.kind==='campione')return barMenu('campione');if(n.kind==='cliente')return talk([`UN CLIENTE: "${gossip()}"`]);if(n.kind==='avventore')return talk([`UN AVVENTORE: ${SALFRASI[(n.i+Math.floor(Date.now()/60000))%SALFRASI.length]}`]);if(n.kind==='mom')return mom();if(n.kind==='nonno')return nonno();if(n.kind==='alpino')return alpino();if(n.kind==='balordo')return balordo(n);if(n.kind==='trainer')return trainerFight(n,true);if(n.kind==='gestore')return gestore();if(n.kind==='cavaliere')return cavaliere();if(n.kind==='alce')return alceFight();if(n.kind==='pavone')return pavFight();if(n.kind==='tornante')return tornFight(n,true);return rival(n.i)}
  if(st.map==='grotta'&&t==='ʆ'){const o=TORN.find(o=>o.sx===x&&o.sy===y);if(o)return talk([TORNSIGN[o.k],tornOk(o.k)?'Qualcuno ha scritto sotto, a matita: "Passato!"':'Più avanti, sulla strettoia, c\'è uno che non ti lascia passare.'])}
  if(st.map==='world'&&t==='S'){const tw=townAt(x,y);if(tw)return talk([tw.n+'.'+(tw.t?' '+tw.t:''),tw.bar?`${barTitle(tw)}: aperto tutti i giorni.`:'Niente bar. Per riposare c\'è la casa della zia, con la porta viola.',...(tw.size==='G'?['C\'è anche il MACELLO: le bestie diventano SOPRESSA.']:[]),...(tw.s==='Valdobbiadene'?[sagra()?'OGGI È DOMENICA: SAGRA DEL PROSECCO! Al bar si beve a metà prezzo, e nelle colline intorno le bestie battute pagano doppio.':'Ogni DOMENICA: SAGRA DEL PROSECCO.']:[]),...mobHint(tw)])}
- if(t==='~')return talk([{brenta:'Il Brenta. Acqua fredda di montagna.',piave:'Il Piave. Sacro alla Patria, e alle nutrie.',muson:'Il Muson. Scende da Monfumo fino a Castelfranco.'}[whichRiver(x,y)]]);
+ if(t==='~')return talk([FIUMETXT[whichRiver(x,y)]]);
  if(t==='f'&&townAt(x,y)===homeT())return talk(['Il cortile del NONNO.']);
  if(st.map==='world'&&t==='q')return cassa(x,y);if(st.map==='world'&&t==='ç')return casera(caseraAt(x,y));
  if(THING[t])return talk([THING[t]])}
