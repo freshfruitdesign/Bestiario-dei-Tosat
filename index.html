@@ -194,7 +194,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
       <div class="bx" id="bx" hidden></div>
       <div class="sl" id="sl" hidden><div class="slm"><div class="slt">SLOT MACHINE</div><div class="slr"><div></div><div></div><div></div></div><div class="sli" id="sli"></div></div></div>
       <div class="fl" id="fl"></div>
-      <form class="lg" id="lg" hidden autocomplete="on"><h2>BESTIARIO</h2><p>Entra con la mail e la password che ti ha dato Ale.</p>
+      <form class="lg" id="lg" hidden autocomplete="on"><h2>BESTIARIO</h2><p>Entra con la mail e la password che ti ha dato Ale.</p><p id="lga" hidden></p>
         <input id="lge" type="email" name="email" autocomplete="username" placeholder="email" required>
         <input id="lgp" type="password" name="password" autocomplete="current-password" placeholder="password" required>
         <button id="lgb" type="submit">ENTRA</button><p class="err" id="lgx"></p></form>
@@ -2912,11 +2912,16 @@ const LOOKS=[{hat:'#2563eb',shirt:'#f2661b',pants:'#1e3a8a',skin:'#f2c79a'},{hat
 async function loadTrainer(){const L=await sbGet('allenatori?select=id,nome,paese_partenza');if(!L.length)throw Object.assign(new Error('nessun allenatore'),{code:'no_trainer'});
  const a=L[0],h=[...a.id].reduce((n,c)=>n+c.charCodeAt(0),0);
  ME={id:'u_'+a.id,uid:a.id,n:(a.nome||'TOSAT').trim().split(/\s+/)[0].toUpperCase().slice(0,10),full:a.nome,paese:a.paese_partenza,...LOOKS[h%LOOKS.length],team:[],hi:'',lose:''};return ME}
-const CHIUSO='Ciò, calma! Per te il gioco apre a Natale. Torna il 25.';
-function loginForm(msg){return new Promise(res=>{const f=$('#lg'),b=$('#lgb'),x=$('#lgx');busy=true;f.hidden=false;x.textContent=msg||'';b.disabled=false;
+// apertura per tutti: venerdì 25 dicembre 2026 alle 15 italiane. Il blocco vero sta sul server (banned_until), qui c'è solo la scritta.
+const APRE=Date.parse('2026-12-25T15:00:00+01:00');
+const chiuso=()=>Date.now()<APRE?'Ciò, calma! Il cancello è ancora chiuso.':'Non riesco ancora a farti entrare. Riprova tra un minuto, e se non va chiedi ad Ale.';
+function mancano(){const m=Math.ceil((APRE-Date.now())/60000);if(m<=0)return '';const g=Math.floor(m/1440),h=Math.floor(m%1440/60),n=m%60,u=(v,a,b)=>v?`${v} ${v===1?a:b}`:'';
+ const p=(g?[u(g,'giorno','giorni'),u(h,'ora','ore')]:[u(h,'ora','ore'),u(n,'minuto','minuti')]).filter(Boolean);return `${/^1 /.test(p[0])&&p.length===1?'Manca':'Mancano'} ${p.join(' e ')}.`}
+function avvisoApertura(){const a=$('#lga'),t=mancano();if(!t&&!a.hidden)$('#lgx').textContent='';a.hidden=!t;a.textContent=t?'Si entra venerdì 25 dicembre dalle 15. '+t:''}
+function loginForm(msg){return new Promise(res=>{const f=$('#lg'),b=$('#lgb'),x=$('#lgx');busy=true;f.hidden=false;x.textContent=msg||'';b.disabled=false;avvisoApertura();const av=setInterval(avvisoApertura,5000);
  f.onsubmit=async e=>{e.preventDefault();b.disabled=true;x.textContent='Un attimo...';
-  try{await authToken({email:$('#lge').value.trim(),password:$('#lgp').value},'password');await loadTrainer();$('#lgp').value='';f.hidden=true;res()}
-  catch(err){b.disabled=false;x.textContent=err.code==='user_banned'?CHIUSO:err.status===400||err.code==='invalid_credentials'?'Mail o password sbagliate.':err.code==='no_trainer'?'Questo account non ha ancora un allenatore: chiedi ad Ale.':'Non riesco a collegarmi. Controlla la connessione e riprova.';if(err.code==='no_trainer')keepSess(null)}}})}
+  try{await authToken({email:$('#lge').value.trim(),password:$('#lgp').value},'password');await loadTrainer();$('#lgp').value='';f.hidden=true;clearInterval(av);res()}
+  catch(err){b.disabled=false;x.textContent=err.code==='user_banned'?chiuso():err.status===400||err.code==='invalid_credentials'?'Mail o password sbagliate.':err.code==='no_trainer'?'Questo account non ha ancora un allenatore: chiedi ad Ale.':'Non riesco a collegarmi. Controlla la connessione e riprova.';if(err.code==='no_trainer')keepSess(null)}}})}
 // ===== mappa dall'editor: le modifiche che Ale salva nel database (tabella mappe) =====
 // Senza modifiche salvate la mappa resta quella di sempre. Ogni errore = mappa di sempre.
 let MAPX=null;
@@ -3216,7 +3221,7 @@ async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME
  const old=seasonCheck();if(old)await talk([`È finita la stagione di ${seasonName(old.k)}: avevi fatto ${old.pts} punti.`,`Comincia la stagione di ${seasonName(st.season)}. Bar e sfide ripartono da zero. Bestie, case e schei restano.`]);
  busy=false;rtStart()}
 async function login(){busy=true;let msg='';
- if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='no_trainer'){keepSess(null);if(e.code==='user_banned')msg=CHIUSO}else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
+ if(sess){try{await loadTrainer()}catch(e){if(e.status===400||e.status===401||e.code==='user_banned'||e.code==='no_trainer'){keepSess(null);if(e.code==='user_banned')msg=chiuso()}else msg='Non riesco a collegarmi. Controlla la connessione e riprova.';ME=null}}
  if(!ME)await loginForm(msg);
  await loadMap();
  await enterGame()}
