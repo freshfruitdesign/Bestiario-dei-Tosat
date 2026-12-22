@@ -1382,7 +1382,7 @@ async function arrive(){if(st.map==='world')reveal(st.x,st.y,7);rtPos();const ra
  if(!st.party.some(m=>m.hp>0))return;
  const lead=Math.max(...st.party.map(m=>m.lvl));
  if(st.rep>0&&(st.map==='world'||st.map==='grotta')){st.rep--;if(!st.rep)showLoc('L\'AUTAN non fa più effetto');return}
- if(st.ride==='barchin'&&t==='~'&&Math.random()<.05)return ONLINE()?wildOnline('fiume'):battle([waterWild(lead)]);
+ if(st.ride==='barchin'&&t==='~'&&Math.random()<.1)return ONLINE()?wildOnline('fiume'):battle([waterWild(lead)]);
  // nel mais (col trattore o lungo un sentiero tagliato): 10% a ogni passo, bestie esotiche che stanno solo qui
  if(st.map==='world'&&raw==='C'&&Math.random()<.1){if(ONLINE())return wildOnline('mais');const u=Math.random();return battle([u<.033?mk(any(RARE.mais),Math.max(12,lead+2)):mk(any(POOLS.mais),wildLv()+1)])}
  // erba alta: 10% a ogni passo. Erba bassa: 6%, ma solo a piedi
@@ -2248,10 +2248,11 @@ function fishWild(lead){const u=Math.random();
 async function pesca(){const [x,y]=facing();
  if(st.ride!=='barchin'&&tileAt(x,y)!=='~')return talk(['Per pescare girati verso l\'acqua.']);
  busy=true;await say('Lanci la lenza...');await sleep(900);await say('...');
+ // 15% niente, 70% una bestia da catturare, 15% pesce o roba da vendere al bar
  const r=Math.random(),riv=whichRiver(x,y);
- if(r<.3)return talk(['Niente. Abboccano solo le zanzare.']);
- if(r<.7&&st.party.some(m=>m.hp>0)&&ONLINE()){await say('Ha abboccato qualcosa di vivo! Tira!');tb.hidden=true;return wildOnline('pesca')}
- if(r<.7&&st.party.some(m=>m.hp>0)){await say('Ha abboccato qualcosa di vivo! Tira!');tb.hidden=true;const lead=Math.max(...st.party.map(m=>m.lvl));return battle([fishWild(lead)])}
+ if(r<.15)return talk(['Niente. Abboccano solo le zanzare.']);
+ if(r<.85&&st.party.some(m=>m.hp>0)&&ONLINE()){await say('Ha abboccato qualcosa di vivo! Tira!');tb.hidden=true;return wildOnline('pesca')}
+ if(r<.85&&st.party.some(m=>m.hp>0)){await say('Ha abboccato qualcosa di vivo! Tira!');tb.hidden=true;const lead=Math.max(...st.party.map(m=>m.lvl));return battle([fishWild(lead)])}
  const f=any(FISH[riv]);st.fish[f[0]]=(st.fish[f[0]]||0)+1;save();
  return talk([`Hai pescato: ${f[0]}!`,f[2]||(f[1]>=18?'Bel pezzo! Al bar te lo pagano bene.':'Lo vendi a qualsiasi BAR SPORT.')])}
 const GAME={fiume:[['GERMANO REALE',15],['GERMANO REALE',15],['ALZAVOLA',18]],pianura:[['FAGIANO',20],['FAGIANO',20],['STARNA',18]],vigne:[['FAGIANO',20],['STARNA',18]],monte:[['BECCACCIA',30],['FAGIANO',20]],montello:[['BECCACCIA',30],['FAGIANO',20]]};
