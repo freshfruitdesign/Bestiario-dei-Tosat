@@ -1620,6 +1620,8 @@ function barTeam(tw,z,lv){let h=0;for(const c of seasonKey()+':'+tw.i)h=(h*31+c.
  if(r()<.5)T[n-1]=mk(rl[Math.floor(r()*rl.length)],lv+1);
  return T}
 const BOSSN=['EL MORO','EL BISONTE','LA SIORA PINA','EL TOSO','EL PARON','EL VECIO','LA ROSINA','EL TORO'];
+// campioni con un nome fisso (per bar); negli altri bar il nome viene dalla lista
+const BOSSBAR={'IL MANIN':'PUYOL'},bossName=tw=>BOSSBAR[tw.bar]||BOSSN[tw.i%BOSSN.length];
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const drunk=()=>Math.max(0,Math.floor(st.alc||0)-(st.toll||2));
 const seasonKey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1);
@@ -1698,7 +1700,7 @@ async function barMenu(kind='oste'){busy=true;sober();const tw=st.map==='bar'?ba
  if(it==='Allenamento'){if(!st.party.some(m=>m.hp>0))return talk(['L\'OSTE: "Senza bestie in forma non si allena nessuno."']);
   const l=Math.max(2,st.party[0].lvl);
   await battle([mk(any(POOLS.pianura),l),mk(any(POOLS.pianura),l)],{n:'L\'OSTE',intro:'L\'OSTE: "Vediamo se le tue bestie valgono qualcosa."'});return}
- if(it==='Rivincita a bevute'){const name=BOSSN[tw.i%BOSSN.length];
+ if(it==='Rivincita a bevute'){const name=bossName(tw);
   const c=await choose(['Sì, a bevute','Lascia stare'],{prompt:`${barTitle(tw)} è già tuo. ${name}: "Rivincita? Solo per l'onore, il bar resta tuo."`});tb.hidden=true;
   if(c!==0){held.clear();busy=false;return}
   const t0=Date.now(),r=await bevuta(name,tw);
@@ -1706,7 +1708,7 @@ async function barMenu(kind='oste'){busy=true;sober();const tw=st.map==='bar'?ba
   else if(fossoT<t0)await talk([`${name} se la ride: "Il bar è tuo, ma a bere comando ancora io!"`,'Tranquillo: il bar e la medaglia restano tuoi.']);
   return}
  if(it==='Sfida il campione'){
-  const name=BOSSN[tw.i%BOSSN.length],z=POOLOF[zone(tw.x,tw.y+8)]||'pianura';
+  const name=bossName(tw),z=POOLOF[zone(tw.x,tw.y+8)]||'pianura';
   busy=true;const how=await choose(['Con le bestie','A bevute','Lascia stare'],{prompt:`${name}, campione del bar di ${tw.s}: "Come vuoi perdere?"`});tb.hidden=true;
   if(how===2){held.clear();busy=false;return}
   let r;
@@ -2423,10 +2425,12 @@ async function smazzata(opp,first){
  $('#sch').innerHTML='';$('#sc').classList.add('fine');
  await say(`Fine mano: tu ${pa}, ${opp} ${pb}.${pa>pb?' Bravo!':pa<pb?' Ciò, va meglio la prossima.':''}`);
  return {pa,pb,L}}
+// avversari del torneo di carte: due a caso; dove il campione ha un nome fisso, la finale è contro di lui
+const cardOpps=tw=>{const L=[...SCOPAN].sort(()=>Math.random()-.5).slice(0,2);if(BOSSBAR[tw.bar])L[1]=BOSSBAR[tw.bar];return L};
 async function torneoScopa(tw){
  if(st.schei<5)return talk(['Iscrizione al torneo: 5 schei. Non li hai.']);
  st.schei=Math.round((st.schei-5)*100)/100;save();busy=true;
- const opps=[...SCOPAN].sort(()=>Math.random()-.5).slice(0,2);
+ const opps=cardOpps(tw);
  await say(`TORNEO DI SCOPA a ${tw.s}. Iscrizione pagata. Semifinale contro ${opps[0]}, poi la finale.`);tb.hidden=true;
  for(let r=0;r<2;r++){const opp=opps[r];let res,first='me';
   do{tb.hidden=true;res=await smazzata(opp,first);first=first==='me'?'op':'me';
@@ -2483,7 +2487,7 @@ async function briscolaMano(opp,first){
 async function torneoBriscola(tw){
  if(st.schei<5)return talk(['Iscrizione al torneo: 5 schei. Non li hai.']);
  st.schei=Math.round((st.schei-5)*100)/100;save();busy=true;
- const opps=[...SCOPAN].sort(()=>Math.random()-.5).slice(0,2);
+ const opps=cardOpps(tw);
  await say(`TORNEO DI BRISCOLA a ${tw.s}. Semifinale contro ${opps[0]}, poi la finale. Vince chi fa più di 60 punti.`);tb.hidden=true;
  for(let r=0;r<2;r++){const opp=opps[r];let res,first='me';
   do{tb.hidden=true;res=await briscolaMano(opp,first);first=first==='me'?'op':'me';
