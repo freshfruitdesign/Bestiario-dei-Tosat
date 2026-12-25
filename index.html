@@ -1433,7 +1433,7 @@ async function acqua(x,y,o){busy=true;held.clear();
 async function interact(){const [dx,dy]=DV[st.dir],x=st.x+dx,y=st.y+dy,t=tileAt(x,y);
  const n=npcs().find(n=>n.x===x&&n.y===y);
  {const fm=folHere();if(fm&&!n&&FOL.x===x&&FOL.y===y){const nm=B(fm).n;return talk([any(FOLFRASI)(nm)])}}
- {const o=othAt(x,y);if(o&&!n)return tosatMenu(o)}
+ {const o=othAt(x,y)||(st.map==='bar'&&t==='ȹ'&&othAt(st.x,st.y));if(o&&!n)return tosatMenu(o)}
  const pl=plotAt(x,y);if(pl)return farm(pl);
  if(st.map==='world'&&t==='G'){const tw=townAt(x,y);return house(tw)}
  if(st.map==='bar'&&!n){if(t==='ȼ')return lavagna();if(t==='ɓ')return barMenu('oste');if(t==='ʂ')return barMenu('banco');if(t==='σ'||t==='β')return barMenu('tavolo')}
@@ -1676,21 +1676,25 @@ let fossoT=0;async function fosso(tw){fossoT=Date.now();let best=null;const W=MA
  for(let y=tw.y-18;y<=tw.y+18;y++)for(let x=tw.x-18;x<=tw.x+18;x++){const d=Math.abs(x-tw.x)+Math.abs(y-tw.y);if(W[y]&&'=e'.includes(W[y][x])&&d>=10&&!townAt(x,y)&&(!best||Math.random()<.08))best={x,y}}
  const lost=Math.floor(st.schei*.1*100)/100;st.schei-=lost;st.alc=0;if(best)Object.assign(st,{map:'world',x:best.x,y:best.y,dir:'down'});reveal(st.x,st.y,7);curZone='';save();
  busy=true;await flash();await talk(['...','Ti svegli in un fosso fuori paese. La testa martella.',lost?`Ti mancano ${eur(lost)} schei. Chissà dove sono finiti.`:'Almeno il portafoglio c\'è ancora.'])}
+// il listino del bar: nome (prezzo) -> [prezzo, quanto pesa, descrizione]. Alla sagra è a metà prezzo
+function listino(tw,SAG){const PRO=tw.s==='Valdobbiadene',DR0={'Un\'ombra (2)':[2,1,''],...(PRO?{'Un prosecco (2,50)':[2.5,1,'Un prosecco di Valdobbiadene, con le bollicine che pizzicano il naso.']}:{'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.']}),'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']};
+ return SAG?Object.fromEntries(Object.entries(DR0).map(([k,v])=>[k.replace(/\(([\d,]+)\)/,(_,p)=>'('+eur(parseFloat(p.replace(',','.'))/2)+')'),[v[0]/2,v[1],v[2]]])):DR0;}
+async function bevi(tw,it,n,txt,pre=[]){const om=!txt;if(st.map==='bar')await pour(it);st.alc=(st.alc||0)+n;if(!st.alcT)st.alcT=Date.now();st.tollxp=(st.tollxp||0)+n;
+  const dk=drunk(),L=[...pre,...(txt?[txt]:[]),dk===0?(om?'Un\'ombra di rosso. Si sta bene.':'Si sta bene.'):dk===1?'Il bancone comincia a muoversi un pochino.':dk===2?'Il bar gira. Chiacchieri con uno sgabello.':'Canti "La Montanara" a squarciagola. L\'oste ti guarda storto.','Al bancone senti dire: "'+gossip()+'"'];
+  if(st.tollxp>=st.toll*2&&st.toll<15){st.toll++;st.tollxp=0;L.push(`La tua resistenza all'ombra sale a ${st.toll}!`+(st.toll===10?' Sei il RE DEL BAR.':''))}
+  if(st.alc>st.toll*2+2){await talk([...L,'Hai decisamente esagerato...']);return fosso(tw)}
+  if(dk>0)L.push('Occhio: camminerai un po\' storto finché non ti passa.');
+  save();return talk(L)}
 async function barMenu(kind='oste'){busy=true;sober();const tw=st.map==='bar'?barTw():(townAt(st.x,st.y)||homeT()),won=st.bars[tw.i],hasCrop=Object.values(st.crops).some(v=>v)||Object.values(st.fish||{}).some(v=>v)||Object.values(st.game||{}).some(v=>v);
- const PRO=tw.s==='Valdobbiadene',SAG=PRO&&sagra()&&kind==='oste',DR0={'Un\'ombra (2)':[2,1,''],...(PRO?{'Un prosecco (2,50)':[2.5,1,'Un prosecco di Valdobbiadene, con le bollicine che pizzicano il naso.']}:{'Una birra (2,50)':[2.5,1,'Una media bionda, bella fresca.']}),'Uno spritz (3,50)':[3.5,2,'Uno spritz arancione, col bicchiere che suda.'],'Un americano (5)':[5,4,'Un americano: Campari, vermouth e una spruzzata di soda.']},DR=SAG?Object.fromEntries(Object.entries(DR0).map(([k,v])=>[k.replace(/\(([\d,]+)\)/,(_,p)=>'('+eur(parseFloat(p.replace(',','.'))/2)+')'),[v[0]/2,v[1],v[2]]])):DR0;
+ const SAG=tw.s==='Valdobbiadene'&&sagra()&&kind==='oste',DR=listino(tw,SAG);
  const TOR=barGame(tw)==='briscola'?'Torneo di briscola (5)':'Torneo di scopa (5)';
  const items={oste:[...Object.keys(DR),'Riposo bestie','Allenamento',...(tw.bar==='BOCCIOFILA'?['Torneo di bocce']:[]),'Niente'],banco:['Sopressa x3 (10)',...(hasCrop?['Vendi la roba']:[]),'Niente'],tavolo:[TOR,'Niente'],campione:[won?'Rivincita a bevute':'Sfida il campione']}[kind];
  const prompt={oste:SAG?`L'OSTE: "Oggi è SAGRA: da bere a metà prezzo!" SCHEI: ${eur(st.schei)}`:`L'OSTE: "Cosa ti do?" SCHEI: ${eur(st.schei)}`,banco:`IL BANCO DEI SALUMI: "Sopressa fatta in casa, ciò." SCHEI: ${eur(st.schei)}`,tavolo:`IL TAVOLO DELLE CARTE. ${TOR.replace(' (5)','')}: 5 schei per entrare.`}[kind];
  const c=kind==='campione'?0:await choose(items,{cols:2,prompt});const it=items[c];tb.hidden=true;
  if(!it||it==='Niente'){held.clear();busy=false;return}
- if(DR[it]){const [cost,n,txt]=DR[it],om=!txt;
+ if(DR[it]){const [cost,n,txt]=DR[it];
   if(st.schei<cost)return talk(['L\'OSTE: "Senza schei niente da bere."']);
-  st.schei=Math.round((st.schei-cost)*100)/100;sfx('coin');if(st.map==='bar')await pour(it);st.alc=(st.alc||0)+n;if(!st.alcT)st.alcT=Date.now();st.tollxp=(st.tollxp||0)+n;
-  const dk=drunk(),L=[...(txt?[txt]:[]),dk===0?(om?'Un\'ombra di rosso. Si sta bene.':'Si sta bene.'):dk===1?'Il bancone comincia a muoversi un pochino.':dk===2?'Il bar gira. Chiacchieri con uno sgabello.':'Canti "La Montanara" a squarciagola. L\'oste ti guarda storto.','Al bancone senti dire: "'+gossip()+'"'];
-  if(st.tollxp>=st.toll*2&&st.toll<15){st.toll++;st.tollxp=0;L.push(`La tua resistenza all'ombra sale a ${st.toll}!`+(st.toll===10?' Sei il RE DEL BAR.':''))}
-  if(st.alc>st.toll*2+2){await talk([...L,'Hai decisamente esagerato...']);return fosso(tw)}
-  if(dk>0)L.push('Occhio: camminerai un po\' storto finché non ti passa.');
-  save();return talk(L)}
+  st.schei=Math.round((st.schei-cost)*100)/100;sfx('coin');return bevi(tw,it,n,txt)}
  if(it==='Riposo bestie'){healAll();save();return talk(['L\'oste dà acqua fresca e avanzi alle bestie.','La squadra è di nuovo in forma.'])}
  if(it==='Sopressa x3 (10)'&&ONLINE()){const e=await buySopOnline();return talk(e?[`L'OSTE: "${e}"`]:[`L'oste ti incarta tre fette di sopressa. SOPRESSA: ${st.sop}.`])}
  if(it==='Sopressa x3 (10)'){if(st.schei<10)return talk(['L\'OSTE: "Dieci schei, non uno di meno."']);st.schei-=10;st.sop+=3;save();return talk([`L'oste ti incarta tre fette di sopressa. SOPRESSA: ${st.sop}.`])}
@@ -1980,7 +1984,8 @@ async function lavagna(){busy=true;const tw=barTw();await sayAll([`La LAVAGNA de
 let POUR=null,CAM=[0,0];
 const GLASS={ombra:['#7f1d1d','tajut'],birra:['#f59e0b','boccale'],prosecco:['#fde68a','flute'],spritz:['#f97316','calice'],americano:['#9f1239','tumbler'],whisky:['#b45309','tumbler'],grappa:['#f1f5f9','tajut'],latte:['#ffffff','boccale']};
 const glassOf=it=>{const k=it.toLowerCase();for(const g in GLASS)if(k.includes(g))return g;return 'ombra'};
-function pour(it){return new Promise(done=>{POUR={g:glassOf(it),t0:performance.now(),done};sfx('blip');setTimeout(()=>sfx('ok'),950);setTimeout(()=>sfx('heal'),1650)})}
+// chi: il tosat che beve, se non sei tu
+function pour(it,chi){return new Promise(done=>{POUR={g:glassOf(it),chi:chi||st,t0:performance.now(),done};sfx('blip');setTimeout(()=>sfx('ok'),950);setTimeout(()=>sfx('heal'),1650)})}
 function drawGlass(x,yb,g,f,s){const [liq,kind]=GLASS[g],W={tajut:[5,6],boccale:[6,8],flute:[3,8],calice:[7,6],tumbler:[6,6]}[kind],gw=W[0],gh=W[1],stem=kind==='flute'||kind==='calice'?4:0,y=yb-(gh+1+stem)*s;
  const P=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x+a*s),Math.round(y+b*s),Math.ceil(w*s),Math.ceil(h*s))};
  if(stem){P(Math.floor(gw/2),gh+1,1,3,'#e2e8f0');P(Math.floor(gw/2)-1,gh+3,3,1,'#e2e8f0')}
@@ -1988,11 +1993,11 @@ function drawGlass(x,yb,g,f,s){const [liq,kind]=GLASS[g],W={tajut:[5,6],boccale:
  if(kind==='boccale'){P(gw+1,2,2,4,K);P(gw+1,3,1,2,'#dbeafe');if(g==='birra'&&lh>1)P(0,gh-lh,gw,Math.min(2,lh),'#fff')}
  if(g==='prosecco'&&lh>2){P(1,gh-2,1,1,'#fff');P(1,gh-5,1,1,'#fff')}if(g==='spritz'&&lh>2){P(gw-2,gh-lh-1,3,3,'#fb923c');P(gw-1,gh-lh,1,1,'#fde68a')}if(g==='americano'&&lh>2)P(1,gh-lh,2,1,'#fb923c');
  P(0,0,1,gh,'rgba(255,255,255,.55)')}
-function drawPour(time){const t=time-POUR.t0,[cx,cy]=CAM,g=POUR.g,ox=3*16+2,yb=2*16+6,tx=Math.max(1,Math.min(5,st.x))*16+2;
+function drawPour(time){const t=time-POUR.t0,[cx,cy]=CAM,g=POUR.g,ox=3*16+2,yb=2*16+6,tx=Math.max(1,Math.min(5,POUR.chi.x))*16+2;
  if(t<900){const f=t/900;drawGlass(ox-cx,yb-cy,g,f,2);ctx.fillStyle='#e7e5e4';ctx.fillRect(ox+6-cx,yb-30-cy,2,14);
   ctx.fillStyle=K;ctx.fillRect(ox+3-cx,yb-46-cy,8,16);ctx.fillStyle='#166534';ctx.fillRect(ox+4-cx,yb-45-cy,6,14);ctx.fillStyle='#fef3c7';ctx.fillRect(ox+5-cx,yb-40-cy,4,4);ctx.fillStyle='#166534';ctx.fillRect(ox+6-cx,yb-50-cy,2,5)}
  else if(t<1500){const f=Math.min(1,(t-900)/500),x=ox+(tx-ox)*f;drawGlass(Math.round(x)-cx,yb-cy,g,1,2)}
- else if(t<2700){const f=1-(t-1500)/1100,bx=st.x*16-2-cx,by=st.y*16+2-cy;drawGlass(bx,by,g,Math.max(0,f),3);
+ else if(t<2700){const f=1-(t-1500)/1100,bx=POUR.chi.x*16-2-cx,by=POUR.chi.y*16+2-cy;drawGlass(bx,by,g,Math.max(0,f),3);
   if(Math.floor(t/250)%2){const tx2=bx+28,ty2=by-30;ctx.fillStyle='#fff';ctx.fillRect(tx2-2,ty2-2,28,14);ctx.fillStyle=K;[...'GLU'].forEach((ch,i)=>FONT[ch].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')ctx.fillRect(tx2+i*8+x*2,ty2+y*2,2,2)})))}}
  else{const d=POUR.done;POUR=null;d()}}
 // il negozio di mobili: il cartello del paese dice da che parte è
@@ -2400,15 +2405,20 @@ async function play(S,who,i){const K=SCOPA_CFG,P=S[who],c=P.hand.splice(i,1)[0],
  S.table=S.table.filter((_,j)=>!cap.includes(j));P.cards.push(c,...took);S.last=who;
  const endAll=!S.deck.length&&!S.me.hand.length&&!S.op.hand.length;
  if(!S.table.length&&!endAll&&!asso){P.scope++;msg+='. SCOPA!'}scDraw(S,msg);await sleep(250)}
-async function smazzata(opp,first){
- const deck=[];for(let s=0;s<4;s++)for(let v=1;v<=10;v++)deck.push({v,s});for(let i=deck.length-1;i>0;i--){const j=rnd(0,i);[deck[i],deck[j]]=[deck[j],deck[i]]}
+// scegli una carta dalla mano. Contro un amico la mossa parte subito verso il suo telefono, e con B puoi lasciare il tavolo
+async function miaCarta(hand,net){while(true){const i=await choose(hand.map(c=>({html:card(c,true)})),{el:$('#sch'),cols:3,nosel:true,back:!!net});
+  if(!net)return i;if(net.x)throw 'x';if(i>=0){net.manda(i);return i}
+  const c=await choose(['No, resto','Sì, lascio il tavolo'],{prompt:'Lasci il tavolo a metà partita?'});tb.hidden=true;if(net.x)throw 'x';if(c===1)throw 'io'}}
+async function smazzata(opp,first,net){
+ const deck=[];for(let s=0;s<4;s++)for(let v=1;v<=10;v++)deck.push({v,s});for(let i=deck.length-1;i>0;i--){const j=net?Math.floor(net.r()*(i+1)):rnd(0,i);[deck[i],deck[j]]=[deck[j],deck[i]]}
  const S={log:[],opp,deck,table:deck.splice(0,4),me:{hand:[],cards:[],scope:0},op:{hand:[],cards:[],scope:0},last:null};
  const order=first==='me'?['me','op']:['op','me'];
  $('#sc').classList.remove('fine');$('#sc').hidden=false;
  while(S.deck.length||S.me.hand.length||S.op.hand.length){
-  if(!S.me.hand.length&&!S.op.hand.length){S.me.hand=S.deck.splice(0,3);S.op.hand=S.deck.splice(0,3)}
+  if(!S.me.hand.length&&!S.op.hand.length){for(const w of order)S[w].hand=S.deck.splice(0,3)}
   for(const w of order){if(!S[w].hand.length)continue;
-   if(w==='me'){scDraw(S,'Tocca a te: tocca una carta.');const i=await choose(S.me.hand.map(c=>({html:card(c,true)})),{el:$('#sch'),cols:3,nosel:true});await play(S,'me',i)}
+   if(w==='me'){scDraw(S,'Tocca a te: tocca una carta.');const i=await miaCarta(S.me.hand,net);await play(S,'me',i)}
+   else if(net){scDraw(S,`Tocca a ${opp}...`);await play(S,'op',await net.sua(S.op.hand.length))}
    else await play(S,'op',cpuPick(S.op.hand,S.table))}}
  if(S.table.length&&S.last){S[S.last].cards.push(...S.table);S.table=[];scDraw(S,`Le carte rimaste vanno a ${S.last==='me'?'te':opp}.`);await sleep(900)}
  const a=scoreHand(S.me),b=scoreHand(S.op),L=[],R=[];
@@ -2451,9 +2461,9 @@ function bCpu(hand,lead,tr){const low=()=>{let bi=0,bv=1e9;hand.forEach((c,i)=>{
  const wins=hand.map((c,i)=>({c,i})).filter(({c})=>!bFirstWins(lead,c,tr));
  if(wins.length&&(bpt(lead)>=3||wins.some(({c})=>c.s!==tr))){wins.sort((x,y)=>(x.c.s===tr)-(y.c.s===tr)||BRR[x.c.v]-BRR[y.c.v]);return wins[0].i}
  return low()}
-async function briscolaMano(opp,first){
- const deck=[];for(let s=0;s<4;s++)for(let v=1;v<=10;v++)deck.push({v,s});for(let i=deck.length-1;i>0;i--){const j=rnd(0,i);[deck[i],deck[j]]=[deck[j],deck[i]]}
- const K=SCOPA_CFG,S={log:[],deck,me:{hand:deck.splice(0,3),pts:0,cards:[]},op:{hand:deck.splice(0,3),pts:0,cards:[]}};S.br=deck.shift();deck.push(S.br);
+async function briscolaMano(opp,first,net){
+ const deck=[];for(let s=0;s<4;s++)for(let v=1;v<=10;v++)deck.push({v,s});for(let i=deck.length-1;i>0;i--){const j=net?Math.floor(net.r()*(i+1)):rnd(0,i);[deck[i],deck[j]]=[deck[j],deck[i]]}
+ const K=SCOPA_CFG,S={log:[],deck,me:{hand:[],pts:0,cards:[]},op:{hand:[],pts:0,cards:[]}};for(const w of first==='me'?['me','op']:['op','me'])S[w].hand=deck.splice(0,3);S.br=deck.shift();deck.push(S.br);
  // tab: carte sul tavolo [{c,cls,l}]; v.hlOn = presa illuminata, v.via = 'me'/'op' le carte volano al mazzetto
  const show=(msg,tab=[],v={})=>{$('#sco').textContent=`${opp}: ${S.op.hand.length} in mano, ${S.op.pts} punti`;
   const T=$('#sct');T.style.setProperty('--sc-hl',K.colorePrese);T.style.setProperty('--sc-gioc',K.coloreGiocata);T.className=v.hlOn?'hl-'+K.effetto:'';
@@ -2462,12 +2472,13 @@ async function briscolaMano(opp,first){
   if(msg&&msg!==S.log[S.log.length-1]){S.log.push(msg);if(S.log.length>2)S.log.shift()}$('#scm').innerHTML=S.log.map((l,j)=>`<div${j<S.log.length-1?' style="opacity:.65"':''}>${l}</div>`).join('');
   if(!menu||menu.el!==$('#sch'))$('#sch').innerHTML=S.me.hand.map(c=>`<button disabled style="opacity:.75">${card(c,true)}</button>`).join('');
   $('#scp').textContent=`Tu: ${S.me.pts} punti. Mazzo: ${S.deck.length}`};
- const mine=async()=>{const i=await choose(S.me.hand.map(c=>({html:card(c,true)})),{el:$('#sch'),cols:3,nosel:true});return S.me.hand.splice(i,1)[0]};
+ const mine=async()=>S.me.hand.splice(await miaCarta(S.me.hand,net),1)[0];
+ const sua=async lead=>S.op.hand.splice(net?await net.sua(S.op.hand.length):bCpu(S.op.hand,lead,S.br.s),1)[0];
  $('#sc').classList.remove('fine');$('#sc').hidden=false;let lead=first;
  while(S.me.hand.length||S.op.hand.length){let a,b;
-  if(lead==='me'){show('Tocca a te: tocca una carta.');a=await mine();show(`Butti ${cname(a)}.`,[{c:a}]);await sleep(K.cartaMia);b=S.op.hand.splice(bCpu(S.op.hand,a,S.br.s),1)[0];
+  if(lead==='me'){show('Tocca a te: tocca una carta.');a=await mine();show(`Butti ${cname(a)}.`,[{c:a}]);await sleep(K.cartaMia);if(net)show(`Tocca a ${opp}...`,[{c:a}]);b=await sua(a);
    show(`${opp} risponde con ${cname(b)}.`,[{c:a},{c:b,cls:' nuova',l:opp}]);await sleep(K.cartaAvversario)}
-  else{a=S.op.hand.splice(bCpu(S.op.hand,null,S.br.s),1)[0];const t0=performance.now();show(`${opp} butta ${cname(a)}. Tocca a te.`,[{c:a,cls:' nuova',l:opp}]);b=await mine();
+  else{if(net)show(`Tocca a ${opp}...`);a=await sua(null);const t0=performance.now();show(`${opp} butta ${cname(a)}. Tocca a te.`,[{c:a,cls:' nuova',l:opp}]);b=await mine();
    show(`Rispondi con ${cname(b)}.`,[{c:a},{c:b}]);await sleep(Math.max(K.cartaMia,K.cartaAvversario-(performance.now()-t0)))}
   const first1=bFirstWins(a,b,S.br.s),w=first1?lead:(lead==='me'?'op':'me'),pts=bpt(a)+bpt(b);S[w].pts+=pts;S[w].cards.push(a,b);
   // presa illuminata: la carta che vince in giallo, quella presa in arancione, poi volano al mazzetto di chi prende
@@ -3167,7 +3178,9 @@ function tinyText(s,cx,y){s=s.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCas
  [...s].forEach((ch,i)=>{const g=TINY[ch];if(g)for(let j=0;j<15;j++)if(g[j]==='1')ctx.fillRect(x+i*4+j%3,y+Math.floor(j/3),1,1)})}
 const lookOf=uid=>{const h=[...uid].reduce((n,c)=>n+c.charCodeAt(0),0);return {id:'o'+(h%LOOKS.length),...LOOKS[h%LOOKS.length]}};
 function rtSend(event,payload){if(!RT||!RT.ok||RT.ws.readyState!==1)return false;RT.ws.send(JSON.stringify({topic:'realtime:mappa',event:'broadcast',payload:{type:'broadcast',event,payload},ref:String(++RT.ref),join_ref:RT.jref}));return true}
-const myPos=()=>({u:ME.uid,n:ME.n,x:st.x,y:st.y,d:st.dir,m:st.map==='world'?'world':'',r:st.ride||''});
+// dove sono: ci si vede sulla mappa e dentro allo stesso bar, non in casa o in grotta
+const dove=()=>st.map==='world'?'world':st.map==='bar'?'bar'+barTw().i:'';
+const myPos=()=>({u:ME.uid,n:ME.n,x:st.x,y:st.y,d:st.dir,m:dove(),r:st.ride||''});let rtDove='';
 function rtPos(force){if(!RT||!RT.ok)return;const p=myPos(),k=JSON.stringify(p),now=Date.now();if(!force&&k===rtSent)return;
  const wait=150-(now-rtLast);if(wait>0&&!force){clearTimeout(rtTimer);rtTimer=setTimeout(()=>rtPos(),wait);return}
  if(rtSend('pos',p)){rtSent=k;rtLast=now}}
@@ -3177,8 +3190,8 @@ function othSet(p){if(!p||!p.u||p.u===ME.uid)return;const o=OTH[p.u];
  Object.assign(o,p,{at:Date.now()})}
 function rtMove(dt){for(const k in OTH){const o=OTH[k];const ex=o.x-o.dx,ey=o.y-o.dy,d=Math.hypot(ex,ey);if(d<.001){o.mv=false;continue}
  const s=Math.min(d,dt*Math.max(6,d*4));o.dx+=ex/d*s;o.dy+=ey/d*s;o.mv=true}}
-const othAt=(x,y)=>st.map==='world'&&Object.values(OTH).find(o=>o.m==='world'&&o.x===x&&o.y===y);
-function drawOthers(time,cx,cy){if(st.map!=='world')return;for(const k in OTH){const o=OTH[k];if(o.m!=='world')continue;
+const othAt=(x,y)=>{const m=dove();return m&&Object.values(OTH).find(o=>o.m===m&&o.x===x&&o.y===y)};
+function drawOthers(time,cx,cy){const m=dove();if(!m)return;for(const k in OTH){const o=OTH[k];if(o.m!==m)continue;
  const sx=Math.round(o.dx*16-cx),sy=Math.round(o.dy*16-cy);if(sx<-40||sx>200||sy<-30||sy>170)continue;
  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+3,sy+14,10,2);
  if(o.r==='bici'){ctx.drawImage(vehicle('bici',o.d,0),sx,sy+1);ctx.drawImage(person(o.look,o.d,0),sx,sy-4)}
@@ -3212,7 +3225,8 @@ setInterval(()=>{if(sess&&ONLINE()&&Date.now()>sess.exp-120000)authToken({refres
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ONLINE()&&(!RT||RT.ws.readyState>1))rtStart()});
 // regali e scambi: le richieste in arrivo aspettano che tu sia libero sulla mappa
 const rtIn=[];let rtBusy=false;
-function rtPoll(){if(!rtIn.length||rtBusy||mode!=='map'||busy||menu||waitRes||moving||!st.who)return;const f=rtIn.shift();rtBusy=true;
+function rtPoll(){if(st.who&&dove()!==rtDove){rtDove=dove();rtPos(true)}
+ if(!rtIn.length||rtBusy||mode!=='map'||busy||menu||waitRes||moving||!st.who)return;const f=rtIn.shift();rtBusy=true;
  Promise.resolve(f()).catch(()=>{}).then(()=>{tb.hidden=true;pt.hidden=true;busy=false;rtBusy=false})}
 const myBeasts=()=>st.party.concat(box()).filter(m=>m.sid&&m.id!=='alce');
 const monLine=(id,lv)=>`${MONS[id]?MONS[id].n:'una bestia'} Lv${lv}`;
@@ -3244,7 +3258,65 @@ function rtOnBc(ev,b){if(b.to!==ME.uid)return;
  else if(ev==='scambio_ok')rtIn.push(()=>tradeDone(b));
  else if(ev==='sfida'){rtToast(`${b.n} ti sfida!`);b.at=Date.now();rtIn.push(()=>pvAsk(b))}
  else if(ev==='sfida_r'){if(PV&&PV.id===b.id&&PV.ans)PV.ans(b);else if(b.ok)rtSend('pvp',{u:ME.uid,to:b.u,id:b.id,s:0,a:{k:'x'}})}
- else if(ev==='pvp')pvIn(b)}
+ else if(ev==='pvp')pvIn(b)
+ else if(ev==='bar_inv'){rtToast(b.k==='carte'?`${b.n} ti chiama al tavolo delle carte!`:`${b.n} vuole offrirti da bere!`);sfx('blip');b.at=Date.now();rtIn.push(()=>barAsk(b))}
+ else if(ev==='bar_r'){if(INV&&INV.id===b.id)INV.ans(b);else if(b.ok)rtSend('bar_x',{u:ME.uid,to:b.u,id:b.id})}
+ else if(ev==='bar_ok'){if(INV&&INV.id===b.id)INV.ans(b)}
+ else if(ev==='bar_x'){BARX.add(b.id);if(INV&&INV.id===b.id)INV.ans(null);if(CT&&CT.id===b.id)CT.via()}
+ else if(ev==='carta'){if(CT&&CT.id===b.id)CT.arriva(b)}}
+// ===== al bar tra tosat: offrire da bere e giocare a carte =====
+// Invito in tre passi: invito -> risposta -> conferma. Si paga e si comincia solo quando tutti e due hanno detto sì.
+let INV=null,CT=null;const BARX=new Set();
+function barAttesa(id,txt,ms,molla){return new Promise(res=>{const fine=r=>{clearTimeout(t);INV=null;waitRes=null;tb.hidden=true;res(r)},t=setTimeout(()=>fine('tardi'),ms);
+ INV={id,ans:fine};waitNote(txt);if(molla)waitRes=()=>fine('mollo')})}
+async function barInvita(o,dati,txt){const id=Math.random().toString(36).slice(2,10);
+ if(!rtSend('bar_inv',{u:ME.uid,n:ME.n,to:o.u,id,...dati})){await say('Senza rete non ti sente nessuno. Riprova tra poco.');return null}
+ const r=await barAttesa(id,txt+' (premi un tasto per lasciar perdere)',60000,true);
+ if(r&&r.ok){rtSend('bar_ok',{u:ME.uid,to:o.u,id});return id}
+ if(r==='mollo'||r==='tardi')rtSend('bar_x',{u:ME.uid,to:o.u,id});
+ await say(r==='mollo'?'Lasci perdere.':r==='tardi'?`${o.n} non risponde. Forse ha la testa da un'altra parte.`:r&&r.via?`${o.n} non è più al bar.`:`${o.n} dice di no, stavolta.`);return null}
+const nomeBevuta=k=>{const t=k.replace(/ \(.*/,'');return t[0].toLowerCase()+t.slice(1)};
+const barListino=tw=>Object.entries(listino(tw,tw.s==='Valdobbiadene'&&sagra()));
+async function offriBere(o){const tw=barTw(),L=barListino(tw);
+ const c=await choose([...L.map(e=>e[0]),'Niente'],{cols:2,prompt:`Cosa offri a ${o.n}? SCHEI: ${eur(st.schei)}`});tb.hidden=true;if(c<0||c>=L.length)return;
+ const [k,[cost]]=L[c];if(st.schei<cost)return say('L\'OSTE: "Senza schei non offri niente a nessuno."');
+ if(!await barInvita(o,{k:'ombra',i:c},`Offri ${nomeBevuta(k)} a ${o.n}. Aspetti che risponda...`))return;
+ st.schei=Math.round((st.schei-cost)*100)/100;save();sfx('coin');await pour(k,{x:o.x,y:o.y});
+ await say(`${o.n} beve ${nomeBevuta(k)} alla tua salute. Hai speso ${eur(cost)} schei, e un amico in più non ha prezzo.`)}
+async function giocaCarte(o){const seed=Math.floor(Math.random()*2**31),g=barGame(barTw());
+ const id=await barInvita(o,{k:'carte',seed},`Inviti ${o.n} a una mano di ${g}. Aspetti che si sieda...`);if(id)await carteTra(o,id,seed,0)}
+async function barAsk(b){busy=true;if(BARX.has(b.id))return;
+ if(Date.now()-b.at>55000)return say(`${b.n} ti aveva cercato al bar, ma è passato troppo tempo.`);
+ const o=OTH[b.u],qui=()=>st.map==='bar'&&OTH[b.u]&&OTH[b.u].m===dove(),risp=(ok,via)=>rtSend('bar_r',{u:ME.uid,to:b.u,id:b.id,ok,via});
+ if(!qui()){risp(false,true);return say(`${b.n} ti aveva cercato al bar, ma non siete più nello stesso posto.`)}
+ const tw=barTw(),carte=b.k==='carte',d=carte?null:barListino(tw)[b.i];if(!carte&&!d)return risp(false);
+ const c=await choose(carte?['Sì, mi siedo','No, adesso no']:['Sì, salute!','No grazie'],{prompt:carte?`${b.n} ti invita a una mano di ${barGame(tw)}. Giochi?`:`${b.n} ti offre ${nomeBevuta(d[0])}. Bevi?`});tb.hidden=true;
+ if(c!==0){risp(false);return say(`Dici di no a ${b.n}.`)}
+ if(BARX.has(b.id))return say(`${b.n} ci ha ripensato.`);
+ const p=barAttesa(b.id,'Un attimo...',10000);risp(true);const r=await p;
+ if(!r||r==='tardi'){rtSend('bar_x',{u:ME.uid,to:b.u,id:b.id});return say(`${b.n} ci ha ripensato.`)}
+ if(carte)return carteTra(o,b.id,b.seed,1);
+ sober();return bevi(tw,d[0],d[1][1],d[1][2],[`Paga ${b.n}. Salute!`])}
+// La partita: tutti e due i telefoni mescolano il mazzo con lo stesso numero, poi si mandano solo la carta giocata.
+// Se un messaggio si perde, chi aspetta rimanda le sue ultime mosse (q=1) e l'altro risponde con le proprie.
+function tavolo(o,id,seed){const N={id,r:mulb(seed),x:false,seq:0,got:{},log:{},wake:null};
+ const spedisci=(s,q)=>rtSend('carta',{u:ME.uid,to:o.u,id,s,i:N.log[s],q}),ultime=q=>{const L=Object.keys(N.log).slice(-3);if(L.length)L.forEach(s=>spedisci(+s,q));else if(q)rtSend('carta',{u:ME.uid,to:o.u,id,s:-1,q})};
+ N.manda=i=>{N.log[N.seq]=i;spedisci(N.seq++)};
+ N.arriva=b=>{if(b.s>=0&&!(b.s in N.got))N.got[b.s]=b.i;if(b.q)ultime();if(N.wake)N.wake()};
+ N.via=()=>{if(N.chiuso)return;N.x=true;if(N.wake)N.wake();if(menu&&menu.el===$('#sch'))pick(-1)};
+ N.sua=n=>new Promise((res,rej)=>{const s=N.seq++;let giri=0;const fine=(f,v)=>{clearInterval(iv);N.wake=null;f(v)};
+  const vedi=()=>{if(s in N.got){const i=N.got[s];Number.isInteger(i)&&i>=0&&i<n?fine(res,i):fine(rej,'x')}else if(N.x)fine(rej,'x')};
+  const iv=setInterval(()=>{if(++giri>40)return fine(rej,'muto');ultime(1)},3000);N.wake=vedi;vedi()});
+ return N}
+async function carteTra(o,id,seed,io){busy=true;const N=CT=tavolo(o,id,seed),nome=String(o.n).replace(/[<>&"]/g,''),g=barGame(barTw()),first=(N.r()<.5?0:1)===io?'me':'op';
+ let r,why;if(BARX.has(id))N.x=true;
+ await sleep(300);rtQ.length=0;rtNext();
+ try{r=g==='scopa'?await smazzata(nome,first,N):await briscolaMano(nome,first,N)}
+ catch(e){if(e!=='x'&&e!=='io'&&e!=='muto')throw e;why=e;if(e!=='x')rtSend('bar_x',{u:ME.uid,to:o.u,id})}
+ finally{N.chiuso=true;$('#sc').hidden=true;tb.hidden=true}
+ if(why)return say(why==='io'?`Ti alzi e lasci lì ${nome} con le carte in mano. Che figura.`:why==='x'?`${nome} ha lasciato il tavolo. Vinci tu!`:`${nome} non risponde più. Vinci a tavolino!`);
+ if(r.pa>r.pb){sfx('win');return say(`Hai battuto ${nome} a ${g}, ${r.pa} a ${r.pb}! Adesso l'ombra la paga chi ha perso.`)}
+ return say(r.pa<r.pb?`${nome} ti ha battuto a ${g}, ${r.pb} a ${r.pa}. Chi perde paga da bere, si sa.`:`Pareggio, ${r.pa} a ${r.pb}. Qua ci vuole la rivincita.`)}
 // ===== lotta dal vivo tra tosat: tutti e due i telefoni fanno gli stessi conti con lo stesso dado =====
 let PV=null;
 const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -3310,11 +3382,15 @@ async function pvAsk(b){if(Date.now()-b.at>60000)return say(`${b.n} ti aveva sfi
  const ok=c===0&&st.party.length>0;rtSend('sfida_r',{u:ME.uid,n:ME.n,to:b.u,id:b.id,ok,team:ok?teamSnap():null});
  if(!ok)return say(st.party.length?`Dici di no a ${b.n}.`:'Senza bestie non puoi lottare.');
  PV={id:b.id,o,me:1,got:{},log:{},seq:0};await pvBattle(o,1,b.seed,[b.team,teamSnap()])}
+async function diQualcosa(o){const k=await choose(FRASI.concat(['Lascia stare']),{prompt:`Cosa dici a ${o.n}?`});
+  if(k>=0&&k<FRASI.length){tb.hidden=true;if(rtSend('msg',{u:ME.uid,n:ME.n,to:o.u,k}))showLoc(`Hai detto: "${FRASI[k]}"`);else showLoc('Senza rete non ti sente nessuno')}}
 async function tosatMenu(o){busy=true;
+ if(st.map==='bar'){const V=['Offri da bere',`Gioca a ${barGame(barTw())}`,'Dì qualcosa','Regala sopressa','Scambia bestie','Niente'],v=await choose(V,{cols:2,prompt:`${o.n}. Cosa fai?`});tb.hidden=true;
+  if(v===0)await offriBere(o);if(v===1)await giocaCarte(o);if(v===2)await diQualcosa(o);if(v===3)await giftSop(o);if(v===4)await tradeStart(o);
+  tb.hidden=true;held.clear();busy=false;return}
  const c=await choose(['Dì qualcosa','Regala sopressa','Scambia bestie','Sfida','Niente'],{prompt:`${o.n}. Cosa fai?`});
  if(c===1)await giftSop(o);if(c===2)await tradeStart(o);if(c===3)await pvChallenge(o);
- if(c===0){const k=await choose(FRASI.concat(['Lascia stare']),{prompt:`Cosa dici a ${o.n}?`});
-  if(k>=0&&k<FRASI.length){tb.hidden=true;if(rtSend('msg',{u:ME.uid,n:ME.n,to:o.u,k}))showLoc(`Hai detto: "${FRASI[k]}"`);else showLoc('Senza rete non ti sente nessuno')}}
+ if(c===0)await diQualcosa(o);
  tb.hidden=true;busy=false}
 async function enterGame(){const H=TOWNS.find(t=>t.s===ME.paese||t.n===String(ME.paese).toUpperCase());CL.ready=false;const s=await cloudPick(ME.id);
  for(const k in st)delete st[k];Object.assign(st,fresh(ME.id),s||{});if(!Array.isArray(st.tools))st.tools=[];st.tb=st.tb||{};st.tor=st.tor||{};if(st.map==='grotta'&&st.grv!==2)Object.assign(st,{x:GROTTA.inBot.x,y:GROTTA.inBot.y,dir:'up'});st.grv=2;SL=null;
