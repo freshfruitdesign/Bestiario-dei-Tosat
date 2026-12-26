@@ -1653,7 +1653,7 @@ function gossip(){const r=rivals(),sl=slots(),i=rnd(0,3);return any([
  'Nelle colline del prosecco saltano fuori i CONIGLI.',
  'Sui colli asolani gira il GEVARO. Più veloce di una Panda, dicono.',
  'Sul colle tra Maser e Monfumo c\'è un sentiero. Corto, ma pieno di bestie.',
- 'In cima al Grappa hanno messo l\'ASCENSORE. Va solo in giù: per salire, gambe o trattore.',
+ 'In cima al Grappa hanno messo l\'ASCENSORE. Va solo in giù, e la chiave ce l\'ha il CAPO della baita.',
  'In cima all\'OSSARIO del Grappa c\'è un ALCE. Uno solo al mese: è di chi batte per primo il CAPO della baita.',
  'Nel giardino di Villa Emo, a Fanzolo, ogni tanto passeggia un PAVONE. Ogni tanto, eh.',
  'All\'ALLEVAMENTO di Rossano vendono bestie. Pecore, maiali, perfino un canguro, se hai gli schei.',
@@ -1833,6 +1833,8 @@ function drawLift(time){const k=Math.max(0,Math.min(1,(time-LIFT.t0)/LIFT.dur)),
  const q=String(Math.round(1775-1495*e));R(4,4,q.length*8+4,16,'#14110f');[...q].forEach((c,i)=>[...CIFRE[c]].forEach((v,j)=>{if(v==='1')R(7+i*8+j%3*2,7+Math.floor(j/3)*2,2,2,'#facc15')}))}
 async function ascensore(p){
  if(p.giu)return talk(['L\'ASCENSORE DEL GRAPPA. Un cartello scritto a mano: "SOLO DISCESA".','Sotto, a penna: "Per salire c\'è il sentiero. Movite."']);
+ // si apre a chi ha battuto il capo della baita almeno una volta (non si richiude a fine mese)
+ if(!st.belt&&!st.gestK)return talk(['L\'ASCENSORE DEL GRAPPA. È chiuso col lucchetto.','IL CAPO, dalla baita: "La chiave ce l\'ho io. Prima battimi, poi scendi comodo."']);
  busy=true;held.clear();const c=await choose(['Scendi a Borso','Resto quassù'],{prompt:'L\'ASCENSORE DEL GRAPPA. Solo discesa, capienza: 4 persone o un alpino.'});tb.hidden=true;
  if(c!==0){held.clear();busy=false;return}
  sfx('door');LIFT={t0:performance.now(),dur:3200};
@@ -1855,7 +1857,7 @@ async function gestore(){const sk=seasonKey();
  const g={id:'ge',n:'IL CAPO',...LOOK.gestore};await vsIntro(g);
  const r=await battle([mk('camoscio',24),mk('cinghiale',25),mk('lupo',26)],{n:'IL CAPO',intro:'IL CAPO DELLA BAITA ti sfida!'});
  if(r==='win'&&ONLINE())rpc('segna_traguardo',{p_codice:'capo_rifugio'}).catch(()=>{});
- if(r==='win'){const primo=!capoPrimoAltri();st.gestK=sk;if(primo)st.capoK=sk;const nb=!st.belt;st.belt=st.belt||sk;save();await talk(['IL CAPO: "Va ben, va ben. Sei forte."',nb?'"Questa è tua. Chi batte il capo del Grappa diventa campione."':'"Di nuovo tu? Tienti pure la cintura."']);tb.hidden=true;if(nb)await beltPopup();
+ if(r==='win'){const primo=!capoPrimoAltri();st.gestK=sk;if(primo)st.capoK=sk;const nb=!st.belt;st.belt=st.belt||sk;save();await talk(['IL CAPO: "Va ben, va ben. Sei forte."',nb?'"Questa è tua. Chi batte il capo del Grappa diventa campione."':'"Di nuovo tu? Tienti pure la cintura."',...(nb?['"E da oggi puoi usare l\'ASCENSORE, qui sotto. Ti porta giù a Borso."']:[])]);tb.hidden=true;if(nb)await beltPopup();
   await talk(primo?['"E sei il primo del mese: l\'ALCE è tuo."','"Lo trovi in cima all\'ossario. Sali dalla scala in mezzo."']:[`"Però l'ALCE, questo mese, è già di ${altro||'un altro'}."`])}}
 async function alceFight(){
  if(!capoMio())return talk(['L\'ALCE ti guarda da lontano.','IL CAPO: "Ehi! Prima passi da me."']);
