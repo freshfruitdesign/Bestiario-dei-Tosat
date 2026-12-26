@@ -3181,17 +3181,28 @@ function rtSend(event,payload){if(!RT||!RT.ok||RT.ws.readyState!==1)return false
 // dove sono: ci si vede sulla mappa e dentro allo stesso bar, non in casa o in grotta
 const dove=()=>st.map==='world'?'world':st.map==='bar'?'bar'+barTw().i:'';
 const myPos=()=>({u:ME.uid,n:ME.n,x:st.x,y:st.y,d:st.dir,m:dove(),r:st.ride||''});let rtDove='';
-function rtPos(force){if(!RT||!RT.ok)return;const p=myPos(),k=JSON.stringify(p),now=Date.now();if(!force&&k===rtSent)return;
+// bestia che ti segue, mandata anche agli altri: b = specie, f = casella dove sta
+const folNet=()=>{const m=st.who&&folHere();return m?{b:m.id,f:[FOL.x,FOL.y]}:{b:'',f:0}};
+function rtPos(force){if(!RT||!RT.ok)return;const p=Object.assign(myPos(),folNet()),k=JSON.stringify(p),now=Date.now();if(!force&&k===rtSent)return;
  const wait=150-(now-rtLast);if(wait>0&&!force){clearTimeout(rtTimer);rtTimer=setTimeout(()=>rtPos(),wait);return}
  if(rtSend('pos',p)){rtSent=k;rtLast=now}}
 function othSet(p){if(!p||!p.u||p.u===ME.uid)return;const o=OTH[p.u];
- if(!o){OTH[p.u]={...p,dx:p.x,dy:p.y,at:Date.now(),look:lookOf(p.u)};return}
+ if(!o){OTH[p.u]={...p,dx:p.x,dy:p.y,at:Date.now(),look:lookOf(p.u)};othFolSet(OTH[p.u]);return}
  if(o.m!==p.m||Math.abs(o.dx-p.x)+Math.abs(o.dy-p.y)>8){o.dx=p.x;o.dy=p.y}
- Object.assign(o,p,{at:Date.now()})}
-function rtMove(dt){for(const k in OTH){const o=OTH[k];const ex=o.x-o.dx,ey=o.y-o.dy,d=Math.hypot(ex,ey);if(d<.001){o.mv=false;continue}
+ Object.assign(o,p,{at:Date.now()});othFolSet(o)}
+function othFolSet(o){if(!o.b||!MONS[o.b]||!Array.isArray(o.f)){o.fdx=null;return}
+ if(o.fdx==null||Math.abs(o.fdx-o.f[0])+Math.abs(o.fdy-o.f[1])>3){o.fdx=o.f[0];o.fdy=o.f[1]}}
+function othFolMove(o,dt){if(o.fdx==null)return;const ex=o.f[0]-o.fdx,ey=o.f[1]-o.fdy,d=Math.hypot(ex,ey);if(d<.001)return;if(Math.abs(ex)>.01)o.fdir=ex>0?'right':'left';
+ const s=Math.min(d,dt*Math.max(6,d*4));o.fdx+=ex/d*s;o.fdy+=ey/d*s}
+function othFol(o,time,cx,cy){if(o.fdx==null||o.r)return;if(Math.abs(o.fdx-o.dx)<.3&&Math.abs(o.fdy-o.dy)<.3)return;
+ const sx=Math.round(o.fdx*16-cx),sy=Math.round(o.fdy*16-cy);if(sx<-30||sx>190||sy<-30||sy>160)return;const by=sy+(Math.floor(time/500)%2);
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+3,sy+14,10,2);
+ if(o.fdir==='right'){ctx.save();ctx.translate(sx+16,by);ctx.scale(-1,1);ctx.drawImage(monImg(o.b),0,0,16,16);ctx.restore()}else ctx.drawImage(monImg(o.b),sx,by,16,16)}
+function rtMove(dt){for(const k in OTH){const o=OTH[k];othFolMove(o,dt);const ex=o.x-o.dx,ey=o.y-o.dy,d=Math.hypot(ex,ey);if(d<.001){o.mv=false;continue}
  const s=Math.min(d,dt*Math.max(6,d*4));o.dx+=ex/d*s;o.dy+=ey/d*s;o.mv=true}}
 const othAt=(x,y)=>{const m=dove();return m&&Object.values(OTH).find(o=>o.m===m&&o.x===x&&o.y===y)};
 function drawOthers(time,cx,cy){const m=dove();if(!m)return;for(const k in OTH){const o=OTH[k];if(o.m!==m)continue;
+ othFol(o,time,cx,cy);
  const sx=Math.round(o.dx*16-cx),sy=Math.round(o.dy*16-cy);if(sx<-40||sx>200||sy<-30||sy>170)continue;
  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(sx+3,sy+14,10,2);
  if(o.r==='bici'){ctx.drawImage(vehicle('bici',o.d,0),sx,sy+1);ctx.drawImage(person(o.look,o.d,0),sx,sy-4)}
