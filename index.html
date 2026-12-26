@@ -2093,7 +2093,7 @@ async function shopAli(){busy=true;st.items=st.items||{};let sel=0;
   const cp=choose(ALI.map(([id,pr,n,d])=>({html:`<span></span><span><b>${n}</b><small>${pr} schei. ${d} Ne hai ${itm(id)}.</small></span>`})),{el:$('#ptl'),back:true});if(menu){menu.sel=sel;drawMenu()}const i=await cp;pt.hidden=true;
   if(i<0){await sayAll(['LA CASSIERA: "Ha la tessera? No? Va bene lo stesso. Arrivederci!"']);break}
   sel=i;const [id,pr,n]=ALI[i];
-  if(ONLINE()){try{const r=await rpc('compra_ali',{p_oggetto:id});st.items={autan:r.autan,oki:r.oki,redbull:r.redbull};sfx('coin');await syncSrv()}catch(e){await syncSrv();await sayAll([/schei/.test(e.message)?`LA CASSIERA: "${pr} schei. Alla cassa non si fa credito."`:'LA CASSIERA: "La cassa si è bloccata. Riprova tra poco."']);continue}}
+  if(ONLINE()){try{const r=await rpc('compra_ali',{p_oggetto:id,p_telefono:scheiTel()});st.items={autan:r.autan,oki:r.oki,redbull:r.redbull};sfx('coin');await syncSrv()}catch(e){await syncSrv();await sayAll([/schei/.test(e.message)?`LA CASSIERA: "${pr} schei. Alla cassa non si fa credito."`:'LA CASSIERA: "La cassa si è bloccata. Riprova tra poco."']);continue}}
   else{if(st.schei<pr){await sayAll([`LA CASSIERA: "${pr} schei. Alla cassa non si fa credito."`]);continue}st.schei=Math.round((st.schei-pr)*100)/100;st.items[id]=itm(id)+1;sfx('coin')}
   save();await sayAll([`LA CASSIERA: "Ecco il suo ${n}. Lo scontrino lo vuole?" Ne hai ${itm(id)}.`,'Lo trovi nella BORSA, dal menu START.'])}
  held.clear();busy=false}
@@ -3126,12 +3126,14 @@ async function cloudPick(id){const local=loadSave(id),lrev=+(lsGet(revK(id))||0)
 // schei e sopresse: quello che dice il server, più quello che è successo solo sul telefono (bar, minigiochi...)
 function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0;
  st.srv={schei:a.schei,sop:a.sop_normale};if(a.autan!==undefined)st.items={autan:a.autan,oki:a.oki,redbull:a.redbull};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=a.sop_normale+3*sopDaSegnare().length}
+// centesimi guadagnati (o spesi, se negativi) solo sul telefono: il server non li conosce, glieli dico a ogni acquisto così valgono tutti
+const scheiTel=()=>st.srv?Math.round(st.schei*100)-st.srv.schei:0;
 // fette trovate nelle casse e nelle casere: 3 per posto al mese, le segna il server (una volta sola); senza rete si riprova dopo
 const SOP_POSTI=['s1','s2','s3','s4','casera_so','casera_se'];
 const sopDaSegnare=()=>SOP_POSTI.filter(k=>st.secret&&st.secret[k]&&(st.sopOk||{})[k]!==st.secret[k]);
 async function segnaSop(){for(const k of sopDaSegnare()){const m=st.secret[k];try{await rpc('trova_sopressa',{p_posto:k,p_mese:m})}catch(e){if(!/non vale/.test(e.message))continue}st.sopOk=st.sopOk||{};st.sopOk[k]=m}}
 // sopressa comprata online: la conta il server, così si può lanciare
-async function buySopOnline(){try{await rpc('compra_sopressa',{});sfx('coin');await syncSrv();return null}catch(e){await syncSrv();return /schei/.test(e.message)?'Dieci schei, non uno di meno.':'Oggi la sopressa è finita. Riprova più tardi.'}}
+async function buySopOnline(){try{await rpc('compra_sopressa',{p_telefono:scheiTel()});sfx('coin');await syncSrv();return null}catch(e){await syncSrv();return /schei/.test(e.message)?'Dieci schei, non uno di meno.':'Oggi la sopressa è finita. Riprova più tardi.'}}
 async function syncSrv(){try{await segnaSop();const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');if(a)applySrv(a);save()}catch(e){}}
 async function syncAll(){await segnaSop();const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');const ALL=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&order=id');let L=ALL.filter(x=>x.in_squadra);const LB=ALL.filter(x=>!x.in_squadra);
  const local=(st.party||[]).filter(m=>!m.sid),first=st.starter||(local[0]&&local[0].id);
