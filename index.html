@@ -463,6 +463,8 @@ const COL={x:131,y:99,rx:6.5,ry:5},colE=(x,y)=>((x-COL.x)/COL.rx)**2+((y-COL.y)/
 // Cima Grappa: l'ossario, la baita del capo e l'alce in cima all'ossario
 const CIMA={x:54,y:45,rx:11,ry:7},inCima=(x,y)=>((x-CIMA.x)/CIMA.rx)**2+((y-CIMA.y)/CIMA.ry)**2<1;
 const GRAPPA_TRAIL=[[58,91],[58,86],[63,81],[56,75],[63,69],[55,63],[61,57],[55,52],[54,50]];
+// l'ascensore: dalla cima a Borso, solo in discesa. (x,y) = la porta. Quello sotto sta più in basso dell'alpino, così non lo si aggira
+const ASCENSORE={su:{x:60,y:48},giu:{x:61,y:90}};
 // i due paesi col saloon
 const SALOON_TOWNS=['Montebelluna','Rosà'];
 // posti segreti per la mountain bike: un cerchio di rocce, una rampa per saltare, una cassa dentro
@@ -614,6 +616,8 @@ function genWorld(){
  for(let x=OSS.x0-1;x<=OSS.x1+1;x++)for(let y=39;y<=50;y++)if(G[y][x]==='R'&&(x<OSS.x0||x>OSS.x1||y===50))G[y][x]='.';
  carve([[OSS.cx,50],[54,50]],'.');
  build(GESTORE.x-2,GESTORE.y-3,4,3,'Ƀ',1,'rifugio','BAITA');
+ build(ASCENSORE.su.x-1,ASCENSORE.su.y-1,4,2,'Ⱥ',1,'ascensore','ASCENSORE');
+ build(ASCENSORE.giu.x-1,ASCENSORE.giu.y-1,4,2,'Ⱥ',1,'ascensore','ASCENSORE',{giu:1});
  const nearW=(x,y,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(G[y+dy]&&G[y+dy][x+dx]==='~')return true;return false};
  for(let y=1;y<WH-1;y++)for(let x=1;x<WW-1;x++){const t=G[y][x],b=bnd(x);
   if(t==='T'){G[y][x]=inMontello(x,y)?'1':nearValdo(x,y)?'I':y<b+12?'A':nearW(x,y,4)?'E':'T'}
@@ -664,7 +668,7 @@ function reveal(x,y,r){if(!fogArr)return;let ch=false;for(let cy=Math.max(0,Math
 const seenAt=(x,y)=>fogArr&&fogArr[Math.floor(y/FC)*FW+Math.floor(x/FC)]==='1';
 const DV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const OPP={up:'down',down:'up',left:'right',right:'left'};
-const THING={'ȸ':'Il muro del bar. C\'è appesa la sciarpa della squadra del paese.','ɗ':'Lo scaffale delle bottiglie: grappa, amaro, e un Fernet impolverato del 1987.','ȼ':'La lavagna con la classifica.','ɘ':'Sopresse e salami appesi a stagionare. Un profumo da svenire.',k:'Un cactus. Nel deserto di Maser, ovviamente.','%':'Roccia vulcanica. Scotta ancora.','*':'Lava. Meglio stare alla larga.',b:'Un faggio enorme. Il bosco è fitto.',A:'Un castagno. A ottobre qui si fanno le caldarroste.',I:'Un cipresso. Dritto come un fuso.',E:'Un salice piangente sulla riva.',1:'Una robinia. Bei fiori, spine cattive.','^':'Un pendio ripido. Si sale solo dalla strada.',C:'Un campo di mais. Il contadino ti guarda male.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.',L:'Il tuo letto. Ancora caldo.',l:'Il tuo letto. Ancora caldo.',t:'Sul tavolo: caffè freddo e un biglietto con scritto "SVEGLIA!".',p:'Una pianta. La innaffia la mamma, ovviamente.',G:'Una casa. Dalla finestra si sente russare.',H:'Muri di casa. Niente di interessante.',J:'Il BAR SPORT. Si entra dalla porta.',f:'Un cortile con il recinto.',R:'Il Monte Grappa. Troppo ripido: si sale solo dal sentiero di Borso.','Ğ':'La GROTTA DEL GRAPPA. Dentro è buio pesto.','ɣ':'Roccia bagnata. Gocciola.','ʘ':'Una stalagmite. Ci ha messo mille anni a crescere così.','Ø':'L\'OSSARIO DEL GRAPPA. Qui riposano i soldati della Grande Guerra. Ci si toglie il cappello.','Ò':'Il sacello in cima all\'ossario. Silenzio.','Ƀ':'La BAITA del capo. Odore di polenta e fumo.',j:'Una rampa di sassi. In MOUNTAIN BIKE ci salti sopra.',V:'Villa Emo, del Palladio. Bella da far male.',K:'Le mura del castello di Castelfranco.',Z:'La Rocca di Asolo. Da lassù si vede mezza pianura.',U:'Il Tempio del Canova. Ci si sente piccoli piccoli.',Y:'Un filare di prosecco. Guai a chi tocca l\'uva.'};
+const THING={'Ⱥ':'L\'ascensore del Grappa. Lamiera, bulloni e tanta fiducia.','ȸ':'Il muro del bar. C\'è appesa la sciarpa della squadra del paese.','ɗ':'Lo scaffale delle bottiglie: grappa, amaro, e un Fernet impolverato del 1987.','ȼ':'La lavagna con la classifica.','ɘ':'Sopresse e salami appesi a stagionare. Un profumo da svenire.',k:'Un cactus. Nel deserto di Maser, ovviamente.','%':'Roccia vulcanica. Scotta ancora.','*':'Lava. Meglio stare alla larga.',b:'Un faggio enorme. Il bosco è fitto.',A:'Un castagno. A ottobre qui si fanno le caldarroste.',I:'Un cipresso. Dritto come un fuso.',E:'Un salice piangente sulla riva.',1:'Una robinia. Bei fiori, spine cattive.','^':'Un pendio ripido. Si sale solo dalla strada.',C:'Un campo di mais. Il contadino ti guarda male.',v:'In TV c\'è il meteo: nebbia in pianura. Come sempre.',L:'Il tuo letto. Ancora caldo.',l:'Il tuo letto. Ancora caldo.',t:'Sul tavolo: caffè freddo e un biglietto con scritto "SVEGLIA!".',p:'Una pianta. La innaffia la mamma, ovviamente.',G:'Una casa. Dalla finestra si sente russare.',H:'Muri di casa. Niente di interessante.',J:'Il BAR SPORT. Si entra dalla porta.',f:'Un cortile con il recinto.',R:'Il Monte Grappa. Troppo ripido: si sale solo dal sentiero di Borso.','Ğ':'La GROTTA DEL GRAPPA. Dentro è buio pesto.','ɣ':'Roccia bagnata. Gocciola.','ʘ':'Una stalagmite. Ci ha messo mille anni a crescere così.','Ø':'L\'OSSARIO DEL GRAPPA. Qui riposano i soldati della Grande Guerra. Ci si toglie il cappello.','Ò':'Il sacello in cima all\'ossario. Silenzio.','Ƀ':'La BAITA del capo. Odore di polenta e fumo.',j:'Una rampa di sassi. In MOUNTAIN BIKE ci salti sopra.',V:'Villa Emo, del Palladio. Bella da far male.',K:'Le mura del castello di Castelfranco.',Z:'La Rocca di Asolo. Da lassù si vede mezza pianura.',U:'Il Tempio del Canova. Ci si sente piccoli piccoli.',Y:'Un filare di prosecco. Guai a chi tocca l\'uva.'};
 const B=m=>MONS[m.id];
 // ===== il BESTIARIO =====
 const DEXO=['cane','bassotto','pastore','chihuahua','segugio','ciambella','gatto','gattonero','gattorosso','siamese','persiano','gattodietro','gallo','gallina','oca','maiale','asino','pecora','pantegana','piccione','nutria','cinghiale','volpe','fagiano','riccio','lepre','capriolo','tasso','airone','scoiattolo','gufo','picchio','corvo','camoscio','rana','zanzara','biscia','vipera','salamandra','lucertola','scorpione','dromedario','camaleonte','scimpanze','canguro','koala','giraffa','tigre','tartaruga','struzzo','komodo','coccodrillo','orso','gevaro','lupo','luccio','gufor','alpaca','pavone','alce'];
@@ -1021,6 +1025,8 @@ tile('ø',p=>{p(0,0,16,16,'#e7e5e4');p(0,7,16,1,'#c7c2bd');p(0,15,16,1,'#c7c2bd'
 tile('ŝ',p=>{p(0,0,16,16,'#e7e5e4');for(const y of [3,7,11,15])p(0,y,16,1,'#a8a29e');p(0,0,1,16,'#a8a29e');p(15,0,1,16,'#a8a29e')});
 tile('Ò',p=>{p(0,0,16,16,'#e7e5e4');p(1,3,14,13,'#f5f5f4');p(0,2,16,2,'#d6d3d1');p(6,8,4,8,'#44403c');p(7,4,2,3,'#a8a29e');p(1,15,14,1,'#a8a29e')});
 tile('Ƀ',p=>{p(0,0,16,16,'#8a5a2b');for(const y of [0,4,8,12]){p(0,y+3,16,1,'#5c3415');p(0,y,16,1,'#a36a35')}p(4,4,8,6,'#5c3415');p(5,5,6,4,'#f9c74f');p(7,5,1,4,'#5c3415');p(5,7,6,1,'#5c3415')});
+tile('Ⱥ',p=>{p(0,0,16,16,'#9aa3ad');p(0,0,16,1,'#c9ced6');p(0,8,16,1,'#6b7079');p(0,14,16,2,'#4b4f57');for(const x of [2,13])for(const y of [3,11])p(x,y,1,1,'#4b4f57');p(5,2,6,5,'#14110f');p(6,3,4,1,'#facc15');p(7,4,2,1,'#facc15')});
+tile('roofA',p=>{p(0,0,16,16,'#b91c1c');for(const y of [4,8,12])p(0,y,16,1,'#7f1d1d');p(0,0,16,2,'#f8fafc');p(0,15,16,1,'#450a0a')});
 tile('roofW',p=>{p(0,0,16,16,'#5c3415');for(const y of [4,8,12])p(0,y,16,1,'#3f220c');p(0,0,16,3,'#f8fafc');p(2,3,3,1,'#f8fafc');p(10,3,4,1,'#f8fafc');p(0,15,16,1,'#2a1505')});
 const FONT=({A:['010','101','111','101','101'],
  B:['110','101','110','101','110'],
@@ -1056,9 +1062,9 @@ const signW=t=>[...t].reduce((w,ch)=>w+(ch===' '?4:7),0)-1;
 function signTxt(t,x,y){for(const ch of t){if(ch===' '){x+=4;continue}const b=ch==='È'?'E':ch==='Ì'?'I':ch;const g=FONT[b];if(g)g.forEach((r,yy)=>[...r].forEach((v,xx)=>{if(v==='1')ctx.fillRect(x+xx*2,y+yy*2,2,2)}));if(b!==ch)ctx.fillRect(x+2,y-2,2,1);x+=7}}
 function drawSign(t,mid,top,bg,fg,ed){const w=signW(t)+6,x=Math.round(mid-w/2);if(x>170||x+w<-10||top<-20||top>150)return;ctx.fillStyle=ed||fg;ctx.fillRect(x-1,top-3,w+2,16);ctx.fillStyle=bg;ctx.fillRect(x,top-2,w,14);ctx.fillStyle=fg;signTxt(t,x+3,top+1)}
 function signRect(q){const W=MAPS.world,seen=new Set([q.x+','+q.y]),S=[[q.x,q.y]];let x0=q.x,x1=q.x,y0=q.y;
- while(S.length){const [x,y]=S.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,-1]]){const X=x+dx,Y=y+dy,k=X+','+Y;if(seen.has(k)||!W[Y]||!'HVŞNɃ'.includes(W[Y][X])||townAt(X,Y))continue;seen.add(k);S.push([X,Y]);x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y)}}
+ while(S.length){const [x,y]=S.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,-1]]){const X=x+dx,Y=y+dy,k=X+','+Y;if(seen.has(k)||!W[Y]||!'HVŞNɃȺ'.includes(W[Y][X])||townAt(X,Y))continue;seen.add(k);S.push([X,Y]);x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y)}}
  return {x0,y0,w:x1-x0+1}}
-const SIGNS={allevamento:['ALLEVAMENTO','#fff3c4','#14110f'],alfa:['ALFA SERVIZI','#f8fafc','#1e3a8a'],conc:['CONCESSIONARIO','#fef9c3','#166534'],max:['DA MAX','#e0f2fe','#0c4a6e'],ali:['ALÌ','#f8fafc','#b91c1c'],rifugio:['BAITA','#fde68a','#5b3716'],villa:['VILLA EMO','#f5f5f4','#44403c'],macello:['MACELLO','#fee2e2','#7f1d1d']};
+const SIGNS={allevamento:['ALLEVAMENTO','#fff3c4','#14110f'],alfa:['ALFA SERVIZI','#f8fafc','#1e3a8a'],conc:['CONCESSIONARIO','#fef9c3','#166534'],max:['DA MAX','#e0f2fe','#0c4a6e'],ali:['ALÌ','#f8fafc','#b91c1c'],rifugio:['BAITA','#fde68a','#5b3716'],ascensore:['ASCENSORE','#f8fafc','#b91c1c'],villa:['VILLA EMO','#f5f5f4','#44403c'],macello:['MACELLO','#fee2e2','#7f1d1d']};
 
 tile('R',p=>{p(0,0,16,16,'#8a8f98');p(2,3,6,4,'#a7adb6');p(9,9,5,4,'#6b7079');p(4,11,3,2,'#6b7079');p(11,2,3,2,'#c9ced6')});
 tile('K',p=>{p(0,0,16,16,'#b5452f');for(const y of [3,7,11,15])p(0,y,16,1,'#e0b8a0');for(const [x,y] of [[4,0],[12,0],[0,4],[8,4],[4,8],[12,8],[0,12],[8,12]])p(x,y,1,3,'#e0b8a0')});
@@ -1565,6 +1571,7 @@ function draw(time){
   else if(t==='V'&&tileAt(tx,ty-1)!=='V')t='roofV';
   else if(t==='Ş'&&tileAt(tx,ty-1)!=='Ş')t='roofS';
   else if(t==='Ƀ'&&tileAt(tx,ty-1)!=='Ƀ')t='roofW';
+  else if(t==='Ⱥ'&&tileAt(tx,ty-1)!=='Ⱥ')t='roofA';
   else if(t==='M')t='_';
   else if(t==='g')t='.';
   ctx.drawImage(T[t],tx*16-cx,ty*16-cy)}
@@ -1605,7 +1612,7 @@ function draw(time){
 }
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);rtMove(dt);rtPoll();
- if(st.who&&st.map==='grotta')SND.gfase(grFase());SND.music(mode==='battle'?(bWild?'wild':'trainer'):!$('#sc').hidden||st.map==='saloon'||st.map==='bar'?'bar':!st.who?'world':st.map==='grotta'?'grotta':st.map==='home'||st.map==='casa'?'casa':'world');SND.drunk(st.who?drunk():0);const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map'){draw(t);if(POUR)drawPour(t)}requestAnimationFrame(loop)}
+ if(st.who&&st.map==='grotta')SND.gfase(grFase());SND.music(mode==='battle'?(bWild?'wild':'trainer'):!$('#sc').hidden||st.map==='saloon'||st.map==='bar'?'bar':!st.who?'world':st.map==='grotta'?'grotta':st.map==='home'||st.map==='casa'?'casa':'world');SND.drunk(st.who?drunk():0);const dk=st.who?drunk():0;cv.style.transform=dk&&mode==='map'?`rotate(${(Math.sin(t/650)*Math.min(5,dk*1.5)).toFixed(2)}deg) scale(${1.05+dk*.01})`:'';if(mode==='map'){draw(t);if(POUR)drawPour(t);if(LIFT)drawLift(t)}requestAnimationFrame(loop)}
 
 
 // ===== vita di paese: schei, case, campi, bar, stagione =====
@@ -1646,6 +1653,7 @@ function gossip(){const r=rivals(),sl=slots(),i=rnd(0,3);return any([
  'Nelle colline del prosecco saltano fuori i CONIGLI.',
  'Sui colli asolani gira il GEVARO. Più veloce di una Panda, dicono.',
  'Sul colle tra Maser e Monfumo c\'è un sentiero. Corto, ma pieno di bestie.',
+ 'In cima al Grappa hanno messo l\'ASCENSORE. Va solo in giù: per salire, gambe o trattore.',
  'In cima all\'OSSARIO del Grappa c\'è un ALCE. Uno solo al mese: è di chi batte per primo il CAPO della baita.',
  'Nel giardino di Villa Emo, a Fanzolo, ogni tanto passeggia un PAVONE. Ogni tanto, eh.',
  'All\'ALLEVAMENTO di Rossano vendono bestie. Pecore, maiali, perfino un canguro, se hai gli schei.',
@@ -1775,6 +1783,7 @@ const lead=()=>Math.max(0,...st.party.map(m=>m.lvl));
 async function poiAction(p){
  if(p.kind==='casa'){healAll();st.alc=0;save();return talk([`CASA DELLA ZIA a ${p.tw?p.tw.s:''}.`,'LA ZIA: "Entra, entra! Ti faccio un caffè."','Le bestie si riposano in cortile. Tutti in forma!'])}
  if(p.kind==='rifugio'){healAll();st.alc=0;save();return talk(['LA BAITA. Polenta, formaggio e un letto caldo.','La squadra si riposa. Tutti in forma!'])}
+ if(p.kind==='ascensore')return ascensore(p);
  if(p.kind==='villa')return talk(['VILLA EMO. Il custode: "La villa si visita il sabato."','"Il giardino invece è aperto. A volte ci passeggia un PAVONE, ma si fa vedere di rado."']);
  if(p.kind==='macello')return macello();
  if(p.kind==='allevamento'&&ONLINE())return talk(['L\'ALLEVATORE: "Chiuso per inventario. Sto contando le pecore."','"Torna tra qualche giorno."']);
@@ -1808,6 +1817,28 @@ async function macello(){busy=true;
  if(ONLINE()){try{const r=await rpc('porta_al_macello',{p_animale:m.sid});st.party.splice(i,1);await syncSrv();save();return talk(['IL MACELLAIO: "Bella bestia. Ne viene fuori una sopressa coi fiocchi."',`Hai ${r.sopresse} fette di SOPRESSA in più. Adesso ne hai ${st.sop}.`])}catch(e){return talk([`IL MACELLAIO: "${e.message||'Oggi è chiuso.'}"`])}}
  st.party.splice(i,1);st.sop+=n;save();
  return talk(['IL MACELLAIO: "Bella bestia. Ne viene fuori una sopressa coi fiocchi."',`Hai ${n} fette di SOPRESSA in più. Adesso ne hai ${st.sop}.`])}
+// l'ascensore del Grappa: dalla cima, accanto alla baita, si scende a Borso senza rifare la grotta. Non si sale.
+let LIFT=null;
+const CIFRE=['111101101101111','010110010010111','111001111100111','111001011001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];
+function drawLift(time){const k=Math.max(0,Math.min(1,(time-LIFT.t0)/LIFT.dur)),e=k*k*(3-2*k),off=Math.round(e*900),R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ R(0,0,160,144,'#6b7079');
+ // la roccia corre verso l'alto
+ for(let i=-1;i<11;i++){const y=i*16-off%16,n=i+Math.floor(off/16);for(let x=0;x<160;x+=16)ctx.drawImage(T.R,x+((n&1)?-8:0),y);ctx.drawImage(T.R,152,y)}
+ R(50,0,60,144,'#14110f');R(50,0,2,144,'#4b4f57');R(108,0,2,144,'#4b4f57');
+ for(let y=-(off%24);y<144;y+=24){R(52,y,4,2,'#facc15');R(104,y,4,2,'#facc15')}
+ // la cabina, che balla un po'
+ const by=52+(k<1?Math.floor(time/120)%2:0);R(79,0,2,by,'#c9ced6');R(60,by,40,44,'#9aa3ad');R(60,by,40,4,'#b91c1c');R(63,by+7,34,33,'#fde68a');R(60,by+40,40,4,'#4b4f57');
+ const m=folMon();if(m)ctx.drawImage(monImg(m.id),64,by+23,16,16);ctx.drawImage(person(me(),'down',0),m?80:72,by+24);
+ // la quota: da 1775 metri a 280
+ const q=String(Math.round(1775-1495*e));R(4,4,q.length*8+4,16,'#14110f');[...q].forEach((c,i)=>[...CIFRE[c]].forEach((v,j)=>{if(v==='1')R(7+i*8+j%3*2,7+Math.floor(j/3)*2,2,2,'#facc15')}))}
+async function ascensore(p){
+ if(p.giu)return talk(['L\'ASCENSORE DEL GRAPPA. Un cartello scritto a mano: "SOLO DISCESA".','Sotto, a penna: "Per salire c\'è il sentiero. Movite."']);
+ busy=true;held.clear();const c=await choose(['Scendi a Borso','Resto quassù'],{prompt:'L\'ASCENSORE DEL GRAPPA. Solo discesa, capienza: 4 persone o un alpino.'});tb.hidden=true;
+ if(c!==0){held.clear();busy=false;return}
+ sfx('door');LIFT={t0:performance.now(),dur:3200};
+ await sleep(3500);
+ const q=ASCENSORE.giu;Object.assign(st,{map:'world',x:q.x,y:q.y+1,dir:'down',ride:null,hand:null});FOL=null;reveal(st.x,st.y,7);save();if(typeof rtPos==='function')rtPos();
+ LIFT=null;sfx('alert');curZone=zone(st.x,st.y);showLoc(curZone);held.clear();busy=false}
 // il Grappa: l'alpino controlla, il capo della baita sfida, l'alce aspetta in cima all'ossario.
 // L'alce è di chi batte il capo per primo nella stagione (st.capoK). Solo lui lo vede.
 const grappaOk=()=>st.ride==='trattore'||st.ride==='bici'||(st.map==='world'&&st.y<=ALPINO.y);
@@ -3424,7 +3455,7 @@ async function login(){busy=true;let msg='';
  if(!ME)await loginForm(msg);
  await loadMap();
  await enterGame()}
-function unstuck(){if(st.map!=='world')return;const W=MAPS.world,bad=t=>'RØÒɃH'.includes(t)||(MAPX&&!WALK.includes(t));if(!bad(W[st.y][st.x]))return;
+function unstuck(){if(st.map!=='world')return;const W=MAPS.world,bad=t=>'RØÒɃȺH'.includes(t)||(MAPX&&!WALK.includes(t));if(!bad(W[st.y][st.x]))return;
  for(let r=1;r<30;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const y=st.y+dy,x=st.x+dx;if(W[y]&&WALK.includes(W[y][x])&&W[y][x]!=='Ğ'){st.x=x;st.y=y;save();return}}}
 function start(data){
  SND.label();
