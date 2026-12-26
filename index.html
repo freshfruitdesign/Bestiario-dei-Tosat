@@ -1287,7 +1287,7 @@ async function casera(c){if(!c)return;const sk=seasonKey();st.secret=st.secret||
  st.secret[c.id]=sk;st.game=st.game||{};const add=(k,n)=>st.game[k]=(st.game[k]||0)+n;
  if(c.id==='casera'){const g=rnd(30,50);st.schei=Math.round((st.schei+g)*100)/100;add('FORME DI MORLACCO',2);save();
   return talk(['Una CASERA in mezzo al mais! Chissà da quanti anni nessuno ci entra.','Dentro: un tavolo zoppo, una sedia rotta, un calendario del 1994...',`E sotto la paglia: ${g} schei e 2 FORME DI MORLACCO stagionate.`,'Il formaggio lo vendi al banco di qualsiasi bar, alla voce "Vendi la roba".'])}
- const g=rnd(50,80);st.schei=Math.round((st.schei+g)*100)/100;st.sop+=3;
+ const g=rnd(50,80);st.schei=Math.round((st.schei+g)*100)/100;st.sop+=3;if(ONLINE())syncSrv();
  if(c.id==='casera_so'){add('DAMIGIANA DI CLINTON',1);save();
   return talk(['Una CASERA in fondo in fondo ai campi! Qui non ci arriva nemmeno il postino.','Dentro: una bici senza ruote, un poster del Giro d\'Italia del 1987...',`E dietro la porta: ${g} schei, 3 fette di SOPRESSA e una DAMIGIANA DI CLINTON.`,'Il Clinton fa venire mal di testa solo a guardarlo. Al banco di un bar però lo pagano bene.'])}
  st.crops=st.crops||{};st.crops.radicchio=(st.crops.radicchio||0)+3;save();
@@ -1895,7 +1895,7 @@ async function sciabolaPopup(){busy=true;const el=$('#md');el.innerHTML=`<div cl
 // ===== la cassa nei posti segreti: una volta a stagione =====
 async function cassa(x,y){const q=SECRETS.find(q=>q.x===x&&q.y===y);if(!q)return;st.secret=st.secret||{};
  if(st.secret[q.id]===seasonKey())return talk(['La cassa è vuota. Torna la stagione prossima.']);
- const g=rnd(25,45);st.secret[q.id]=seasonKey();st.schei=Math.round((st.schei+g)*100)/100;st.sop+=3;
+ const g=rnd(25,45);st.secret[q.id]=seasonKey();st.schei=Math.round((st.schei+g)*100)/100;st.sop+=3;if(ONLINE())syncSrv();
  if(q.id==='s4'){st.game=st.game||{};st.game['BOTTIGLIE DI PROSECCO']=(st.game['BOTTIGLIE DI PROSECCO']||0)+6;save();
   return talk([`${q.n}! Ci sei arrivato saltando, bravo.`,`Nella cassa trovi ${g} schei e 3 fette di SOPRESSA.`,'E sotto la paglia... una CASSA DI PROSECCO! Sei bottiglie buone.','Le vendi al banco di qualsiasi bar, alla voce "Vendi la roba". Valgono parecchio.'])}
  save();
@@ -3124,12 +3124,16 @@ async function cloudPick(id){const local=loadSave(id),lrev=+(lsGet(revK(id))||0)
  if(local&&use!==local)lsSet(KEY+'copia:'+id,JSON.stringify(local));if(use!==cs)lsSet(KEY+'copia-online:'+id,JSON.stringify(cs));
  if(use===cs)lsSet(dirtyK(id),null);lsSet(revK(id),String(CL.rev));return use}
 // schei e sopresse: quello che dice il server, più quello che è successo solo sul telefono (bar, minigiochi...)
-function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0,dp=st.srv?st.sop-o.sop:0;
- st.srv={schei:a.schei,sop:a.sop_normale};if(a.autan!==undefined)st.items={autan:a.autan,oki:a.oki,redbull:a.redbull};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=Math.max(0,a.sop_normale+dp)}
+function applySrv(a){const o=st.srv||{schei:Math.round(st.schei*100),sop:st.sop};const ds=st.srv?st.schei-o.schei/100:0;
+ st.srv={schei:a.schei,sop:a.sop_normale};if(a.autan!==undefined)st.items={autan:a.autan,oki:a.oki,redbull:a.redbull};st.schei=Math.round((a.schei/100+ds)*100)/100;st.sop=a.sop_normale+3*sopDaSegnare().length}
+// fette trovate nelle casse e nelle casere: 3 per posto al mese, le segna il server (una volta sola); senza rete si riprova dopo
+const SOP_POSTI=['s1','s2','s3','s4','casera_so','casera_se'];
+const sopDaSegnare=()=>SOP_POSTI.filter(k=>st.secret&&st.secret[k]&&(st.sopOk||{})[k]!==st.secret[k]);
+async function segnaSop(){for(const k of sopDaSegnare()){const m=st.secret[k];try{await rpc('trova_sopressa',{p_posto:k,p_mese:m})}catch(e){if(!/non vale/.test(e.message))continue}st.sopOk=st.sopOk||{};st.sopOk[k]=m}}
 // sopressa comprata online: la conta il server, così si può lanciare
 async function buySopOnline(){try{await rpc('compra_sopressa',{});sfx('coin');await syncSrv();return null}catch(e){await syncSrv();return /schei/.test(e.message)?'Dieci schei, non uno di meno.':'Oggi la sopressa è finita. Riprova più tardi.'}}
-async function syncSrv(){try{const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');if(a)applySrv(a);save()}catch(e){}}
-async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');const ALL=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&order=id');let L=ALL.filter(x=>x.in_squadra);const LB=ALL.filter(x=>!x.in_squadra);
+async function syncSrv(){try{await segnaSop();const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');if(a)applySrv(a);save()}catch(e){}}
+async function syncAll(){await segnaSop();const [a]=await sbGet('allenatori?select=schei,sop_normale,autan,oki,redbull');const ALL=await sbGet('animali?select=id,specie_id,livello,esperienza,in_squadra&macellato_il=is.null&order=id');let L=ALL.filter(x=>x.in_squadra);const LB=ALL.filter(x=>!x.in_squadra);
  const local=(st.party||[]).filter(m=>!m.sid),first=st.starter||(local[0]&&local[0].id);
  if(!L.length&&first&&STARTERS.includes(first)){try{const b=await rpc('scegli_prima_bestia',{p_specie:first});L=[{id:b.id,specie_id:b.specie_id,livello:b.livello,esperienza:b.esperienza||0,in_squadra:true}];
   const o=local.find(m=>m.id===first);if(o)o.sid=b.id}catch(e){}}
@@ -3141,7 +3145,8 @@ async function syncAll(){const [a]=await sbGet('allenatori?select=schei,sop_norm
  st.party=party;if(party.length&&!st.starter)st.starter=party[0].id;save()}
 async function wildOnline(zona){busy=true;let r;try{r=await rpc('nuovo_incontro',{p_zona:zona})}catch(e){busy=false;showLoc(/Troppi/.test(e.message)?'Rifiata un attimo':'Senza rete le bestie si nascondono');return}
  if(!MONS[r.specie]){busy=false;return}return battle([mk(r.specie,r.livello)],null,r.incontro)}
-async function throwOnline(inc){if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Le fette che hai sono vecchie e online non valgono. Comprane al BAR: 3 fette per 10 schei.':'Non hai più sopressa! Comprala al BAR (3 fette per 10 schei) o passa dal MACELLO.');return 'stop'}
+async function throwOnline(inc){if(st.srv&&st.srv.sop<1&&st.sop>0)await syncSrv();
+ if(st.srv&&st.srv.sop<1){await say(st.sop>0?'Senza rete non riesco a tirare fuori la sopressa. Riprova tra poco.':'Non hai più sopressa! Comprala al BAR (3 fette per 10 schei) o passa dal MACELLO.');return 'stop'}
  sfx('throw');await say(`Lanci una fetta di SOPRESSA a ${B(E).n}...`);
  if(drunk()>0&&Math.random()<Math.min(.6,drunk()*.15)){await say('Sei brillo: la sopressa finisce contro un palo. Per fortuna la recuperi.');return 'miss'}
  let r;try{r=await rpc('lancia_sopressa',{p_incontro:inc,p_tipo:'normale',p_ps_rimasti:E.hp/maxhp(E),p_stordito:!!md(E).zz})}catch(e){await say(`Qualcosa non va: ${e.message}`);return 'stop'}
@@ -3243,7 +3248,7 @@ const myBeasts=()=>st.party.concat(box()).filter(m=>m.sid&&m.id!=='alce');
 const monLine=(id,lv)=>`${MONS[id]?MONS[id].n:'una bestia'} Lv${lv}`;
 async function pickTrade(title){const L=myBeasts();if(!L.length){await say('Non hai bestie da scambiare.');return null}
  panel(title,'B: lascia stare');const i=await choose(L.map(m=>mitem(B(m).n,`Lv${m.lvl}${st.party.includes(m)?'':' · allevamento'}`,m.id)),{el:$('#ptl'),back:true});pt.hidden=true;return i<0?null:L[i]}
-async function giftSop(o){if(!st.srv||st.srv.sop<1){await say('Non hai sopressa buona da regalare. Comprala al BAR.');return}
+async function giftSop(o){if(sopDaSegnare().length)await syncSrv();if(!st.srv||st.srv.sop<1){await say('Non hai sopressa buona da regalare. Comprala al BAR.');return}
  const opts=[1,3,5].filter(n=>n<=st.srv.sop);const c=await choose(opts.map(n=>n===1?'1 fetta':`${n} fette`).concat(['Lascia stare']),{prompt:`Quanta SOPRESSA regali a ${o.n}? (ne hai ${st.srv.sop})`});
  if(c<0||c>=opts.length)return;const f=opts[c];
  try{await rpc('regala_sopressa',{p_a:o.u,p_fette:f})}catch(e){await syncSrv();await say(/sopressa/.test(e.message)?'Non ne hai abbastanza.':'Senza rete il regalo non parte. Riprova.');return}
