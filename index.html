@@ -1405,7 +1405,13 @@ async function mom(){
  if(!st.party.length)return talk(['MAMMA: "Ancora qui? Vai dal NONNO, nel cortile."']);
  healAll();st.alc=0;save();
  return talk(['MAMMA: "Hai una faccia... Fermati un attimo."','La squadra si riposa. Tutti in forma!'])}
+// quando mancano meno di 6 bar da conquistare, il nonno dice in che paesi sono
+function nonnoBar(){const T=TOWNS.filter(t=>t.bar),m=T.filter(t=>!st.bars[t.i]).map(t=>t.s),n=m.length,fatti=T.length-n;
+ if(n>5)return null;
+ if(!n)return [`NONNO: "Bravo ${me().n}! Hai conquistato tutti i ${fatti} baretti."`,'"Hai concluso, ciò! Non ti manca più nessun paese."'];
+ return [`NONNO: "Bravo ${me().n}, hai già conquistato ${fatti} baretti!"`,`"Ti ${n===1?'manca':'mancano'} solo ${n===1?m[0]:m.slice(0,-1).join(', ')+' e '+m[n-1]}..."`,'"...e poi hai concluso!"']}
 async function nonno(){
+ const nb=st.party.length?nonnoBar():null;if(nb)return talk(nb);
  if(st.party.length)return talk(['NONNO: "Trattala bene, quella bestia."','"E ricordati: quasi in ogni paese c\'è un bar dove ti alleni. Nelle frazioni senza bar c\'è la zia che ti fa riposare."']);
  await talk(['NONNO: "Eccoti, dormiglione!"','"Nel mio cortile ho tre bestie. Una è tua, scegli bene."']);
  busy=true;panel('Scegli la tua prima bestia');
