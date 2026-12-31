@@ -3148,6 +3148,20 @@ function cloudStale(){if(CL.stale)return;CL.stale=true;lsSet(KEY+'copia:'+st.who
 async function cloudCheck(){if(!CL.ready||CL.stale||CL.busy||!ONLINE())return;try{const c=await rpc('carica_partita',{});if(c&&c.versione>CL.rev)cloudStale()}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudFlush(true);else cloudCheck()});
 addEventListener('pagehide',()=>cloudFlush(true));
+// ===== avviso della nuova stagione (Ale 2026-12-31): dalle 20:30 chi sta giocando con la pagina vecchia riceve l'invito a ricaricare =====
+// Parte solo se sul sito c'è davvero la versione nuova: la pagina nuova contiene il segno cercato qui sotto.
+const AVV={da:Date.parse('2026-12-31T20:30:00+01:00'),segno:'STAGIONE_FB_'+'PRONTA',ok:false,busy:false,poi:0};
+async function avvisoStagione(){if(!ONLINE()||AVV.busy||Date.now()<Math.max(AVV.da,AVV.poi))return;AVV.busy=true;
+ if(!AVV.ok){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});AVV.ok=r.ok&&(await r.text()).includes(AVV.segno)}catch(_){}
+  if(!AVV.ok){AVV.poi=Date.now()+60000;AVV.busy=false;return}}
+ if(mode!=='map'||busy||menu||waitRes||moving||!pt.hidden||document.hidden){AVV.busy=false;return}
+ busy=true;held.clear();save();sfx('win');
+ await say('È APERTA LA NUOVA STAGIONE! Vai alla STAZIONE DEI TRENI di CASTELFRANCO.');
+ await say('Prima però ricarica la pagina, oppure chiudi il gioco e riaprilo. La tua partita resta salvata.');
+ const c=await choose(['Ricarica adesso','Più tardi'],{prompt:'Ricarico io la pagina?'});tb.hidden=true;held.clear();
+ if(c===0){save();try{await cloudFlush()}catch(_){}location.reload();return}
+ AVV.poi=Date.now()+600000;busy=false;AVV.busy=false}
+setInterval(avvisoStagione,3000);
 const saveLine=s=>{const n=(s.party||[]).length+((s.box||[]).length),h=(s.houses||[]).length;return `${TOWNS[s.home]?TOWNS[s.home].s:'?'}, ${n} bestie, ${Math.round(s.schei||0)} schei${h?`, ${h} ${h>1?'case':'casa'}`:''}`};
 // all'entrata: quale partita uso, quella del telefono o quella online?
 async function cloudPick(id){const local=loadSave(id),lrev=+(lsGet(revK(id))||0);let c;
