@@ -1848,7 +1848,7 @@ async function barMenu(kind='oste'){busy=true;sober();const tw=st.map==='bar'?ba
   if(how===2){held.clear();busy=false;return}
   let r;
   if(how===0){if(!st.party.some(m=>m.hp>0))return talk(['L\'OSTE: "Le tue bestie sono a pezzi. Falle riposare prima."']);
-   const lv=tw.fb?12+Math.round(distF(tw)/18)+fbPresi():5+Math.round(Math.hypot(tw.x-homeT().x,tw.y-homeT().y)/18)+barPresi1();
+   const lv=tw.fb?fbLv():5+Math.round(Math.hypot(tw.x-homeT().x,tw.y-homeT().y)/18)+barPresi1();
    r=await battle(barTeam(tw,z,lv),{n:name,intro:`${name}, campione del bar di ${tw.s}: "Qui comando io."`})}
   else r=await bevuta(name,tw);
   if(r==='win'){st.bars[tw.i]=1;const first=!(st.medals||{})[tw.i];st.medals=st.medals||{};st.medals[tw.i]=st.medals[tw.i]||seasonKey();save();await say(`Hai conquistato ${barTitle(tw)}!`);tb.hidden=true;await medalPopup(tw);await talk([first?`Nuova medaglia: ${medalName(tw)}. La trovi con START, alla voce Medaglie.`:`La ${medalName(tw)} ce l'avevi già. Adesso brilla un po' di più.`,`Bar conquistati: ${Object.keys(st.bars).length}. Alla sagra contano parecchio.`,...barRicorda(tw)])}
@@ -2426,6 +2426,9 @@ async function zio(primo){busy=true;if(primo){const z=zioPos();NDIR.zio=st.x<z.x
 // ogni 6 bar conquistati, in bar ti ricordano i due Tosat
 function barRicorda(tw){if(!tw.fb)return [];const n=fbPresi(),N=FBBAR().length;if(n===N)return [tosBattuti()>=TOSAT_MIN?`Tutti i ${N} bar di Feltre e Belluno sono tuoi! Adesso nella GROTTA ti lasciano passare.`:`Tutti i ${N} bar di Feltre e Belluno sono tuoi! L'OSTE: "Adesso batti almeno ${TOSAT_MIN} TOSAT, e sei il più bravo della stagione."`];
  return n%6?[]:[`L'OSTE: "Guarda che se vuoi conquistare questa stagione ed essere il più bravo Tosat, devi battere almeno ${TOSAT_MIN} TOSAT."`]}
+// campioni dei bar di Feltre e Belluno (Ale 2026-12-31): il livello segue la tua bestia più forte, squadra o allevamento.
+// Il primo parte 2 livelli sotto, poi +1 ogni 4 bar conquistati: agli ultimi è 3 sopra. Mai meno di 12
+const fbLv=()=>Math.min(98,Math.max(12,Math.max(0,...st.party.concat(box()).map(m=>m.lvl||0))-2+Math.floor(fbPresi()/4)));
 // la grotta e il labirinto
 async function entraLabirinto(){const m=fbMancano();
  if(m.length){st.y+=1;st.dir='down';return talk(['Dalla GROTTA esce aria fredda. All\'entrata c\'è un vecio seduto su un sasso.',`IL VECIO: "Qui passa solo chi comanda in tutti i bar. A te ${m.length===1?'ne manca uno':`ne mancano ${m.length}`}."`,'"Quali? Chiedilo a tuo zio, a Feltre."'])}
