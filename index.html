@@ -3201,9 +3201,11 @@ async function throwOnline(inc){if(st.srv&&st.srv.sop<1&&st.sop>0)await syncSrv(
  if(tierOf(E.id)!=='comune'){st.rare=st.rare||{};st.rare[E.id]=1;await say({leg:`Hai catturato ${B(E).n}! È LEGGENDARIO. Ne parleranno per anni, al bar.`,ultra:`Hai catturato ${B(E).n}, una bestia ULTRA RARA! Fai una foto, se no non ti crede nessuno.`}[tierOf(E.id)]||`Hai catturato ${B(E).n}, una bestia rarissima! In paese non si parlerà d'altro.`)}
  save();return 'caught'}
 // ===== sentiero del trattore condiviso: i tagli vanno al server (per chi arriva dopo) e in diretta a chi è in mappa =====
-const maisQ=[];
+const maisQ=[],maisRt=[];
+// in diretta i tagli partono a gruppi, e solo se c'è qualcuno in zona: gli altri li leggono dal server ogni 30 secondi
+setInterval(()=>{if(maisRt.length){const c=maisRt.splice(0,60);if(rtVicino(40))rtSend('mais',{u:ME.uid,c})}},1000);
 function maisCut(x,y){const k=x+','+y,c=st.cut[k];const fresh=!(c&&c.t==='c'&&Date.now()-(c.at||0)<MAIS_MS-60000);st.cut[k]={t:'c',at:Date.now()};
- if(ONLINE()&&fresh){maisQ.push([x,y]);rtSend('mais',{u:ME.uid,c:[[x,y]]})}}
+ if(ONLINE()&&fresh){maisQ.push([x,y]);maisRt.push([x,y])}}
 function maisLoad(){if(!ONLINE())return;rpc('mais_tagliato_ora',{}).then(L=>{const n=Date.now();for(const q of L||[]){const k=q[0]+','+q[1];CUTX[k]=Math.max(CUTX[k]||0,n-q[2]*1000)}}).catch(()=>{})}
 setInterval(()=>{if(!maisQ.length||!ONLINE())return;const c=maisQ.splice(0,60);rpc('taglia_mais',{p_celle:c}).catch(()=>{})},3000);
 setInterval(()=>{if(ONLINE()&&st.map==='world'&&!document.hidden)maisLoad()},30000);
@@ -3229,9 +3231,26 @@ const dove=()=>st.map==='world'?'world':st.map==='bar'?'bar'+barTw().i:'';
 const myPos=()=>({u:ME.uid,n:ME.n,x:st.x,y:st.y,d:st.dir,m:dove(),r:st.ride||''});let rtDove='';
 // bestia che ti segue, mandata anche agli altri: b = specie, f = casella dove sta
 const folNet=()=>{const m=st.who&&folHere();return m?{b:m.id,f:[FOL.x,FOL.y]}:{b:'',f:0}};
-function rtPos(force){if(!RT||!RT.ok)return;const p=Object.assign(myPos(),folNet()),k=JSON.stringify(p),now=Date.now();if(!force&&k===rtSent)return;
+// Ogni messaggio in diretta conta una volta per chi lo manda e una per ognuno che lo riceve, e al mese ce n'è un tot.
+// Quindi: passo per passo solo se c'è un tosat vicino (RT_VIC caselle) o nello stesso bar. Lo schermo ne mostra al massimo 12 per lato.
+// Più il tosat più vicino è lontano, più caselle si fanno prima di avvisare: un terzo della distanza oltre le 12, mai più di 16.
+// Il "un terzo" serve: anche se tutti e due hanno notizie un po' vecchie dell'altro, sotto le 12 caselle l'errore è di una casella al massimo.
+// o.h = sa dove sono (ha ricevuto una mia posizione da quando si è collegato), o.v = ha la versione nuova del gioco.
+const RT_VIC=15;let rtSentP=null;const PRES={};
+const rtDist=o=>{const m=dove();return !m||o.m!==m?1e9:m==='world'?Math.max(Math.abs(o.x-st.x),Math.abs(o.y-st.y)):0};
+const rtVicino=d=>Object.values(OTH).some(o=>rtDist(o)<=d);
+function rtServe(p,k){if(!rtSentP||rtSentP.m!==p.m)return true;if(!p.m)return false;
+ let near=1e9;for(const u in OTH){const o=OTH[u],d=rtDist(o);near=Math.min(near,d);
+  if(d<=40&&!o.h)return true;
+  if(d<=20&&!o.v&&Date.now()-rtLast>40000)return true}
+ if(k===rtSent)return false;
+ return near<=RT_VIC||Math.max(Math.abs(p.x-rtSentP.x),Math.abs(p.y-rtSentP.y))>=Math.min(16,(near-12)/3)}
+function rtPos(force){if(!RT||!RT.ok)return;const p=Object.assign(myPos(),folNet(),{v:1}),k=JSON.stringify(p),now=Date.now();if(!force&&!rtServe(p,k))return;
  const wait=150-(now-rtLast);if(wait>0&&!force){clearTimeout(rtTimer);rtTimer=setTimeout(()=>rtPos(),wait);return}
- if(rtSend('pos',p)){rtSent=k;rtLast=now}}
+ if(rtSend('pos',p)){rtSent=k;rtSentP=p;rtLast=now;for(const u in OTH)OTH[u].h=1}}
+// chi è collegato: uno stesso tosat può avere per un po' due collegamenti (telefono riacceso), sparisce quando cadono tutti
+const presRef=e=>((e&&e.metas)||[]).map(m=>m.phx_ref);
+function presVia(k,e){const S=PRES[k];if(S){for(const r of presRef(e))S.delete(r);if(S.size)return;delete PRES[k]}delete OTH[k]}
 function othSet(p){if(!p||!p.u||p.u===ME.uid)return;const o=OTH[p.u];
  if(!o){OTH[p.u]={...p,dx:p.x,dy:p.y,at:Date.now(),look:lookOf(p.u)};othFolSet(OTH[p.u]);return}
  if(o.m!==p.m||Math.abs(o.dx-p.x)+Math.abs(o.dy-p.y)>8){o.dx=p.x;o.dy=p.y}
@@ -3261,10 +3280,11 @@ function rtToast(t){rtQ.push(t);if(rtQ.length===1)rtNext()}
 function rtNext(){const el=$('#rtm');if(!rtQ.length){el.hidden=true;return}el.textContent=rtQ[0];el.hidden=false;clearTimeout(rtmT);rtmT=setTimeout(()=>{rtQ.shift();rtNext()},4500)}
 function rtOnMsg(m){const {event,payload:pl,topic}=m;if(topic!=='realtime:mappa'||!RT)return;
  if(event==='phx_reply'&&m.ref===RT.jref){if(pl.status==='ok'){RT.ok=true;RT.tries=0;RT.ws.send(JSON.stringify({topic,event:'presence',payload:{type:'presence',event:'track',payload:{n:ME.n}},ref:String(++RT.ref),join_ref:RT.jref}));rtPos(true);maisLoad()}return}
- if(event==='presence_state'){for(const k in OTH)if(!pl[k])delete OTH[k];return}
- if(event==='presence_diff'){for(const k in pl.leaves||{})if(!(pl.joins||{})[k])delete OTH[k];if(Object.keys(pl.joins||{}).some(k=>k!==ME.uid))rtPos(true);return}
+ if(event==='presence_state'){for(const k in PRES)delete PRES[k];for(const k in pl)PRES[k]=new Set(presRef(pl[k]));for(const k in OTH)if(!pl[k])delete OTH[k];return}
+ if(event==='presence_diff'){for(const k in pl.joins||{}){const S=PRES[k]=PRES[k]||new Set();for(const r of presRef(pl.joins[k]))S.add(r);if(OTH[k])OTH[k].h=0}
+  for(const k in pl.leaves||{})presVia(k,pl.leaves[k]);rtPos();return}
  if(event==='broadcast'){const b=pl.payload||{};
-  if(pl.event==='pos')othSet(b);
+  if(pl.event==='pos'){othSet(b);rtPos()}
   else if(pl.event==='msg'&&b.to===ME.uid&&FRASI[b.k]){const o=OTH[b.u];if(o){o.say=1;o.sayT=performance.now()}rtToast(`${(o&&o.n)||b.n||'UN TOSAT'}: "${FRASI[b.k]}"`);sfx('blip')}
   else if(pl.event==='mais'&&Array.isArray(b.c)){const n=Date.now();for(const q of b.c)if(Array.isArray(q))CUTX[(q[0]|0)+','+(q[1]|0)]=n}
   else rtOnBc(pl.event,b)}}
@@ -3277,7 +3297,13 @@ async function rtStart(){if(!ONLINE()||(RT&&RT.ws.readyState<2))return;
  ws.onclose=()=>{if(RT&&RT.ws===ws){RT.ok=false;for(const k in OTH)delete OTH[k];RT.tries++;if(!document.hidden&&ONLINE())setTimeout(rtStart,Math.min(30000,1000*2**Math.min(RT.tries,5)))}}}
 setInterval(()=>{if(!RT||RT.ws.readyState!==1)return;RT.ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++RT.ref)}));
  if(RT.ok&&sess&&RT.tok!==sess.access_token){RT.tok=sess.access_token;RT.ws.send(JSON.stringify({topic:'realtime:mappa',event:'access_token',payload:{access_token:sess.access_token},ref:String(++RT.ref),join_ref:RT.jref}))}
- if(RT.ok&&Date.now()-rtLast>20000)rtPos(true);const old=Date.now()-60000;for(const k in OTH)if(OTH[k].at<old)delete OTH[k]},25000);
+ // chi ha la versione vecchia manda un segnale ogni 25 secondi: se tace è andato via. Chi ha la nuova sparisce quando cade il collegamento
+ const old=Date.now()-60000;for(const k in OTH)if(OTH[k].at<old&&!(OTH[k].v&&PRES[k]))delete OTH[k]},25000);
+// girarsi sul posto, salire in sella, cambiare bestia: si vede anche da fermi, se c'è qualcuno vicino
+setInterval(()=>{if(st.who)rtPos()},2000);
+// gioco in sottofondo da più di un minuto: ci si scollega (tranne a metà sfida o partita), e si rientra appena lo si riapre
+let rtVia=0;setInterval(()=>{if(!document.hidden){rtVia=0;return}rtVia=rtVia||Date.now();
+ if(Date.now()-rtVia>60000&&!PV&&!(CT&&!CT.chiuso)&&!INV&&RT&&RT.ws.readyState===1)RT.ws.close()},5000);
 setInterval(()=>{if(sess&&ONLINE()&&Date.now()>sess.exp-120000)authToken({refresh_token:sess.refresh_token},'refresh_token').catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ONLINE()&&(!RT||RT.ws.readyState>1))rtStart()});
 // regali e scambi: le richieste in arrivo aspettano che tu sia libero sulla mappa
@@ -3383,8 +3409,12 @@ function pvNeed(s){return new Promise((res,rej)=>{if(PV.got[s])return res(PV.got
  const t0=Date.now();const iv=setInterval(()=>{if(!PV){clearInterval(iv);return rej('gone')}if(PV.got[s]){clearInterval(iv);return res(PV.got[s])}
   if(PV.log[s])rtSend('pvp',{u:ME.uid,to:PV.o.u,id:PV.id,s,a:PV.log[s]});if(Date.now()-t0>90000){clearInterval(iv);rej('gone')}},3000);
  PV.wake=()=>{if(PV&&PV.got[s]){clearInterval(iv);res(PV.got[s])}}})}
-function pvIn(b){if(!PV||b.id!==PV.id)return;if(b.a&&b.a.k==='x'){PV.abort=true}PV.got[b.s]=PV.got[b.s]||b.a;
- if(b.s<PV.seq&&PV.log[b.s])rtSend('pvp',{u:ME.uid,to:PV.o.u,id:PV.id,s:b.s,a:PV.log[b.s]});if(PV.wake)PV.wake()}
+// una mossa che arriva due volte vuol dire che all'altro manca la mia: la rimando, ma al massimo ogni 2 secondi e mezzo,
+// se no i due telefoni si rispondono a vicenda all'infinito
+// a sfida finita tengo da parte le mie mosse: se all'altro manca l'ultima, gliela rimando lo stesso
+let PVF=null;
+function pvIn(b){if(!PV||b.id!==PV.id){const F=PVF;if(F&&F.id===b.id&&F.log[b.s]&&Date.now()-(F.re[b.s]||0)>2500){F.re[b.s]=Date.now();rtSend('pvp',{u:ME.uid,to:F.o.u,id:F.id,s:b.s,a:F.log[b.s]})}return}if(b.a&&b.a.k==='x'){PV.abort=true}const dup=!!PV.got[b.s],re=PV.re=PV.re||{};PV.got[b.s]=PV.got[b.s]||b.a;
+ if(dup&&b.s<PV.seq&&PV.log[b.s]&&Date.now()-(re[b.s]||0)>2500&&(re[b.s]=Date.now()))rtSend('pvp',{u:ME.uid,to:PV.o.u,id:PV.id,s:b.s,a:PV.log[b.s]});if(PV.wake)PV.wake()}
 function waitNote(t){tb.hidden=false;tbt.hidden=false;tbm.hidden=true;tb.classList.remove('more');tbt.textContent=t}
 async function pvBattle(o,me,seed,teams){
  PV.o=o;PV.me=me;
@@ -3414,7 +3444,7 @@ async function pvBattle(o,me,seed,teams){
   const out=[0,1].filter(s=>!T[s].some(m=>m.hp>0));if(out.length){win=out.length===2?null:1-out[0];why='';break}
   for(const s of [0,1])if(act0(s).hp<=0){let i;if(s===me){i=await pickFrom(true);pvSend(PV.seq++,{k:'s',i})}else i=(await step(null)).i;cur[s]=i;sync();await say(s===me?`Vai, ${B(P).n}!`:`${o.n} manda in campo ${B(E).n}!`)}
  }}catch(e){if(e!=='gone'&&e!=='x')throw e;tb.hidden=true;pt.hidden=true;menu=null;win=e==='x'?undefined:me;why=e==='x'?`${o.n} ha lasciato perdere la sfida.`:`${o.n} non risponde più. Vinci a tavolino!`}
- RND=Math.random;$('#bt').hidden=true;tb.hidden=true;P=E=null;mode='map';PV=null;
+ RND=Math.random;$('#bt').hidden=true;tb.hidden=true;P=E=null;mode='map';PVF={id:PV.id,o:PV.o,log:PV.log,re:{}};PV=null;
  const L=[];if(why)L.push(why);
  if(win===me){sfx('win');st.beaten['u_'+o.u]=1;L.push(`Hai battuto ${o.n}! Stasera al bar offre lui.`)}
  else if(win===undefined){}
